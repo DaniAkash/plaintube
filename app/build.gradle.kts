@@ -58,6 +58,7 @@ dependencies {
   implementation(libs.compose.foundation)
   implementation(libs.compose.material3)
   implementation(libs.compose.ui.tooling.preview)
+  implementation(libs.material.color.utilities)
   debugImplementation(libs.compose.ui.tooling)
 
   debugImplementation(libs.compose.ui.test.manifest)
