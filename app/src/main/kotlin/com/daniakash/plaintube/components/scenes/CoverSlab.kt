@@ -23,10 +23,14 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.RoundRect
+import androidx.compose.ui.geometry.toRect
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -105,7 +109,7 @@ fun CoverSlab(
         .drawBehind {
           val corner = CornerRadius((unit * RADIUS).toPx())
           drawRoundRect(container, cornerRadius = corner)
-          drawSheen(sheen(), sheenAlpha())
+          clipPath(Path().apply { addRoundRect(RoundRect(size.toRect(), corner)) }) { drawSheen(sheen(), sheenAlpha()) }
         }
         .padding(unit * PAD),
     ) {
@@ -156,7 +160,7 @@ private fun Tile(videoId: String?, unit: Dp, modifier: Modifier) {
   Box(modifier.clip(shape).background(plainTubeColors.surface3, shape)) {
     if (videoId != null) {
       AsyncImage(
-        model = thumbnailUrl(videoId, ThumbQuality.High),
+        model = thumbnailUrl(videoId, ThumbQuality.Medium),
         contentDescription = null,
         contentScale = ContentScale.Fit,
         modifier = Modifier.fillMaxSize(),

@@ -45,7 +45,7 @@ data class PlaylistEditActions(
 fun rememberPlaylistEditData(id: String, filter: LibraryFilter): PlaylistEditData? {
   val db = appGraph.library
   val playlists by remember(db) { db.playlists().observeSummaries() }.collectAsStateWithLifecycle(null)
-  val items by remember(db, id) { db.feed().observePlaylist(id) }.collectAsStateWithLifecycle(emptyList())
+  val items by remember(db, id) { db.feed().observePlaylist(id) }.collectAsStateWithLifecycle(null)
   val folders by remember(db) { db.folders().observeSummaries() }.collectAsStateWithLifecycle(emptyList())
   val current by rememberUpdatedState(filter)
   val results by
@@ -55,6 +55,8 @@ fun rememberPlaylistEditData(id: String, filter: LibraryFilter): PlaylistEditDat
           .flatMapLatest { f -> db.feed().observeLibrary(f.folderId, f.text.trim(), RESULT_LIMIT) }
       }
       .collectAsStateWithLifecycle(emptyList())
-  val list = playlists ?: return null
-  return PlaylistEditData(list.firstOrNull { it.playlist.id == id }?.playlist, items, folders, results)
+  val list = playlists
+  val inside = items
+  if (list == null || inside == null) return null
+  return PlaylistEditData(list.firstOrNull { it.playlist.id == id }?.playlist, inside, folders, results)
 }

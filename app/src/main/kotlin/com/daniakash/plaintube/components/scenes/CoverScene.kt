@@ -24,6 +24,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.util.lerp
 import coil3.compose.AsyncImage
+import com.daniakash.plaintube.components.playlist.COVER_SLOTS
 import com.daniakash.plaintube.components.video.ThumbQuality
 import com.daniakash.plaintube.components.video.thumbnailUrl
 import com.daniakash.plaintube.ui.format.plural
@@ -97,8 +98,9 @@ fun flyerPose(t: Float, adding: Boolean): FlyerPose {
 }
 
 /**
- * A playlist's cover as a slab that sways with a sheen across its frame. When a video is added a thumbnail flies onto
- * it and the cover pops; when one is removed it flies off. Under reduced motion the cover just changes in place.
+ * A playlist's cover as a slab that sways with a sheen across its frame. [videoIds] is the whole playlist in order; the
+ * cover shows the first few. When a video is added a thumbnail flies onto it and the cover pops; when one is removed it
+ * flies off; reordering moves nothing. Under reduced motion the cover just changes in place.
  */
 @Composable
 fun CoverScene(videoIds: List<String>, count: Int, height: Dp, modifier: Modifier = Modifier) {
@@ -125,7 +127,7 @@ fun CoverScene(videoIds: List<String>, count: Int, height: Dp, modifier: Modifie
         if (count > 0) "Playlist cover, ${plural(count, "video")}" else "Playlist cover, no videos yet"
     },
   ) {
-    val cover = CarouselCover(id = "", name = "", videoIds = videoIds, count = count)
+    val cover = CarouselCover(id = "", name = "", videoIds = videoIds.take(COVER_SLOTS), count = count)
     SwayingCover(
       cover,
       look,

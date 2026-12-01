@@ -48,7 +48,6 @@ import com.daniakash.plaintube.components.controls.NameField
 import com.daniakash.plaintube.components.controls.PlainChip
 import com.daniakash.plaintube.components.controls.PlainIconButton
 import com.daniakash.plaintube.components.folder.folderColorOf
-import com.daniakash.plaintube.components.playlist.COVER_SLOTS
 import com.daniakash.plaintube.components.playlist.playlistSubtitle
 import com.daniakash.plaintube.components.scenes.CoverScene
 import com.daniakash.plaintube.components.video.PLAYLIST_NAME_MAX
@@ -106,7 +105,7 @@ fun PlaylistEditScreen(
 private fun Head(playlist: PlaylistEntity, items: List<FeedRow>, actions: PlaylistEditActions) {
   var name by rememberSaveable(playlist.id) { mutableStateOf(playlist.name) }
   Column {
-    CoverScene(items.take(COVER_SLOTS).map { it.video.id }, items.size, height = 212.dp)
+    CoverScene(items.map { it.video.id }, items.size, height = 212.dp)
     NameField(
       name,
       {

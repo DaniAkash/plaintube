@@ -21,7 +21,6 @@ import androidx.compose.ui.unit.dp
 import com.daniakash.plaintube.components.attribution.DevelopedWithYouTube
 import com.daniakash.plaintube.components.controls.Key
 import com.daniakash.plaintube.components.controls.KeyStyle
-import com.daniakash.plaintube.components.playlist.COVER_SLOTS
 import com.daniakash.plaintube.components.playlist.playlistSubtitle
 import com.daniakash.plaintube.components.scenes.CoverScene
 import com.daniakash.plaintube.components.video.VideoRow
@@ -41,7 +40,7 @@ fun PlaylistScreen(
   modifier: Modifier = Modifier,
 ) {
   LazyColumn(modifier.fillMaxSize(), contentPadding = PaddingValues(start = 14.dp, end = 14.dp, bottom = 24.dp)) {
-    item(key = "header") { Header(summary, rows.take(COVER_SLOTS).map { it.video.id }, actions) }
+    item(key = "header") { Header(summary, rows.map { it.video.id }, actions) }
     if (rows.isEmpty()) {
       item(key = "empty") { NothingHere(actions.onEdit) }
     } else {

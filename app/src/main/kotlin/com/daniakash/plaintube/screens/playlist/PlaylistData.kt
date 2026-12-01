@@ -27,9 +27,10 @@ fun rememberPlaylistData(id: String): PlaylistData? {
   val summary =
     remember(db, id) { db.playlists().observeSummaries().map { list -> list.firstOrNull { it.playlist.id == id } } }
       .collectAsStateWithLifecycle(Loading)
-  val rows by remember(db, id) { db.feed().observePlaylist(id) }.collectAsStateWithLifecycle(emptyList())
+  val rows by remember(db, id) { db.feed().observePlaylist(id) }.collectAsStateWithLifecycle(null)
   val loaded = summary.value
-  return if (loaded === Loading) null else PlaylistData(loaded, rows)
+  val videos = rows ?: return null
+  return if (loaded === Loading) null else PlaylistData(loaded, videos)
 }
 
 private val Loading =
