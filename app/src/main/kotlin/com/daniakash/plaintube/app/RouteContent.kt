@@ -25,13 +25,14 @@ import com.daniakash.plaintube.screens.consent.ConsentScreen
 import com.daniakash.plaintube.screens.creator.CreatorRoute
 import com.daniakash.plaintube.screens.folder.FolderRoute
 import com.daniakash.plaintube.screens.folders.FoldersRoute
+import com.daniakash.plaintube.screens.history.HistoryRoute
 import com.daniakash.plaintube.screens.home.HomeRoute
 import com.daniakash.plaintube.screens.importing.ImportGuideRoute
 import com.daniakash.plaintube.screens.importing.ImportPickRoute
 import com.daniakash.plaintube.screens.importing.ImportPreviewRoute
 import com.daniakash.plaintube.screens.importing.ImportUnpackRoute
+import com.daniakash.plaintube.screens.library.LibraryRoute
 import com.daniakash.plaintube.screens.namefolders.NameFoldersRoute
-import com.daniakash.plaintube.screens.placeholder.PlaceholderScreen
 import com.daniakash.plaintube.screens.playlist.PlaylistRoute
 import com.daniakash.plaintube.screens.playlistedit.PlaylistEditRoute
 import com.daniakash.plaintube.screens.playlists.PlaylistsRoute
@@ -80,7 +81,8 @@ private fun LibraryContent(route: Route, nav: Navigator) {
     Playlists -> PlaylistsRoute(nav)
     is PlaylistDetail -> PlaylistRoute(route, nav)
     is PlaylistEdit -> PlaylistEditRoute(route)
-    Library -> LibraryPlaceholder(nav)
+    Library -> LibraryRoute(nav)
+    History -> HistoryRoute(History)
     Settings -> PlaybackSettings()
     else -> PlaceholderRoute(route, nav, onFinishOnboarding = rememberFinishOnboarding(nav))
   }
@@ -152,18 +154,4 @@ private fun ConsentRoute(nav: Navigator) {
       }
     },
   )
-}
-
-/** Library until its screen lands: History, Search and the first followed creator. */
-@Composable
-private fun LibraryPlaceholder(nav: Navigator) {
-  val db = appGraph.library
-  val first by remember(db) { db.creators().observeFollowed() }.collectAsStateWithLifecycle(emptyList())
-  val links =
-    listOfNotNull(
-      "History" to { nav.go(History) },
-      "Search" to { nav.go(Search) },
-      first.firstOrNull()?.let { c -> c.name to { nav.go(Creator(c.id)) } },
-    ) + DebugLinks.map { (label, target) -> label to { nav.go(target) } }
-  PlaceholderScreen(routeTitle(Library), immersive = false, links = links)
 }

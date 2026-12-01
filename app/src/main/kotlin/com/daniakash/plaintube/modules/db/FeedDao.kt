@@ -56,6 +56,9 @@ interface FeedDao {
   )
   fun observeLibrary(folderId: Long?, text: String, limit: Int): Flow<List<FeedRow>>
 
+  @Query(FEED_ROW + "WHERE h.watchedAt IS NOT NULL ORDER BY h.watchedAt DESC LIMIT :limit")
+  fun observeHistory(limit: Int): Flow<List<FeedRow>>
+
   @Query(FEED_ROW + "WHERE video.id = :id") fun observeRow(id: String): Flow<FeedRow?>
 
   @Query(FEED_ROW + "WHERE video.id IN (:ids)") fun observeRows(ids: List<String>): Flow<List<FeedRow>>

@@ -36,6 +36,8 @@ abstract class PlainTubeDatabase : RoomDatabase() {
   abstract fun feed(): FeedDao
 
   abstract fun pins(): PinDao
+
+  abstract fun library(): LibraryDao
 }
 
 private val openLock = Any()
