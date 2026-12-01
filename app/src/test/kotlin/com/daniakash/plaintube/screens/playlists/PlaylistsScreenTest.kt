@@ -2,7 +2,10 @@ package com.daniakash.plaintube.screens.playlists
 
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isNotEnabled
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -111,5 +114,24 @@ class PlaylistsScreenTest {
       .performClick()
     compose.awaitNode(isHeading("Watch later"))
     compose.onNodeWithText("Nothing here yet").assertExists()
+  }
+
+  @Test
+  fun coverCarouselBringsAPlaylistForwardPlaysItAndOpensIt() {
+    launch()
+    val cover = hasContentDescription("Things to cook") and hasClickAction()
+    compose.onNode(cover).performClick()
+    compose.waitUntil(5_000) {
+      compose.onAllNodes(hasContentDescription("Next playlist") and isNotEnabled()).fetchSemanticsNodes().isNotEmpty()
+    }
+    compose.onNode(hasText("Play") and hasRole(Role.Button)).performClick()
+    compose.waitUntil(5_000) { plays.isNotEmpty() }
+    assertEquals(cooking, plays.single().videoIds)
+    compose.waitUntil(5_000) { cooking.first() in watched() }
+    compose.dockPlayer()
+
+    compose.onNode(cover).performClick()
+    compose.awaitNode(isHeading("Things to cook"))
+    compose.onNode(hasContentDescription("Playlist cover, 3 videos")).assertExists()
   }
 }

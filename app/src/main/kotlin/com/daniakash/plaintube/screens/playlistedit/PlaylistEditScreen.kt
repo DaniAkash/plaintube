@@ -49,8 +49,8 @@ import com.daniakash.plaintube.components.controls.PlainChip
 import com.daniakash.plaintube.components.controls.PlainIconButton
 import com.daniakash.plaintube.components.folder.folderColorOf
 import com.daniakash.plaintube.components.playlist.COVER_SLOTS
-import com.daniakash.plaintube.components.playlist.MosaicCover
 import com.daniakash.plaintube.components.playlist.playlistSubtitle
+import com.daniakash.plaintube.components.scenes.CoverScene
 import com.daniakash.plaintube.components.video.PLAYLIST_NAME_MAX
 import com.daniakash.plaintube.components.video.VideoRow
 import com.daniakash.plaintube.modules.db.FeedRow
@@ -63,8 +63,6 @@ import com.daniakash.plaintube.ui.icons.LucidePlus
 import com.daniakash.plaintube.ui.icons.LucideX
 import com.daniakash.plaintube.ui.theme.plainTubeColors
 import com.daniakash.plaintube.ui.theme.shadowS1
-
-private const val COVER_WIDTH = 0.6f
 
 /**
  * Builds a playlist: its name, the videos in it with move and remove, Play this playlist, then the user's own library
@@ -108,9 +106,7 @@ fun PlaylistEditScreen(
 private fun Head(playlist: PlaylistEntity, items: List<FeedRow>, actions: PlaylistEditActions) {
   var name by rememberSaveable(playlist.id) { mutableStateOf(playlist.name) }
   Column {
-    Box(Modifier.fillMaxWidth().height(212.dp), contentAlignment = Alignment.Center) {
-      MosaicCover(items.take(COVER_SLOTS).map { it.video.id }, Modifier.fillMaxWidth(COVER_WIDTH), large = true)
-    }
+    CoverScene(items.take(COVER_SLOTS).map { it.video.id }, items.size, height = 212.dp)
     NameField(
       name,
       {

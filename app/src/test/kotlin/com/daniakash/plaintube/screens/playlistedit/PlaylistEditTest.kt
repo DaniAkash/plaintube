@@ -83,10 +83,12 @@ class PlaylistEditTest {
   fun stacksLibraryVideosWithoutDuplicatesAndReorders() {
     launch()
     assertEquals(listOf("Playlist 1"), listOf(only().name))
+    compose.onNode(hasContentDescription("Playlist cover, no videos yet")).assertExists()
     add("Rockets")
     compose.waitUntil(5_000) { inPlaylist() == listOf("a1aaaaaaaaa") }
     add("Compilers")
     compose.waitUntil(5_000) { inPlaylist() == listOf("a1aaaaaaaaa", "b1bbbbbbbbb") }
+    compose.awaitNode(hasContentDescription("Playlist cover, 2 videos"))
 
     scrollTo(hasContentDescription("Move down"))
     compose.onAllNodesWithContentDescription("Move down").onFirst().performClick()
@@ -95,6 +97,7 @@ class PlaylistEditTest {
     scrollTo(hasContentDescription("Remove from playlist") and hasRole(Role.Switch))
     compose.onAllNodes(hasContentDescription("Remove from playlist") and hasRole(Role.Switch)).onFirst().performClick()
     compose.waitUntil(5_000) { inPlaylist().size == 1 }
+    compose.awaitNode(hasContentDescription("Playlist cover, 1 video"))
   }
 
   @Test

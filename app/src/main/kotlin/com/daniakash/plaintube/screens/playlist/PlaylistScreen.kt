@@ -22,16 +22,14 @@ import com.daniakash.plaintube.components.attribution.DevelopedWithYouTube
 import com.daniakash.plaintube.components.controls.Key
 import com.daniakash.plaintube.components.controls.KeyStyle
 import com.daniakash.plaintube.components.playlist.COVER_SLOTS
-import com.daniakash.plaintube.components.playlist.MosaicCover
 import com.daniakash.plaintube.components.playlist.playlistSubtitle
+import com.daniakash.plaintube.components.scenes.CoverScene
 import com.daniakash.plaintube.components.video.VideoRow
 import com.daniakash.plaintube.modules.db.FeedRow
 import com.daniakash.plaintube.modules.db.PlaylistSummary
 import com.daniakash.plaintube.ui.icons.LucidePlay
 import com.daniakash.plaintube.ui.icons.LucideShuffle
 import com.daniakash.plaintube.ui.theme.plainTubeColors
-
-private const val COVER_WIDTH = 0.66f
 
 /** One playlist: its cover, Play in order and Shuffle, then its videos in order. */
 @Composable
@@ -64,9 +62,7 @@ private fun Header(summary: PlaylistSummary, cover: List<String>, actions: Playl
   val playlist = summary.playlist
   val empty = cover.isEmpty()
   Column {
-    Box(Modifier.fillMaxWidth().height(228.dp), contentAlignment = Alignment.Center) {
-      MosaicCover(cover, Modifier.fillMaxWidth(COVER_WIDTH), large = true)
-    }
+    CoverScene(cover, summary.videoCount, height = 228.dp)
     Text(
       playlistSubtitle(summary.videoCount, summary.totalSec) +
         if (playlist.source == "takeout") ", imported from Takeout" else "",

@@ -3,7 +3,6 @@ package com.daniakash.plaintube.screens.playlists
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -36,6 +35,8 @@ import com.daniakash.plaintube.components.controls.PlainIconButton
 import com.daniakash.plaintube.components.playlist.MosaicCover
 import com.daniakash.plaintube.components.playlist.playlistBadge
 import com.daniakash.plaintube.components.playlist.playlistSubtitle
+import com.daniakash.plaintube.components.scenes.CarouselCover
+import com.daniakash.plaintube.components.scenes.CoverCarousel
 import com.daniakash.plaintube.modules.db.PlaylistSummary
 import com.daniakash.plaintube.ui.icons.LucideChevronLeft
 import com.daniakash.plaintube.ui.icons.LucideChevronRight
@@ -45,11 +46,11 @@ import com.daniakash.plaintube.ui.theme.displayStyle
 import com.daniakash.plaintube.ui.theme.plainTubeColors
 
 private val BadgeShape = RoundedCornerShape(999.dp)
-private const val COVER_WIDTH = 0.66f
 
 /** What the Playlists tab can ask for. */
 data class PlaylistsActions(
   val onStep: (Int) -> Unit,
+  val onFeature: (Int) -> Unit,
   val onOpen: (String) -> Unit,
   val onPlay: (PlaylistSummary) -> Unit,
   val onNew: () -> Unit,
@@ -64,8 +65,7 @@ fun PlaylistsScreen(data: PlaylistsData, featured: Int, actions: PlaylistsAction
       NoPlaylists(actions.onNew)
       return@Column
     }
-    val current = list[featured.coerceIn(list.indices)]
-    Featured(current, data.covers[current.playlist.id].orEmpty(), featured > 0, featured < list.lastIndex, actions)
+    Featured(data, featured.coerceIn(list.indices), actions)
     Row(Modifier.fillMaxWidth().padding(top = 18.dp, bottom = 10.dp), verticalAlignment = Alignment.CenterVertically) {
       Text(
         "Your playlists",
@@ -82,17 +82,18 @@ fun PlaylistsScreen(data: PlaylistsData, featured: Int, actions: PlaylistsAction
 }
 
 @Composable
-private fun Featured(
-  current: PlaylistSummary,
-  cover: List<String>,
-  hasPrevious: Boolean,
-  hasNext: Boolean,
-  actions: PlaylistsActions,
-) {
+private fun Featured(data: PlaylistsData, featured: Int, actions: PlaylistsActions) {
   val colors = plainTubeColors
-  Box(Modifier.fillMaxWidth().height(262.dp), contentAlignment = Alignment.Center) {
-    MosaicCover(cover, Modifier.fillMaxWidth(COVER_WIDTH), large = true)
-  }
+  val list = data.playlists
+  val current = list[featured]
+  val hasPrevious = featured > 0
+  val hasNext = featured < list.lastIndex
+  CoverCarousel(
+    list.map { CarouselCover(it.playlist.id, it.playlist.name, data.covers[it.playlist.id].orEmpty(), it.videoCount) },
+    featured,
+    onIndex = actions.onFeature,
+    onOpen = actions.onOpen,
+  )
   Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
     PlainIconButton(LucideChevronLeft, "Previous playlist", { actions.onStep(-1) }, enabled = hasPrevious)
     Column(

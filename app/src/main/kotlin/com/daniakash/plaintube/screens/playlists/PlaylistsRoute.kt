@@ -32,6 +32,7 @@ fun PlaylistsRoute(nav: Navigator) {
     index,
     PlaylistsActions(
       onStep = { featured = (index + it).coerceIn(0, (list.size - 1).coerceAtLeast(0)) },
+      onFeature = { featured = it },
       onOpen = { nav.go(PlaylistDetail(it)) },
       onPlay = { summary ->
         if (summary.videoCount == 0) {
