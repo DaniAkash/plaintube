@@ -1,8 +1,7 @@
 # PR CI, gated behind manual approval. Every job waits on `approve`, which
 # targets the `ci-approval` environment, so nothing from a pull request runs
-# until a maintainer approves the deployment. Pushes to main skip the gate
-# (they already went through review) and keep main's Gradle cache warm,
-# because a PR can only restore caches from its own ref or its base branch.
+# until a maintainer approves the deployment. Merges to main do not re-run
+# CI; a manual run (workflow_dispatch) skips the gate.
 #
 # One-time setup (otherwise the `approve` gate is a no-op):
 #   Repo Settings → Environments → New environment → name `ci-approval`
@@ -15,9 +14,6 @@ name: CI
 on:
   pull_request:
     types: [opened, synchronize, reopened, ready_for_review]
-    branches:
-      - main
-  push:
     branches:
       - main
   workflow_dispatch:
