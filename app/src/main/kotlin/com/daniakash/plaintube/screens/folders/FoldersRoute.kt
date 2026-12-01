@@ -13,6 +13,7 @@ import com.daniakash.plaintube.app.Navigator
 import com.daniakash.plaintube.app.SortCreators
 import com.daniakash.plaintube.app.appGraph
 import com.daniakash.plaintube.components.folder.rememberOpenNewFolder
+import com.daniakash.plaintube.components.scenes.FOLDER_MODEL_THUMBS
 import com.daniakash.plaintube.modules.playback.LocalPlayQueue
 import com.daniakash.plaintube.modules.playback.PlayRequest
 import kotlinx.coroutines.launch
@@ -34,6 +35,8 @@ fun FoldersRoute(nav: Navigator) {
     unsorted,
     FoldersActions(
       onStep = { featured = (index + it).coerceIn(0, (list.size - 1).coerceAtLeast(0)) },
+      onFeature = { featured = it },
+      thumbnailsOf = { db.library().latestInFolder(it, FOLDER_MODEL_THUMBS) },
       onOpen = { nav.go(FolderDetail(it)) },
       onPlay = { id ->
         val name = list.firstOrNull { it.folder.id == id }?.folder?.name.orEmpty()

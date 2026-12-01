@@ -2,14 +2,12 @@ package com.daniakash.plaintube.screens.welcome
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -21,13 +19,12 @@ import androidx.compose.ui.unit.sp
 import com.daniakash.plaintube.components.controls.Key
 import com.daniakash.plaintube.components.controls.KeySize
 import com.daniakash.plaintube.components.controls.KeyStyle
-import com.daniakash.plaintube.components.folder.FolderCard
 import com.daniakash.plaintube.components.onboarding.Kicker
 import com.daniakash.plaintube.components.onboarding.OnboardingPage
 import com.daniakash.plaintube.components.onboarding.PageSub
 import com.daniakash.plaintube.components.onboarding.PageTitle
+import com.daniakash.plaintube.components.scenes.HeroScene
 import com.daniakash.plaintube.ui.icons.LucideCheck
-import com.daniakash.plaintube.ui.theme.FolderColor
 import com.daniakash.plaintube.ui.theme.PillShape
 import com.daniakash.plaintube.ui.theme.plainTubeColors
 import com.daniakash.plaintube.ui.theme.shadowS1
@@ -42,13 +39,7 @@ fun WelcomeScreen(onImport: () -> Unit, modifier: Modifier = Modifier) {
     scrollable = false,
     footer = { Key("Import my subscriptions", onClick = onImport, style = KeyStyle.Primary, size = KeySize.Wide) },
   ) {
-    Box(Modifier.weight(1f).fillMaxWidth().heightIn(min = 120.dp), contentAlignment = Alignment.Center) {
-      FolderCard(
-        name = "Curiosity",
-        color = plainTubeColors.folders.getValue(FolderColor.Sunflower),
-        modifier = Modifier.width(150.dp),
-      )
-    }
+    HeroScene(Modifier.weight(1f).fillMaxWidth().heightIn(min = 120.dp))
     Kicker("Open source. On F-Droid.")
     PageTitle("The creators you chose, and nothing else.", size = 34.sp)
     PageSub(

@@ -18,6 +18,14 @@ interface LibraryDao {
 
   @Query("SELECT COUNT(*) FROM watch_history") fun observeHistoryCount(): Flow<Int>
 
+  @Query(
+    "SELECT id FROM video WHERE isShort = 0 AND (creatorId IN " +
+      "(SELECT creatorId FROM folder_creator WHERE folderId = :folderId) " +
+      "OR id IN (SELECT videoId FROM folder_video WHERE folderId = :folderId)) " +
+      "ORDER BY publishedAt IS NULL, publishedAt DESC LIMIT :limit",
+  )
+  suspend fun latestInFolder(folderId: Long, limit: Int): List<String>
+
   @Query("SELECT * FROM folder ORDER BY position, id") suspend fun folders(): List<FolderEntity>
 
   @Query("SELECT * FROM folder_creator") suspend fun folderCreators(): List<FolderCreatorEntity>

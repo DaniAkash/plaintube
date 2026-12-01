@@ -24,11 +24,11 @@ private const val DARK_LUMINANCE = 0.5f
 @Composable @ReadOnlyComposable fun sceneTone(light: Float, dark: Float): Float = if (darkScene()) dark else light
 
 /**
- * A soft contact shadow on the floor under a scene object: a radial fade squashed 2:1, centred in this element and as
- * wide as it. It moves with its object, so carousels never leave a band on the floor.
+ * A soft contact shadow on the floor under a scene object: a radial fade squashed by [squash] (2:1 by default), centred
+ * in this element and as wide as it. It moves with its object, so carousels never leave a band on the floor.
  */
-fun Modifier.contactShadow(opacity: Float): Modifier = drawBehind {
-  scale(1f, SQUASH, pivot = center) {
+fun Modifier.contactShadow(opacity: Float, squash: Float = SQUASH): Modifier = drawBehind {
+  scale(1f, squash, pivot = center) {
     drawCircle(
       Brush.radialGradient(
         0f to ShadowInk.copy(alpha = opacity),

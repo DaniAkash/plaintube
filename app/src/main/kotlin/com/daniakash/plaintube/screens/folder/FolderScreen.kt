@@ -2,20 +2,18 @@ package com.daniakash.plaintube.screens.folder
 
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyGridScope
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.material3.MaterialTheme
@@ -23,17 +21,20 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.daniakash.plaintube.components.controls.Key
 import com.daniakash.plaintube.components.controls.KeyStyle
 import com.daniakash.plaintube.components.controls.PlainChip
-import com.daniakash.plaintube.components.folder.FolderCard
 import com.daniakash.plaintube.components.folder.folderColorOf
+import com.daniakash.plaintube.components.scenes.FOLDER_MODEL_THUMBS
+import com.daniakash.plaintube.components.scenes.FolderHeroScene
 import com.daniakash.plaintube.components.video.VideoTile
 import com.daniakash.plaintube.modules.db.CreatorEntity
 import com.daniakash.plaintube.modules.db.FolderEntity
 import com.daniakash.plaintube.modules.db.VideoEntity
+import com.daniakash.plaintube.ui.format.plural
 import com.daniakash.plaintube.ui.icons.LucidePlay
 import com.daniakash.plaintube.ui.icons.LucideShuffle
 import com.daniakash.plaintube.ui.theme.plainTubeColors
@@ -59,18 +60,27 @@ data class FolderActions(
   val onEdit: () -> Unit,
 )
 
+private const val HERO_CLOSE_DP = 180f
+
 /** A folder: its paper hero, play and shuffle, a creator filter, sort chips and every video newest first. */
 @Composable
 fun FolderScreen(view: FolderView, actions: FolderActions, modifier: Modifier = Modifier) {
   val names = view.creators.associate { it.id to it.name }
+  val grid = rememberLazyGridState()
+  val density = LocalDensity.current.density
+  val scroll = {
+    if (grid.firstVisibleItemIndex > 0) 1f
+    else (grid.firstVisibleItemScrollOffset / density / HERO_CLOSE_DP).coerceIn(0f, 1f)
+  }
   LazyVerticalGrid(
     columns = GridCells.Fixed(2),
     modifier = modifier.fillMaxSize(),
+    state = grid,
     contentPadding = PaddingValues(start = 14.dp, end = 14.dp, bottom = 24.dp),
     horizontalArrangement = Arrangement.spacedBy(12.dp),
     verticalArrangement = Arrangement.spacedBy(16.dp),
   ) {
-    folderHeader(view, actions)
+    folderHeader(view, actions, scroll)
     if (view.shown.isEmpty()) {
       item(span = { GridItemSpan(maxLineSpan) }) { EmptyFolder(actions.onEdit) }
     } else {
@@ -81,16 +91,16 @@ fun FolderScreen(view: FolderView, actions: FolderActions, modifier: Modifier = 
   }
 }
 
-private fun LazyGridScope.folderHeader(view: FolderView, actions: FolderActions) {
+private fun LazyGridScope.folderHeader(view: FolderView, actions: FolderActions, scroll: () -> Float) {
   item(span = { GridItemSpan(maxLineSpan) }) {
     Column {
-      Box(Modifier.fillMaxWidth().height(216.dp), contentAlignment = Alignment.Center) {
-        FolderCard(
-          view.folder.name,
-          plainTubeColors.folders.getValue(folderColorOf(view.folder.color)),
-          Modifier.width(170.dp),
-        )
-      }
+      FolderHeroScene(
+        name = view.folder.name,
+        color = plainTubeColors.folders.getValue(folderColorOf(view.folder.color)),
+        detail = plural(view.allVideos.size, "video"),
+        thumbnails = view.allVideos.take(FOLDER_MODEL_THUMBS).map { it.id },
+        scroll = scroll,
+      )
       Text(
         folderStats(view.creators.size, view.allVideos),
         style = MaterialTheme.typography.bodyMedium,

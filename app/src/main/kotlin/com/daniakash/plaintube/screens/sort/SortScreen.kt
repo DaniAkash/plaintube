@@ -11,13 +11,11 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.layout.boundsInRoot
@@ -38,6 +36,7 @@ import com.daniakash.plaintube.components.folder.TargetFolderText
 import com.daniakash.plaintube.components.onboarding.OnboardingPage
 import com.daniakash.plaintube.components.onboarding.PageSub
 import com.daniakash.plaintube.components.onboarding.PageTitle
+import com.daniakash.plaintube.components.scenes.HeroScene
 import com.daniakash.plaintube.modules.db.CreatorEntity
 import com.daniakash.plaintube.modules.db.FolderSummary
 import com.daniakash.plaintube.modules.db.VideoEntity
@@ -169,9 +168,7 @@ fun SortDone(unsorted: Int, onOpenLibrary: () -> Unit, modifier: Modifier = Modi
     modifier = modifier,
     footer = { Key("Open my library", onClick = onOpenLibrary, style = KeyStyle.Primary, size = KeySize.Wide) },
   ) {
-    Box(Modifier.fillMaxWidth().heightIn(min = 250.dp), contentAlignment = Alignment.Center) {
-      FolderCard("Filed", plainTubeColors.folders.getValue(FolderColor.Sunflower), modifier = Modifier.width(150.dp))
-    }
+    HeroScene(Modifier.fillMaxWidth().height(250.dp))
     PageTitle(if (unsorted > 0) "That is enough for now" else "Everyone has a folder")
     PageSub(
       if (unsorted > 0) {

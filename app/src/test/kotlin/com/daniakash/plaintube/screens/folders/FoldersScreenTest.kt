@@ -2,12 +2,19 @@ package com.daniakash.plaintube.screens.folders
 
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isNotEnabled
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeLeft
+import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.daniakash.plaintube.app.AppGraph
 import com.daniakash.plaintube.app.Folders
@@ -86,5 +93,23 @@ class FoldersScreenTest {
     compose.awaitNode(hasText("1 creator unsorted. File them now?"))
     compose.onNode(hasText("Code") and hasRole(Role.Button)).performScrollTo().performClick()
     compose.awaitNode(isHeading("Code"))
+  }
+
+  @Test
+  fun shelfSwipesToAFolderAndOpensTheOneInFront() {
+    launch {
+      seedCreators("Alpha")
+      seedFolders("Curiosity", "Code", "Kitchen")
+    }
+    compose.awaitNode(hasContentDescription("Folder shelf"))
+    compose.onNodeWithContentDescription("Next folder").assertIsEnabled()
+    compose.onNodeWithContentDescription("Folder shelf").performTouchInput {
+      swipeLeft(startX = centerX, endX = centerX - 130.dp.toPx(), durationMillis = 400)
+    }
+    compose.waitUntil(5_000) {
+      compose.onAllNodes(hasContentDescription("Next folder") and isNotEnabled()).fetchSemanticsNodes().isNotEmpty()
+    }
+    compose.onNode(hasContentDescription("Kitchen") and hasClickAction()).performClick()
+    compose.awaitNode(isHeading("Kitchen"))
   }
 }

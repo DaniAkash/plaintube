@@ -3,7 +3,6 @@ package com.daniakash.plaintube.screens.folders
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -12,7 +11,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -35,6 +33,8 @@ import com.daniakash.plaintube.components.controls.KeyStyle
 import com.daniakash.plaintube.components.controls.PlainIconButton
 import com.daniakash.plaintube.components.folder.FolderCard
 import com.daniakash.plaintube.components.folder.folderColorOf
+import com.daniakash.plaintube.components.scenes.ShelfFolder
+import com.daniakash.plaintube.components.scenes.ShelfScene
 import com.daniakash.plaintube.modules.db.FolderSummary
 import com.daniakash.plaintube.screens.namefolders.folderDetail
 import com.daniakash.plaintube.ui.format.plural
@@ -52,6 +52,8 @@ private val BannerShape = RoundedCornerShape(18.dp)
 /** What the Folders tab can ask for. */
 data class FoldersActions(
   val onStep: (Int) -> Unit,
+  val onFeature: (Int) -> Unit,
+  val thumbnailsOf: suspend (Long) -> List<String>,
   val onOpen: (Long) -> Unit,
   val onPlay: (Long) -> Unit,
   val onSort: () -> Unit,
@@ -72,8 +74,7 @@ fun FoldersScreen(
       NoFolders(actions.onNewFolder)
       return@Column
     }
-    val current = folders[featured.coerceIn(folders.indices)]
-    Shelf(current, featured > 0, featured < folders.lastIndex, actions)
+    Shelf(folders, featured.coerceIn(folders.indices), actions)
     if (unsorted > 0) UnsortedBanner(unsorted, actions.onSort)
     Row(Modifier.fillMaxWidth().padding(top = 18.dp, bottom = 10.dp), verticalAlignment = Alignment.Bottom) {
       Text("All folders", style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
@@ -85,15 +86,25 @@ fun FoldersScreen(
 }
 
 @Composable
-private fun Shelf(current: FolderSummary, hasPrevious: Boolean, hasNext: Boolean, actions: FoldersActions) {
+private fun Shelf(folders: List<FolderSummary>, featured: Int, actions: FoldersActions) {
   val colors = plainTubeColors
-  Box(Modifier.fillMaxWidth().height(262.dp), contentAlignment = Alignment.Center) {
-    FolderCard(
-      current.folder.name,
-      colors.folders.getValue(folderColorOf(current.folder.color)),
-      Modifier.width(190.dp),
-    )
-  }
+  val current = folders[featured]
+  val hasPrevious = featured > 0
+  val hasNext = featured < folders.lastIndex
+  ShelfScene(
+    folders.map {
+      ShelfFolder(
+        it.folder.id,
+        it.folder.name,
+        colors.folders.getValue(folderColorOf(it.folder.color)),
+        folderDetail(it),
+      )
+    },
+    featured,
+    onIndex = actions.onFeature,
+    onOpen = actions.onOpen,
+    thumbnailsOf = actions.thumbnailsOf,
+  )
   Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
     PlainIconButton(LucideChevronLeft, "Previous folder", { actions.onStep(-1) }, enabled = hasPrevious)
     Column(

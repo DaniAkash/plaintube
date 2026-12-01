@@ -1,5 +1,6 @@
 package com.daniakash.plaintube.ui.motion
 
+import androidx.compose.ui.graphics.GraphicsLayerScope
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import kotlin.math.PI
@@ -33,3 +34,20 @@ fun SceneCamera.project(x: Float, y: Float, z: Float, unitPx: Float): Projected 
 
 /** The scene camera's distance as a graphicsLayer camera distance, so turns foreshorten as they do in the scene. */
 fun Density.sceneCameraDistance(camera: SceneCamera, unit: Dp): Float = cameraDistanceFor(unit * camera.z)
+
+/** A scene's x rotation (three.js radians, positive tips the top toward the camera) as graphicsLayer degrees. */
+fun layerRotationX(radians: Float): Float = -degrees(radians)
+
+/** A scene's y rotation (three.js radians, positive turns the right edge away) as graphicsLayer degrees. */
+fun layerRotationY(radians: Float): Float = degrees(radians)
+
+/** A scene's z rotation (three.js radians, positive is anticlockwise) as graphicsLayer degrees. */
+fun layerRotationZ(radians: Float): Float = -degrees(radians)
+
+/** Moves and scales a layer to where [at] projects, relative to where the layer is laid out (the scene's centre). */
+fun GraphicsLayerScope.placeAt(at: Projected) {
+  translationX = at.x
+  translationY = at.y
+  scaleX = at.scale
+  scaleY = at.scale
+}
