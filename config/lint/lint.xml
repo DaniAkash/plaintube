@@ -8,4 +8,11 @@
   <issue id="NewerVersionAvailable" severity="ignore" />
   <issue id="AndroidGradlePluginVersion" severity="ignore" />
   <issue id="OldTargetApi" severity="ignore" />
+  <!--
+    jsoup's optional HTTP client uses java.net.http, which Android lacks. PlainTube only parses local HTML with
+    jsoup and never calls its network code.
+  -->
+  <issue id="InvalidPackage">
+    <ignore regexp="org\.jsoup\.helper\.HttpClientExecutor" />
+  </issue>
 </lint>
