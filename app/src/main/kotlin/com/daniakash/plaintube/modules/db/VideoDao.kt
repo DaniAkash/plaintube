@@ -30,5 +30,10 @@ interface VideoDao {
   )
   suspend fun search(match: String): List<VideoEntity>
 
+  @Query(
+    "SELECT * FROM video WHERE creatorId = :creatorId AND isShort = 0 ORDER BY publishedAt IS NULL, publishedAt DESC",
+  )
+  fun observeByCreator(creatorId: String): Flow<List<VideoEntity>>
+
   @Query("UPDATE video SET durationSec = :seconds WHERE id = :id") suspend fun setDuration(id: String, seconds: Int)
 }

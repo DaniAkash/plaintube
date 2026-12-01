@@ -8,14 +8,6 @@ import androidx.compose.ui.graphics.toArgb
 import com.materialkolor.blend.Blend
 import com.materialkolor.palettes.TonalPalette
 
-private val SunflowerBase = Color(0xFFFFD45C)
-private val SkyBase = Color(0xFF7CC4FA)
-private val SageBase = Color(0xFF9AD7A8)
-private val TangerineBase = Color(0xFFFFA94D)
-private val PeriwinkleBase = Color(0xFFA5ADFF)
-private val CoralBase = Color(0xFFFF8B7B)
-private val BlushBase = Color(0xFFF9A8D4)
-
 /** The colours a user can give a folder; creator coins reuse the same seven. */
 enum class FolderColor(val label: String, val base: Color) {
   Sunflower("Sunflower", SunflowerBase),

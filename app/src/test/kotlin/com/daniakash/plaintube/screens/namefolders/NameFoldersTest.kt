@@ -63,7 +63,7 @@ class NameFoldersTest {
     compose.onNodeWithText("Sort 3 creators").assertIsEnabled()
 
     compose.onNodeWithText("Sort 3 creators").performClick()
-    compose.awaitNode(isHeading("Sort creators"))
+    compose.awaitNode(isHeading("Where does Alpha go?"))
   }
 
   @Test

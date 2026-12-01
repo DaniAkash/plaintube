@@ -2,6 +2,7 @@ package com.daniakash.plaintube.components.folder
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
@@ -23,6 +24,7 @@ import androidx.compose.ui.geometry.RoundRect
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
@@ -67,9 +69,12 @@ private val BottomEdge = TransformOrigin(pivotFractionX = 0.5f, pivotFractionY =
 const val FLAP_REST = -9f
 
 /** Text sizes for a folder card; sort targets use smaller ones. */
-data class FolderText(val title: TextUnit, val detail: TextUnit, val padding: Dp)
+data class FolderText(val title: TextUnit, val detail: TextUnit, val padding: Dp, val frontHeight: Float = FRONT_HEIGHT)
 
 val RegularFolderText = FolderText(title = 15.sp, detail = 11.5.sp, padding = 12.dp)
+
+/** The smaller cards the sort deck files into. */
+val TargetFolderText = FolderText(title = 12.5.sp, detail = 10.5.sp, padding = 8.dp, frontHeight = 0.64f)
 
 /**
  * The prototype's paper folder: a back panel with a tab, two cards peeking out, and a front flap tipped toward the
@@ -84,18 +89,24 @@ fun FolderCard(
   flap: Float = FLAP_REST,
   cardLift: Float = 0f,
   text: FolderText = RegularFolderText,
+  blank: Boolean = false,
   cards: (@Composable BoxScope.(index: Int) -> Unit)? = null,
 ) {
+  val colors = plainTubeColors
   Box(modifier.aspectRatio(FOLDER_ASPECT)) {
-    FolderBack(color, Modifier.fillMaxSize())
-    FolderCards(cardLift, cards)
+    FolderBack(if (blank) colors.surface3 else lerp(color, BackShade, BACK_MIX), Modifier.fillMaxSize())
+    if (!blank) FolderCards(cardLift, cards)
     FolderFront(
       name = name,
       detail = detail,
-      color = color,
+      fill =
+        if (blank) SolidColor(colors.surface)
+        else Brush.verticalGradient(listOf(lerp(color, Color.White, FRONT_MIX), color)),
+      ink = if (blank) colors.text else colors.folderInk,
+      border = if (blank) colors.line2 else null,
       text = text,
       modifier =
-        Modifier.align(Alignment.BottomCenter).fillMaxWidth().fillMaxHeight(FRONT_HEIGHT).graphicsLayer {
+        Modifier.align(Alignment.BottomCenter).fillMaxWidth().fillMaxHeight(text.frontHeight).graphicsLayer {
           rotationX = flap
           transformOrigin = BottomEdge
           cameraDistance = cameraDistanceFor(PerspectiveFolderCard)
@@ -105,8 +116,7 @@ fun FolderCard(
 }
 
 @Composable
-private fun FolderBack(color: Color, modifier: Modifier) {
-  val back = lerp(color, BackShade, BACK_MIX)
+private fun FolderBack(back: Color, modifier: Modifier) {
   Canvas(modifier) {
     val top = size.height * BACK_TOP
     val body = size.height - top
@@ -162,13 +172,21 @@ private fun BoxScope.FolderCards(lift: Float, cards: (@Composable BoxScope.(Int)
 }
 
 @Composable
-private fun FolderFront(name: String, detail: String?, color: Color, text: FolderText, modifier: Modifier) {
-  val ink = plainTubeColors.folderInk
+private fun FolderFront(
+  name: String,
+  detail: String?,
+  fill: Brush,
+  ink: Color,
+  border: Color?,
+  text: FolderText,
+  modifier: Modifier,
+) {
   Column(
     modifier
       // A blurred dropShadow on the tilted flap stopped the whole window from drawing on an API 37 emulator.
       .shadow(elevation = 10.dp, shape = FrontShape, ambientColor = FrontShadow, spotColor = FrontShadow)
-      .background(Brush.verticalGradient(listOf(lerp(color, Color.White, FRONT_MIX), color)), FrontShape)
+      .background(fill, FrontShape)
+      .then(if (border != null) Modifier.border(1.5.dp, border, FrontShape) else Modifier)
       .padding(horizontal = text.padding, vertical = 9.dp),
     verticalArrangement = Arrangement.Bottom,
   ) {

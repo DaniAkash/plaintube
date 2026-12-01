@@ -17,6 +17,7 @@ import com.daniakash.plaintube.app.LocalAppGraph
 import com.daniakash.plaintube.app.Route
 import com.daniakash.plaintube.app.RouteContent
 import com.daniakash.plaintube.modules.db.PlainTubeDatabase
+import com.daniakash.plaintube.modules.db.createFolder
 import com.daniakash.plaintube.modules.settings.AppSettings
 import com.daniakash.plaintube.modules.settings.appSettings
 import com.daniakash.plaintube.ui.theme.PlainTubeTheme
@@ -78,4 +79,16 @@ fun AppGraph.seedCreators(vararg names: String) = runBlocking {
 
 fun AppGraph.folderNames(): List<String> = runBlocking {
   library.folders().observeSummaries().first().map { it.folder.name }
+}
+
+/** Adds folders by name and returns their IDs in order. */
+fun AppGraph.seedFolders(vararg names: String): List<Long> = runBlocking {
+  names.map { library.createFolder(it, now = 1) }
+}
+
+/** Which creators each folder holds, by folder name. */
+fun AppGraph.membership(): Map<String, List<String>> = runBlocking {
+  library.folders().observeSummaries().first().associate { s ->
+    s.folder.name to library.folders().observeCreators(s.folder.id).first().map { it.name }
+  }
 }

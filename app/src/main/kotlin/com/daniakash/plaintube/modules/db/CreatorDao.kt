@@ -22,6 +22,8 @@ interface CreatorDao {
   )
   fun observeUnsorted(): Flow<List<CreatorEntity>>
 
+  @Query("SELECT COUNT(*) FROM creator WHERE followed = 1") fun observeFollowedCount(): Flow<Int>
+
   @Query(
     "SELECT COUNT(*) FROM creator WHERE followed = 1 AND id NOT IN (SELECT creatorId FROM folder_creator)",
   )
