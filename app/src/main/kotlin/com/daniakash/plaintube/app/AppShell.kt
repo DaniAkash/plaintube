@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.runtime.Composable
@@ -19,18 +20,27 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
 import androidx.navigation3.runtime.NavBackStack
 import androidx.navigation3.runtime.NavEntry
 import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.ui.NavDisplay
+import com.daniakash.plaintube.components.feedback.LocalSnackbars
+import com.daniakash.plaintube.components.feedback.Snack
+import com.daniakash.plaintube.components.feedback.SnackbarLayer
+import com.daniakash.plaintube.components.feedback.Snackbars
 import com.daniakash.plaintube.components.player.LocalEmbedPlayer
 import com.daniakash.plaintube.components.sheets.LocalSheets
 import com.daniakash.plaintube.components.sheets.SheetContent
 import com.daniakash.plaintube.components.sheets.SheetLayer
 import com.daniakash.plaintube.components.sheets.Sheets
 import com.daniakash.plaintube.ui.theme.plainTubeColors
+
+private val SNACK_ABOVE_TABS = 88.dp
+private val SNACK_ABOVE_FOOTER = 92.dp
 
 /** The frame around every screen: top bar, pages with 3D page turns, tab bar, and the layers above them. */
 @Composable
@@ -44,6 +54,8 @@ fun AppShell(
   val stack = rememberNavBackStack(start)
   val direction = remember { mutableIntStateOf(1) }
   var sheet by remember { mutableStateOf<SheetContent?>(null) }
+  var snack by remember { mutableStateOf<Snack?>(null) }
+  val snackbars = remember { Snackbars(show = { message, undo -> snack = Snack(message, undo, System.nanoTime()) }) }
   val navigator = remember(stack) { navigatorFor(stack, direction) }
   val player = LocalEmbedPlayer.current
   val sheets =
@@ -66,25 +78,21 @@ fun AppShell(
   val top = routes.lastOrNull() ?: start
   val immersive = isImmersive(top)
 
-  CompositionLocalProvider(LocalNavigator provides navigator, LocalSheets provides sheets) {
+  CompositionLocalProvider(
+    LocalNavigator provides navigator,
+    LocalSheets provides sheets,
+    LocalSnackbars provides snackbars,
+  ) {
     Box(modifier.fillMaxSize().background(plainTubeColors.bg)) {
-      Column(Modifier.fillMaxSize()) {
-        if (!immersive) {
-          TopBar(
-            route = top,
-            dark = dark,
-            onBack = navigator.back,
-            onSearch = { navigator.go(Search) },
-            onToggleTheme = onToggleTheme,
-            onSettings = { navigator.go(Settings) },
-            modifier = Modifier.windowInsetsPadding(WindowInsets.statusBars),
-          )
-        }
-        Pages(stack, direction, Modifier.weight(1f), content)
-        if (!immersive) {
-          TabBar(activeTab(routes), navigator.openTab, Modifier.windowInsetsPadding(WindowInsets.navigationBars))
-        }
-      }
+      ShellColumn(stack, direction, routes, dark, onToggleTheme, navigator, content)
+      SnackbarLayer(
+        snack,
+        onDismiss = { snack = null },
+        modifier =
+          Modifier.align(Alignment.BottomCenter)
+            .windowInsetsPadding(WindowInsets.navigationBars)
+            .padding(bottom = if (immersive) SNACK_ABOVE_FOOTER else SNACK_ABOVE_TABS),
+      )
       SheetLayer(sheet, onDismiss = sheets.close)
       BackLayers(
         sheetOpen = sheet != null,
@@ -94,6 +102,37 @@ fun AppShell(
         onDockPlayer = {},
         onGoHome = { navigator.openTab(Home) },
       )
+    }
+  }
+}
+
+@Composable
+private fun ShellColumn(
+  stack: NavBackStack<NavKey>,
+  direction: MutableIntState,
+  routes: List<Route>,
+  dark: Boolean,
+  onToggleTheme: () -> Unit,
+  navigator: Navigator,
+  content: @Composable (Route) -> Unit,
+) {
+  val top = routes.lastOrNull() ?: Home
+  val immersive = isImmersive(top)
+  Column(Modifier.fillMaxSize()) {
+    if (!immersive) {
+      TopBar(
+        route = top,
+        dark = dark,
+        onBack = navigator.back,
+        onSearch = { navigator.go(Search) },
+        onToggleTheme = onToggleTheme,
+        onSettings = { navigator.go(Settings) },
+        modifier = Modifier.windowInsetsPadding(WindowInsets.statusBars),
+      )
+    }
+    Pages(stack, direction, Modifier.weight(1f), content)
+    if (!immersive) {
+      TabBar(activeTab(routes), navigator.openTab, Modifier.windowInsetsPadding(WindowInsets.navigationBars))
     }
   }
 }

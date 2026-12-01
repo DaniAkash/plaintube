@@ -57,3 +57,25 @@ fun isHeading(text: String) = hasText(text) and SemanticsMatcher.keyIsDefined(Se
 /** Waits up to five seconds for a node, for screens that read from the settings store or the database. */
 fun ComposeTestRule.awaitNode(matcher: SemanticsMatcher) =
   waitUntil(timeoutMillis = 5_000) { onAllNodes(matcher).fetchSemanticsNodes().isNotEmpty() }
+
+/** Adds followed creators named [names], with IDs `UC<index>`. */
+fun AppGraph.seedCreators(vararg names: String) = runBlocking {
+  library
+    .creators()
+    .upsert(
+      names.mapIndexed { i, name ->
+        com.daniakash.plaintube.modules.db.CreatorEntity(
+          id = "UCtest$i",
+          name = name,
+          url = "https://www.youtube.com/channel/UCtest$i",
+          color = "Sky",
+          addedAt = i.toLong(),
+          source = "takeout",
+        )
+      },
+    )
+}
+
+fun AppGraph.folderNames(): List<String> = runBlocking {
+  library.folders().observeSummaries().first().map { it.folder.name }
+}

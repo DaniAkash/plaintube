@@ -65,7 +65,7 @@ class ImportPreviewTest {
     compose.onNode(hasText(last) and hasRole(Role.Switch)).assertIsOff()
     compose.onNodeWithText("Add 999 creators").performClick()
 
-    compose.awaitNode(isHeading("Name your folders"))
+    compose.awaitNode(isHeading("Name a few folders"))
     val followed = runBlocking { graph.library.creators().observeFollowed().first() }
     assertEquals(999, followed.size)
     assertEquals(null, followed.firstOrNull { it.id == syntheticChannelIds(1000)[998] })

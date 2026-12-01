@@ -10,6 +10,8 @@ import kotlinx.coroutines.flow.Flow
 interface FolderDao {
   @Insert suspend fun insert(folder: FolderEntity): Long
 
+  @Query("SELECT COUNT(*) FROM folder") suspend fun count(): Int
+
   @Query("UPDATE folder SET name = :name, color = :color WHERE id = :id")
   suspend fun update(id: Long, name: String, color: String)
 

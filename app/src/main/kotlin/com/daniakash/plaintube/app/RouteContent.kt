@@ -13,6 +13,7 @@ import com.daniakash.plaintube.screens.importing.ImportGuideRoute
 import com.daniakash.plaintube.screens.importing.ImportPickRoute
 import com.daniakash.plaintube.screens.importing.ImportPreviewRoute
 import com.daniakash.plaintube.screens.importing.ImportUnpackRoute
+import com.daniakash.plaintube.screens.namefolders.NameFoldersRoute
 import com.daniakash.plaintube.screens.welcome.WelcomeScreen
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -36,6 +37,7 @@ fun RouteContent(route: Route) {
     ImportPick -> ImportPickRoute(nav)
     ImportUnpack -> ImportUnpackRoute(nav)
     ImportPreview -> ImportPreviewRoute(nav)
+    NameFolders -> NameFoldersRoute(nav)
     else -> PlaceholderRoute(route, nav, onFinishOnboarding = rememberFinishOnboarding(nav))
   }
 }

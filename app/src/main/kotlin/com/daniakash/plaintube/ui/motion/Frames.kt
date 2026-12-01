@@ -16,6 +16,7 @@ val PerspectiveReveal = 760.dp
 val PerspectiveThumb = 700.dp
 val PerspectiveFolderCard = 600.dp
 val PerspectiveTabs = 500.dp
+val PerspectiveToast = 500.dp
 
 /** Per-second rate equal to a lerp of 0.06 per frame at 60 fps. */
 const val PARALLAX_RATE = 3.71f

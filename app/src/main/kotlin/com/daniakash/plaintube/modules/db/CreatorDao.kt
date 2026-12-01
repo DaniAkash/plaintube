@@ -22,6 +22,11 @@ interface CreatorDao {
   )
   fun observeUnsorted(): Flow<List<CreatorEntity>>
 
+  @Query(
+    "SELECT COUNT(*) FROM creator WHERE followed = 1 AND id NOT IN (SELECT creatorId FROM folder_creator)",
+  )
+  fun observeUnsortedCount(): Flow<Int>
+
   @Query("SELECT * FROM creator WHERE name LIKE '%' || :text || '%' ORDER BY name COLLATE NOCASE")
   suspend fun findByName(text: String): List<CreatorEntity>
 
