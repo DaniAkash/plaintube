@@ -36,7 +36,7 @@ const val UNKNOWN_TITLE = "Title loads when you are online"
 fun VideoRow(
   row: FeedRow,
   now: Long,
-  onPlay: () -> Unit,
+  onPlay: (() -> Unit)?,
   modifier: Modifier = Modifier,
   thumbWidth: Dp = 118.dp,
   lead: (@Composable RowScope.() -> Unit)? = null,
@@ -52,7 +52,11 @@ fun VideoRow(
   ) {
     lead?.invoke(this)
     Row(
-      Modifier.weight(1f).clickable(role = Role.Button, onClickLabel = "Play $title", onClick = onPlay),
+      Modifier.weight(1f)
+        .then(
+          if (onPlay != null) Modifier.clickable(role = Role.Button, onClickLabel = "Play $title", onClick = onPlay)
+          else Modifier,
+        ),
       horizontalArrangement = Arrangement.spacedBy(11.dp),
       verticalAlignment = Alignment.CenterVertically,
     ) {

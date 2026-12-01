@@ -16,10 +16,12 @@ import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTextInput
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.daniakash.plaintube.app.AppGraph
 import com.daniakash.plaintube.app.Creator
+import com.daniakash.plaintube.modules.db.createPlaylist
 import com.daniakash.plaintube.modules.handoff.YOUTUBE_PACKAGE
 import com.daniakash.plaintube.modules.playback.PlayRequest
 import com.daniakash.plaintube.modules.settings.updateSettings
@@ -73,6 +75,15 @@ class VideoMenuTest {
 
   private fun item(text: String) = compose.onNode(hasText(text) and hasRole(Role.Button))
 
+  private fun playlist(name: String): List<String> = runBlocking {
+    graph.library
+      .playlists()
+      .all()
+      .firstOrNull { it.name == name }
+      ?.let { graph.library.playlists().videoIds(it.id) }
+      .orEmpty()
+  }
+
   private fun watchLater(): List<String> = runBlocking {
     graph.library.playlists().watchLater()?.let { graph.library.playlists().videoIds(it.id) }.orEmpty()
   }
@@ -85,6 +96,7 @@ class VideoMenuTest {
     openMenu()
     listOf(
         "Play next",
+        "Add to a playlist",
         "Save to a folder",
         "Watch later",
         "Mark as watched",
@@ -112,6 +124,30 @@ class VideoMenuTest {
     item("Remove from Watch later").performClick()
     compose.awaitNode(hasText("Removed from Watch later"))
     compose.waitUntil(5_000) { watchLater().isEmpty() }
+  }
+
+  @Test
+  fun addToAPlaylistTicksPlaylistsAndStartsANewOne() {
+    launch()
+    runBlocking { graph.library.createPlaylist("Mix", now = 1) }
+    openMenu()
+    item("Add to a playlist").performClick()
+    compose.awaitNode(isHeading("Add to a playlist"))
+    compose.awaitNode(hasText("Mix") and hasRole(Role.Checkbox))
+    compose.onNode(hasText("Mix") and hasRole(Role.Checkbox)).assertIsOff().performClick()
+    compose.waitUntil(5_000) { playlist("Mix") == listOf("a1aaaaaaaaa") }
+    compose.awaitNode(hasText("Mix") and hasRole(Role.Checkbox) and isOn())
+
+    compose.onNode(hasContentDescription("New playlist name")).performTextInput("Road trip")
+    item("Add").performClick()
+    compose.awaitNode(hasText("Added to Road trip"))
+    compose.waitUntil(5_000) { playlist("Road trip") == listOf("a1aaaaaaaaa") }
+
+    openMenu()
+    item("Add to a playlist").performClick()
+    compose.awaitNode(hasText("Mix") and hasRole(Role.Checkbox) and isOn())
+    compose.onNode(hasText("Mix") and hasRole(Role.Checkbox)).performClick()
+    compose.waitUntil(5_000) { playlist("Mix").isEmpty() }
   }
 
   @Test

@@ -9,15 +9,21 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.daniakash.plaintube.components.feedback.Snackbars
 import com.daniakash.plaintube.components.player.PlayerController
+import com.daniakash.plaintube.components.playlist.shownPlaylists
 import com.daniakash.plaintube.components.sheets.Sheets
+import com.daniakash.plaintube.components.video.AddToPlaylistSheet
 import com.daniakash.plaintube.components.video.FolderPick
 import com.daniakash.plaintube.components.video.HandoffSheet
+import com.daniakash.plaintube.components.video.PlaylistPick
 import com.daniakash.plaintube.components.video.SaveToFolderSheet
 import com.daniakash.plaintube.components.video.VideoMarks
 import com.daniakash.plaintube.components.video.VideoMenuActions
 import com.daniakash.plaintube.components.video.VideoMenuSheet
 import com.daniakash.plaintube.modules.db.FolderVideoEntity
 import com.daniakash.plaintube.modules.db.PlainTubeDatabase
+import com.daniakash.plaintube.modules.db.addToPlaylist
+import com.daniakash.plaintube.modules.db.createPlaylist
+import com.daniakash.plaintube.modules.db.removeFromPlaylist
 import com.daniakash.plaintube.modules.db.toggleWatchLater
 import com.daniakash.plaintube.modules.handoff.openInYouTube
 import com.daniakash.plaintube.modules.handoff.watchUrl
@@ -31,6 +37,7 @@ import kotlinx.coroutines.launch
 data class VideoActions(
   val openMenu: (String) -> Unit,
   val saveToFolder: (String) -> Unit,
+  val addToPlaylist: (String) -> Unit,
   val toggleWatchLater: (String) -> Unit,
   val handoff: (PlayRequest, Boolean) -> Unit,
 )
@@ -75,6 +82,7 @@ fun rememberVideoActions(
   return VideoActions(
     openMenu = { id -> sheets.open { MenuContent(id, deps) } },
     saveToFolder = { id -> sheets.open { SaveToFolderContent(id, deps) } },
+    addToPlaylist = { id -> sheets.open { AddToPlaylistContent(id, deps) } },
     toggleWatchLater = deps::flipWatchLater,
     handoff = { request, fromButton -> sheets.open { HandoffContent(request, fromButton, deps) } },
   )
@@ -101,6 +109,7 @@ private fun ColumnScope.MenuContent(id: String, deps: SheetDeps) {
             deps.snackbars.show(if (deps.controller.playNext(id)) "Plays next" else "Already in your queue", null)
           }
         },
+        onAddToPlaylist = { deps.sheets.open { AddToPlaylistContent(id, deps) } },
         onSaveToFolder = { deps.sheets.open { SaveToFolderContent(id, deps) } },
         onToggleWatchLater = {
           deps.sheets.close()
@@ -145,6 +154,35 @@ private fun ColumnScope.SaveToFolderContent(id: String, deps: SheetDeps) {
     onToggle = { folderId, on ->
       deps.scope.launch {
         if (on) library.pins().pin(FolderVideoEntity(folderId, id)) else library.pins().unpin(folderId, id)
+      }
+    },
+    onDone = deps.sheets.close,
+  )
+}
+
+@Composable
+private fun ColumnScope.AddToPlaylistContent(id: String, deps: SheetDeps) {
+  val library = deps.library
+  val row by remember(id) { library.feed().observeRow(id) }.collectAsStateWithLifecycle(null)
+  val playlists by remember { library.playlists().observeSummaries() }.collectAsStateWithLifecycle(emptyList())
+  val holding by remember(id) { library.playlists().observePlaylistIds(id) }.collectAsStateWithLifecycle(emptyList())
+  val picks =
+    shownPlaylists(playlists).map { summary ->
+      PlaylistPick(summary.playlist.id, summary.playlist.name, summary.videoCount, summary.playlist.id in holding)
+    }
+  AddToPlaylistSheet(
+    title = row?.video?.title.orEmpty(),
+    picks = picks,
+    onToggle = { playlistId, on ->
+      deps.scope.launch {
+        if (on) library.addToPlaylist(playlistId, id) else library.removeFromPlaylist(playlistId, id)
+      }
+    },
+    onCreate = { name ->
+      deps.sheets.close()
+      deps.scope.launch {
+        library.createPlaylist(name, System.currentTimeMillis(), videoIds = listOf(id))
+        deps.snackbars.show("Added to $name", null)
       }
     },
     onDone = deps.sheets.close,

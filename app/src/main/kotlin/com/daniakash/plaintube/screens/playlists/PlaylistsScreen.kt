@@ -30,6 +30,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.daniakash.plaintube.components.controls.Key
+import com.daniakash.plaintube.components.controls.KeySize
 import com.daniakash.plaintube.components.controls.KeyStyle
 import com.daniakash.plaintube.components.controls.PlainIconButton
 import com.daniakash.plaintube.components.playlist.MosaicCover
@@ -39,6 +40,7 @@ import com.daniakash.plaintube.modules.db.PlaylistSummary
 import com.daniakash.plaintube.ui.icons.LucideChevronLeft
 import com.daniakash.plaintube.ui.icons.LucideChevronRight
 import com.daniakash.plaintube.ui.icons.LucidePlay
+import com.daniakash.plaintube.ui.icons.LucidePlus
 import com.daniakash.plaintube.ui.theme.displayStyle
 import com.daniakash.plaintube.ui.theme.plainTubeColors
 
@@ -50,6 +52,7 @@ data class PlaylistsActions(
   val onStep: (Int) -> Unit,
   val onOpen: (String) -> Unit,
   val onPlay: (PlaylistSummary) -> Unit,
+  val onNew: () -> Unit,
 )
 
 /** Every playlist: one featured with its cover, Play and Open, then the full list with Watch later first. */
@@ -58,16 +61,19 @@ fun PlaylistsScreen(data: PlaylistsData, featured: Int, actions: PlaylistsAction
   Column(modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 14.dp)) {
     val list = data.playlists
     if (list.isEmpty()) {
-      NoPlaylists()
+      NoPlaylists(actions.onNew)
       return@Column
     }
     val current = list[featured.coerceIn(list.indices)]
     Featured(current, data.covers[current.playlist.id].orEmpty(), featured > 0, featured < list.lastIndex, actions)
-    Text(
-      "Your playlists",
-      style = MaterialTheme.typography.titleSmall,
-      modifier = Modifier.padding(top = 18.dp, bottom = 10.dp).semantics { heading() },
-    )
+    Row(Modifier.fillMaxWidth().padding(top = 18.dp, bottom = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+      Text(
+        "Your playlists",
+        style = MaterialTheme.typography.titleSmall,
+        modifier = Modifier.weight(1f).semantics { heading() },
+      )
+      Key("New", actions.onNew, size = KeySize.Small, icon = LucidePlus)
+    }
     Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
       list.forEach { summary -> PlaylistRow(summary, data.covers[summary.playlist.id].orEmpty(), actions.onOpen) }
     }
@@ -146,7 +152,7 @@ private fun PlaylistRow(summary: PlaylistSummary, cover: List<String>, onOpen: (
 }
 
 @Composable
-private fun NoPlaylists() {
+private fun NoPlaylists(onNew: () -> Unit) {
   Column(Modifier.fillMaxWidth().padding(top = 30.dp), horizontalAlignment = Alignment.CenterHorizontally) {
     Text("No playlists yet", style = MaterialTheme.typography.titleSmall)
     Text(
@@ -154,7 +160,8 @@ private fun NoPlaylists() {
       style = MaterialTheme.typography.bodyMedium,
       color = plainTubeColors.muted,
       textAlign = TextAlign.Center,
-      modifier = Modifier.padding(top = 4.dp),
+      modifier = Modifier.padding(top = 4.dp, bottom = 14.dp),
     )
+    Key("Build a playlist", onClick = onNew, style = KeyStyle.Primary)
   }
 }

@@ -25,6 +25,8 @@ interface PlaylistDao {
   @Query("SELECT * FROM playlist_video WHERE position < :count ORDER BY playlistId, position")
   fun observeCovers(count: Int): Flow<List<PlaylistVideoEntity>>
 
+  @Query("SELECT * FROM playlist WHERE id = :id") suspend fun get(id: String): PlaylistEntity?
+
   @Query("SELECT * FROM playlist WHERE isWatchLater = 1 LIMIT 1") suspend fun watchLater(): PlaylistEntity?
 
   @Query(
@@ -33,11 +35,8 @@ interface PlaylistDao {
   )
   fun observeInWatchLater(videoId: String): Flow<Boolean>
 
-  @Query(
-    "SELECT video.* FROM video JOIN playlist_video pv ON pv.videoId = video.id " +
-      "WHERE pv.playlistId = :playlistId ORDER BY pv.position",
-  )
-  fun observeVideos(playlistId: String): Flow<List<VideoEntity>>
+  @Query("SELECT playlistId FROM playlist_video WHERE videoId = :videoId")
+  fun observePlaylistIds(videoId: String): Flow<List<String>>
 
   @Query("SELECT videoId FROM playlist_video WHERE playlistId = :playlistId ORDER BY position")
   suspend fun videoIds(playlistId: String): List<String>

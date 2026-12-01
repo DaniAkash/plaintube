@@ -33,6 +33,7 @@ import com.daniakash.plaintube.screens.importing.ImportUnpackRoute
 import com.daniakash.plaintube.screens.namefolders.NameFoldersRoute
 import com.daniakash.plaintube.screens.placeholder.PlaceholderScreen
 import com.daniakash.plaintube.screens.playlist.PlaylistRoute
+import com.daniakash.plaintube.screens.playlistedit.PlaylistEditRoute
 import com.daniakash.plaintube.screens.playlists.PlaylistsRoute
 import com.daniakash.plaintube.screens.sort.SortCreatorsRoute
 import com.daniakash.plaintube.screens.welcome.WelcomeScreen
@@ -77,7 +78,8 @@ private fun LibraryContent(route: Route, nav: Navigator) {
     is FolderDetail -> FolderRoute(route, nav)
     is Creator -> CreatorRoute(route, nav)
     Playlists -> PlaylistsRoute(nav)
-    is PlaylistDetail -> PlaylistRoute(route)
+    is PlaylistDetail -> PlaylistRoute(route, nav)
+    is PlaylistEdit -> PlaylistEditRoute(route)
     Library -> LibraryPlaceholder(nav)
     Settings -> PlaybackSettings()
     else -> PlaceholderRoute(route, nav, onFinishOnboarding = rememberFinishOnboarding(nav))

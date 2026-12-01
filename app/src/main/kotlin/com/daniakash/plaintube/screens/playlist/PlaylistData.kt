@@ -14,7 +14,12 @@ import kotlinx.coroutines.flow.map
 data class PlaylistData(val summary: PlaylistSummary?, val rows: List<FeedRow>)
 
 /** What the Playlist screen can ask for. */
-data class PlaylistActions(val onPlayAll: () -> Unit, val onShuffle: () -> Unit, val onPlayAt: (Int) -> Unit)
+data class PlaylistActions(
+  val onPlayAll: () -> Unit,
+  val onShuffle: () -> Unit,
+  val onPlayAt: (Int) -> Unit,
+  val onEdit: () -> Unit,
+)
 
 @Composable
 fun rememberPlaylistData(id: String): PlaylistData? {

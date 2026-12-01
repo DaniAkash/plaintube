@@ -100,6 +100,7 @@ fun ShellWatch(
       onOpenInYouTube = { id -> video?.handoff(PlayRequest(listOf(id)), true) },
       onSaveToFolder = { id -> video?.saveToFolder(id) },
       onToggleWatchLater = { id -> video?.toggleWatchLater(id) },
+      onAddToPlaylist = { id -> video?.addToPlaylist(id) },
     )
   WatchLayer(
     controller,

@@ -45,7 +45,7 @@ fun PlaylistScreen(
   LazyColumn(modifier.fillMaxSize(), contentPadding = PaddingValues(start = 14.dp, end = 14.dp, bottom = 24.dp)) {
     item(key = "header") { Header(summary, rows.take(COVER_SLOTS).map { it.video.id }, actions) }
     if (rows.isEmpty()) {
-      item(key = "empty") { NothingHere() }
+      item(key = "empty") { NothingHere(actions.onEdit) }
     } else {
       itemsIndexed(rows, key = { _, row -> row.video.id }) { index, row ->
         VideoRow(row, now, onPlay = { actions.onPlayAt(index) })
@@ -90,14 +90,15 @@ private fun Header(summary: PlaylistSummary, cover: List<String>, actions: Playl
 }
 
 @Composable
-private fun NothingHere() {
+private fun NothingHere(onEdit: () -> Unit) {
   Column(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
     Text("Nothing here yet", style = MaterialTheme.typography.titleSmall)
     Text(
       "Add videos from any folder.",
       style = MaterialTheme.typography.bodyMedium,
       color = plainTubeColors.muted,
-      modifier = Modifier.padding(top = 4.dp),
+      modifier = Modifier.padding(top = 4.dp, bottom = 14.dp),
     )
+    Key("Add videos", onClick = onEdit)
   }
 }

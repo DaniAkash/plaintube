@@ -2,18 +2,25 @@ package com.daniakash.plaintube.screens.playlist
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
+import com.daniakash.plaintube.app.Navigator
 import com.daniakash.plaintube.app.PlaylistDetail
+import com.daniakash.plaintube.app.PlaylistEdit
 import com.daniakash.plaintube.app.ScreenTopBar
+import com.daniakash.plaintube.components.controls.PlainIconButton
 import com.daniakash.plaintube.modules.playback.LocalPlayQueue
 import com.daniakash.plaintube.modules.playback.PlayRequest
 import com.daniakash.plaintube.modules.playback.shuffled
+import com.daniakash.plaintube.ui.icons.LucidePencil
 
 @Composable
-fun PlaylistRoute(route: PlaylistDetail, now: () -> Long = System::currentTimeMillis) {
+fun PlaylistRoute(route: PlaylistDetail, nav: Navigator, now: () -> Long = System::currentTimeMillis) {
   val data = rememberPlaylistData(route.id) ?: return
   val play = LocalPlayQueue.current
   val summary = data.summary
-  ScreenTopBar(route, summary?.playlist?.name ?: "Playlist")
+  val edit = { nav.go(PlaylistEdit(route.id)) }
+  ScreenTopBar(route, summary?.playlist?.name ?: "Playlist") {
+    if (summary != null) PlainIconButton(LucidePencil, "Edit playlist", edit, bare = true)
+  }
   if (summary == null) return
   val name = summary.playlist.name
   val ids = data.rows.map { it.video.id }
@@ -25,6 +32,7 @@ fun PlaylistRoute(route: PlaylistDetail, now: () -> Long = System::currentTimeMi
       onPlayAll = { play(PlayRequest(ids, label = name)) },
       onShuffle = { play(PlayRequest(shuffled(ids), label = "$name, shuffled")) },
       onPlayAt = { index -> play(PlayRequest(ids, startIndex = index, label = name)) },
+      onEdit = edit,
     ),
   )
 }

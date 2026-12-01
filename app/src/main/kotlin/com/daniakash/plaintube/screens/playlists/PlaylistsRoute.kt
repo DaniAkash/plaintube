@@ -8,8 +8,11 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import com.daniakash.plaintube.app.Navigator
 import com.daniakash.plaintube.app.PlaylistDetail
+import com.daniakash.plaintube.app.PlaylistEdit
 import com.daniakash.plaintube.app.appGraph
 import com.daniakash.plaintube.components.feedback.LocalSnackbars
+import com.daniakash.plaintube.modules.db.createPlaylist
+import com.daniakash.plaintube.modules.db.newPlaylistName
 import com.daniakash.plaintube.modules.playback.LocalPlayQueue
 import com.daniakash.plaintube.modules.playback.PlayRequest
 import kotlinx.coroutines.launch
@@ -37,6 +40,12 @@ fun PlaylistsRoute(nav: Navigator) {
           scope.launch {
             play(PlayRequest(db.playlists().videoIds(summary.playlist.id), label = summary.playlist.name))
           }
+        }
+      },
+      onNew = {
+        scope.launch {
+          val name = newPlaylistName(db.playlists().all())
+          nav.go(PlaylistEdit(db.createPlaylist(name, System.currentTimeMillis(), named = false)))
         }
       },
     ),

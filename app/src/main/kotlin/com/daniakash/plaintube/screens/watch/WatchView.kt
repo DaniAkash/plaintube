@@ -6,6 +6,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.draggable
 import androidx.compose.foundation.gestures.rememberDraggableState
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -60,6 +61,7 @@ import com.daniakash.plaintube.ui.icons.LucideClock
 import com.daniakash.plaintube.ui.icons.LucideExternalLink
 import com.daniakash.plaintube.ui.icons.LucideFolder
 import com.daniakash.plaintube.ui.icons.LucideListPlay
+import com.daniakash.plaintube.ui.icons.LucideListPlus
 import com.daniakash.plaintube.ui.icons.LucidePause
 import com.daniakash.plaintube.ui.icons.LucidePlay
 import com.daniakash.plaintube.ui.icons.LucideSkipBack
@@ -97,6 +99,7 @@ data class WatchActions(
   val onOpenInYouTube: (String) -> Unit,
   val onSaveToFolder: (String) -> Unit,
   val onToggleWatchLater: (String) -> Unit,
+  val onAddToPlaylist: (String) -> Unit,
 )
 
 /**
@@ -140,7 +143,16 @@ fun WatchView(
       ) {
         if (queue.ended) EndNote(actions)
         Details(queue, data, now, actions)
-        Row(Modifier.padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(
+          Modifier.padding(top = 10.dp).horizontalScroll(rememberScrollState()),
+          horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+          Key(
+            "Playlist",
+            onClick = { actions.onAddToPlaylist(queue.current) },
+            size = KeySize.Small,
+            icon = LucideListPlus,
+          )
           Key(
             "Watch later",
             onClick = { actions.onToggleWatchLater(queue.current) },

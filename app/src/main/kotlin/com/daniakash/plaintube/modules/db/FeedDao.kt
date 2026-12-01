@@ -47,6 +47,15 @@ interface FeedDao {
   )
   fun observePlaylist(playlistId: String): Flow<List<FeedRow>>
 
+  @Query(
+    FEED_ROW +
+      "WHERE video.isShort = 0 AND video.title != '' AND (:folderId IS NULL OR " +
+      IN_FOLDER +
+      ") AND (:text = '' OR video.title LIKE '%' || :text || '%' OR creator.name LIKE '%' || :text || '%') " +
+      "ORDER BY video.publishedAt IS NULL, video.publishedAt DESC LIMIT :limit",
+  )
+  fun observeLibrary(folderId: Long?, text: String, limit: Int): Flow<List<FeedRow>>
+
   @Query(FEED_ROW + "WHERE video.id = :id") fun observeRow(id: String): Flow<FeedRow?>
 
   @Query(FEED_ROW + "WHERE video.id IN (:ids)") fun observeRows(ids: List<String>): Flow<List<FeedRow>>

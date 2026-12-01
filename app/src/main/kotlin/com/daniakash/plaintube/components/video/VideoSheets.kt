@@ -19,6 +19,10 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -34,10 +38,12 @@ import androidx.compose.ui.unit.sp
 import com.daniakash.plaintube.components.controls.Key
 import com.daniakash.plaintube.components.controls.KeySize
 import com.daniakash.plaintube.components.controls.KeyStyle
+import com.daniakash.plaintube.components.controls.NameField
 import com.daniakash.plaintube.ui.icons.LucideCheck
 import com.daniakash.plaintube.ui.icons.LucideClock
 import com.daniakash.plaintube.ui.icons.LucideExternalLink
 import com.daniakash.plaintube.ui.icons.LucideFolder
+import com.daniakash.plaintube.ui.icons.LucideListPlus
 import com.daniakash.plaintube.ui.icons.LucideSkipForward
 import com.daniakash.plaintube.ui.icons.LucideUser
 import com.daniakash.plaintube.ui.theme.plainTubeColors
@@ -50,9 +56,13 @@ private val CheckShape = RoundedCornerShape(8.dp)
 private val BadgeShape = RoundedCornerShape(999.dp)
 private const val VIA_CREATOR_ALPHA = 0.6f
 
+/** Playlist names stay short enough for a cover caption. */
+const val PLAYLIST_NAME_MAX = 40
+
 /** What the video menu offers; [onCreator] is null when the creator is unknown. */
 data class VideoMenuActions(
   val onPlayNext: () -> Unit,
+  val onAddToPlaylist: () -> Unit,
   val onSaveToFolder: () -> Unit,
   val onToggleWatchLater: () -> Unit,
   val onToggleWatched: () -> Unit,
@@ -69,6 +79,7 @@ fun ColumnScope.VideoMenuSheet(title: String, creatorName: String?, marks: Video
   SheetHeading(title, creatorName, size = 17f)
   Column(Modifier.padding(top = 6.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
     MenuRow(LucideSkipForward, "Play next", actions.onPlayNext)
+    MenuRow(LucideListPlus, "Add to a playlist", actions.onAddToPlaylist)
     MenuRow(LucideFolder, "Save to a folder", actions.onSaveToFolder)
     MenuRow(
       LucideClock,
@@ -93,6 +104,50 @@ fun ColumnScope.SaveToFolderSheet(picks: List<FolderPick>, onToggle: (Long, Bool
       Text("Make a folder first.", style = MaterialTheme.typography.bodyMedium, color = plainTubeColors.muted)
     }
     picks.forEach { pick -> FolderCheckRow(pick, onToggle) }
+  }
+  Key(
+    "Done",
+    onClick = onDone,
+    style = KeyStyle.Primary,
+    size = KeySize.Wide,
+    modifier = Modifier.padding(top = 14.dp),
+  )
+}
+
+/** One playlist in the Add to a playlist sheet. */
+data class PlaylistPick(val id: String, val name: String, val count: Int, val checked: Boolean)
+
+/** Puts one video in any playlists, or starts a new playlist with it. */
+@Composable
+fun ColumnScope.AddToPlaylistSheet(
+  title: String,
+  picks: List<PlaylistPick>,
+  onToggle: (String, Boolean) -> Unit,
+  onCreate: (String) -> Unit,
+  onDone: () -> Unit,
+) {
+  var name by remember { mutableStateOf("") }
+  SheetHeading("Add to a playlist", title)
+  Column(Modifier.padding(top = 6.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+    picks.forEach { pick ->
+      CheckRow(pick.name, pick.checked, enabled = true, badge = pick.count.toString()) { onToggle(pick.id, it) }
+    }
+  }
+  Row(
+    Modifier.fillMaxWidth().padding(top = 12.dp),
+    horizontalArrangement = Arrangement.spacedBy(8.dp),
+    verticalAlignment = Alignment.CenterVertically,
+  ) {
+    NameField(
+      name,
+      { name = it },
+      label = "New playlist name",
+      placeholder = "New playlist",
+      maxLength = PLAYLIST_NAME_MAX,
+      modifier = Modifier.weight(1f),
+      onDone = { if (name.isNotBlank()) onCreate(name.trim()) },
+    )
+    Key("Add", onClick = { onCreate(name.trim()) }, enabled = name.isNotBlank())
   }
   Key(
     "Done",
@@ -177,29 +232,46 @@ private fun MenuRow(icon: ImageVector, text: String, onClick: () -> Unit) {
 
 @Composable
 private fun FolderCheckRow(pick: FolderPick, onToggle: (Long, Boolean) -> Unit) {
+  CheckRow(
+    pick.name,
+    pick.checked,
+    enabled = !pick.viaCreator,
+    badge = if (pick.viaCreator) "Via creator" else null,
+    onToggle = { onToggle(pick.id, it) },
+  )
+}
+
+@Composable
+private fun CheckRow(text: String, checked: Boolean, enabled: Boolean, badge: String?, onToggle: (Boolean) -> Unit) {
   val colors = plainTubeColors
   Row(
     Modifier.fillMaxWidth()
       .clip(RowShape)
-      .toggleable(value = pick.checked, enabled = !pick.viaCreator, role = Role.Checkbox) { onToggle(pick.id, it) }
+      .toggleable(value = checked, enabled = enabled, role = Role.Checkbox, onValueChange = onToggle)
       .defaultMinSize(minHeight = 48.dp)
       .padding(horizontal = 8.dp)
-      .alpha(if (pick.viaCreator) VIA_CREATOR_ALPHA else 1f),
+      .alpha(if (enabled) 1f else VIA_CREATOR_ALPHA),
     horizontalArrangement = Arrangement.spacedBy(12.dp),
     verticalAlignment = Alignment.CenterVertically,
   ) {
     val box =
-      if (pick.checked) Modifier.background(colors.primary, CheckShape)
+      if (checked) Modifier.background(colors.primary, CheckShape)
       else Modifier.background(colors.surface, CheckShape).border(1.5.dp, colors.line2, CheckShape)
     Box(Modifier.size(24.dp).then(box), contentAlignment = Alignment.Center) {
-      if (pick.checked) {
+      if (checked) {
         Icon(LucideCheck, contentDescription = null, tint = colors.primaryInk, modifier = Modifier.size(15.dp))
       }
     }
-    Text(pick.name, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
-    if (pick.viaCreator) {
+    Text(
+      text,
+      style = MaterialTheme.typography.bodyLarge,
+      maxLines = 1,
+      overflow = TextOverflow.Ellipsis,
+      modifier = Modifier.weight(1f),
+    )
+    if (badge != null) {
       Text(
-        "Via creator",
+        badge,
         style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.5.sp),
         color = colors.muted,
         modifier = Modifier.background(colors.surface2, BadgeShape).padding(horizontal = 7.dp, vertical = 4.dp),

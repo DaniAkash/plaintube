@@ -90,7 +90,7 @@ class LibraryDatabaseTest {
     db.reorderPlaylist("WL", listOf("b1bbbbbbbbb", "a1aaaaaaaaa"))
     assertEquals(
       listOf("Orbital mechanics for cooks", "Rockets and orbits"),
-      db.playlists().observeVideos("WL").first().map { it.title },
+      db.feed().observePlaylist("WL").first().map { it.video.title },
     )
 
     db.removeFromPlaylist("WL", "b1bbbbbbbbb")
@@ -145,5 +145,32 @@ class LibraryDatabaseTest {
     assertEquals(listOf("b1bbbbbbbbb"), db.playlists().videoIds(WATCH_LATER_ID))
     val summary = db.playlists().observeSummaries().first().single()
     assertEquals("Watch later" to 1, summary.playlist.name to summary.videoCount)
+  }
+
+  @Test
+  fun newPlaylistsAreNumberedKeepNoDuplicatesAndMoveOnePlaceAtATime() = runTest {
+    seed()
+    db.ensureWatchLater()
+    assertEquals("Playlist 1", newPlaylistName(db.playlists().all()))
+    val id = db.createPlaylist("Playlist 1", now = 5, named = false)
+    assertEquals("Playlist 2", newPlaylistName(db.playlists().all()))
+    assertTrue(db.togglePlaylistVideo(id, "a1aaaaaaaaa"))
+    db.addToPlaylist(id, "b1bbbbbbbbb")
+    db.addToPlaylist(id, "a1aaaaaaaaa")
+    assertEquals(listOf("a1aaaaaaaaa", "b1bbbbbbbbb"), db.playlists().videoIds(id))
+    db.movePlaylistVideo(id, index = 1, delta = -1)
+    assertEquals(listOf("b1bbbbbbbbb", "a1aaaaaaaaa"), db.playlists().videoIds(id))
+
+    db.renamePlaylist(id, "  ")
+    assertEquals("Untitled playlist" to true, db.playlists().get(id)!!.let { it.name to it.named })
+  }
+
+  @Test
+  fun moveItemStaysPutAtEitherEnd() {
+    val ids = listOf("a", "b", "c")
+    assertEquals(listOf("b", "a", "c"), moveItem(ids, 0, 1))
+    assertEquals(listOf("a", "c", "b"), moveItem(ids, 2, -1))
+    assertEquals(ids, moveItem(ids, 0, -1))
+    assertEquals(ids, moveItem(ids, 2, 1))
   }
 }
