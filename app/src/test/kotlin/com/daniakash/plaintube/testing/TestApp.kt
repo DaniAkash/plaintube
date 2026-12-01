@@ -18,6 +18,8 @@ import com.daniakash.plaintube.app.Route
 import com.daniakash.plaintube.app.RouteContent
 import com.daniakash.plaintube.modules.db.PlainTubeDatabase
 import com.daniakash.plaintube.modules.db.createFolder
+import com.daniakash.plaintube.modules.playback.LocalPlayQueue
+import com.daniakash.plaintube.modules.playback.PlayRequest
 import com.daniakash.plaintube.modules.settings.AppSettings
 import com.daniakash.plaintube.modules.settings.appSettings
 import com.daniakash.plaintube.ui.theme.PlainTubeTheme
@@ -43,9 +45,9 @@ fun AppGraph.currentSettings(): AppSettings = runBlocking { settings.appSettings
 
 /** The real shell and screens, starting at [start]. */
 @Composable
-fun TestApp(graph: AppGraph, start: Route) {
+fun TestApp(graph: AppGraph, start: Route, onPlay: (PlayRequest) -> Unit = {}) {
   PlainTubeTheme(darkTheme = false, useWallpaperColors = false) {
-    CompositionLocalProvider(LocalAppGraph provides graph) {
+    CompositionLocalProvider(LocalAppGraph provides graph, LocalPlayQueue provides onPlay) {
       AppShell(start = start, dark = false, onToggleTheme = {}) { RouteContent(it) }
     }
   }
@@ -92,3 +94,31 @@ fun AppGraph.membership(): Map<String, List<String>> = runBlocking {
     s.folder.name to library.folders().observeCreators(s.folder.id).first().map { it.name }
   }
 }
+
+/** Adds a video by [creatorId], published at [at] with [seconds] of length. */
+fun AppGraph.seedVideo(id: String, title: String, creatorId: String, at: Long?, seconds: Int?) = runBlocking {
+  library
+    .videos()
+    .upsert(
+      listOf(
+        com.daniakash.plaintube.modules.db.VideoEntity(
+          id,
+          title,
+          publishedAt = at,
+          durationSec = seconds,
+          creatorId = creatorId,
+          fetchedAt = 1,
+        ),
+      ),
+    )
+}
+
+/** Files creators (by index into [seedCreators]) into a folder. */
+fun AppGraph.file(folderId: Long, vararg creatorIndexes: Int) = runBlocking {
+  library
+    .folders()
+    .addCreators(creatorIndexes.map { com.daniakash.plaintube.modules.db.FolderCreatorEntity(folderId, "UCtest$it") })
+}
+
+/** A Pixel-sized screen, for screens whose controls sit below the fold of Robolectric's default window. */
+const val PHONE = "w411dp-h891dp"

@@ -34,6 +34,7 @@ fun TopBar(
   onToggleTheme: () -> Unit,
   onSettings: () -> Unit,
   modifier: Modifier = Modifier,
+  content: TopBarContent? = null,
 ) {
   Row(
     modifier.fillMaxWidth().height(52.dp).padding(start = 14.dp, end = 10.dp),
@@ -60,13 +61,14 @@ fun TopBar(
     } else {
       PlainIconButton(LucideChevronLeft, "Back", onBack, bare = true)
       Text(
-        routeTitle(route),
+        content?.title ?: routeTitle(route),
         modifier = Modifier.weight(1f).semantics { heading() },
         style = MaterialTheme.typography.titleMedium,
         color = plainTubeColors.text,
         maxLines = 1,
         overflow = TextOverflow.Ellipsis,
       )
+      content?.actions?.invoke(this)
     }
   }
 }

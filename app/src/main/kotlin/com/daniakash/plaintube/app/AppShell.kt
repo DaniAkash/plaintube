@@ -17,6 +17,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.MutableIntState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -55,6 +56,10 @@ fun AppShell(
   val direction = remember { mutableIntStateOf(1) }
   var sheet by remember { mutableStateOf<SheetContent?>(null) }
   var snack by remember { mutableStateOf<Snack?>(null) }
+  val topBars = remember { mutableStateMapOf<Route, TopBarContent>() }
+  val topBarSlots = remember {
+    TopBarSlots(set = { route, content -> if (content == null) topBars.remove(route) else topBars[route] = content })
+  }
   val snackbars = remember { Snackbars(show = { message, undo -> snack = Snack(message, undo, System.nanoTime()) }) }
   val navigator = remember(stack) { navigatorFor(stack, direction) }
   val player = LocalEmbedPlayer.current
@@ -82,9 +87,10 @@ fun AppShell(
     LocalNavigator provides navigator,
     LocalSheets provides sheets,
     LocalSnackbars provides snackbars,
+    LocalTopBarSlots provides topBarSlots,
   ) {
     Box(modifier.fillMaxSize().background(plainTubeColors.bg)) {
-      ShellColumn(stack, direction, routes, dark, onToggleTheme, navigator, content)
+      ShellColumn(stack, direction, routes, dark, onToggleTheme, navigator, topBars, content)
       SnackbarLayer(
         snack,
         onDismiss = { snack = null },
@@ -114,6 +120,7 @@ private fun ShellColumn(
   dark: Boolean,
   onToggleTheme: () -> Unit,
   navigator: Navigator,
+  topBars: Map<Route, TopBarContent>,
   content: @Composable (Route) -> Unit,
 ) {
   val top = routes.lastOrNull() ?: Home
@@ -128,6 +135,7 @@ private fun ShellColumn(
         onToggleTheme = onToggleTheme,
         onSettings = { navigator.go(Settings) },
         modifier = Modifier.windowInsetsPadding(WindowInsets.statusBars),
+        content = topBars[top],
       )
     }
     Pages(stack, direction, Modifier.weight(1f), content)

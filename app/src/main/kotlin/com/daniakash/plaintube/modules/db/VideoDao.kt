@@ -35,5 +35,13 @@ interface VideoDao {
   )
   fun observeByCreator(creatorId: String): Flow<List<VideoEntity>>
 
+  @Query(
+    "SELECT id FROM video WHERE isShort = 0 AND (creatorId IN " +
+      "(SELECT creatorId FROM folder_creator WHERE folderId = :folderId) " +
+      "OR id IN (SELECT videoId FROM folder_video WHERE folderId = :folderId)) " +
+      "ORDER BY publishedAt IS NULL, publishedAt DESC",
+  )
+  suspend fun idsInFolder(folderId: Long): List<String>
+
   @Query("UPDATE video SET durationSec = :seconds WHERE id = :id") suspend fun setDuration(id: String, seconds: Int)
 }

@@ -9,6 +9,8 @@ import com.daniakash.plaintube.modules.settings.AppSettings
 import com.daniakash.plaintube.modules.settings.appSettings
 import com.daniakash.plaintube.modules.settings.updateSettings
 import com.daniakash.plaintube.screens.consent.ConsentScreen
+import com.daniakash.plaintube.screens.folder.FolderRoute
+import com.daniakash.plaintube.screens.folders.FoldersRoute
 import com.daniakash.plaintube.screens.importing.ImportGuideRoute
 import com.daniakash.plaintube.screens.importing.ImportPickRoute
 import com.daniakash.plaintube.screens.importing.ImportPreviewRoute
@@ -40,6 +42,8 @@ fun RouteContent(route: Route) {
     ImportPreview -> ImportPreviewRoute(nav)
     NameFolders -> NameFoldersRoute(nav)
     SortCreators -> SortCreatorsRoute(nav)
+    Folders -> FoldersRoute(nav)
+    is FolderDetail -> FolderRoute(route, nav)
     else -> PlaceholderRoute(route, nav, onFinishOnboarding = rememberFinishOnboarding(nav))
   }
 }
