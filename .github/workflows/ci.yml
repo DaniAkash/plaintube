@@ -1,0 +1,146 @@
+# PR CI, gated behind manual approval. Every job waits on `approve`, which
+# targets the `ci-approval` environment, so nothing from a pull request runs
+# until a maintainer approves the deployment. Pushes to main skip the gate
+# (they already went through review) and keep main's Gradle cache warm,
+# because a PR can only restore caches from its own ref or its base branch.
+#
+# One-time setup (otherwise the `approve` gate is a no-op):
+#   Repo Settings → Environments → New environment → name `ci-approval`
+#   → enable "Required reviewers" → add yourself → save.
+#
+# Local parity: `./gradlew check assembleDebug` runs every job below.
+
+name: CI
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+    branches:
+      - main
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  approve:
+    if: github.event_name == 'pull_request'
+    name: Wait for manual approval
+    runs-on: ubuntu-latest
+    environment: ci-approval
+    timeout-minutes: 60
+    steps:
+      - name: Approved
+        run: echo "CI approved by ${{ github.actor }}"
+
+  format:
+    name: Format
+    needs: approve
+    if: always() && (needs.approve.result == 'success' || needs.approve.result == 'skipped')
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4.4.0
+        with:
+          persist-credentials: false
+      # A pull request can swap gradle-wrapper.jar, which every later step executes.
+      - uses: gradle/actions/wrapper-validation@v6.4.1
+      - uses: actions/setup-java@v4.9.1
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: actions/cache@v4.3.0
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: ${{ runner.os }}-gradle-${{ hashFiles('**/*.gradle.kts', 'gradle/libs.versions.toml', 'gradle/wrapper/gradle-wrapper.properties') }}
+          restore-keys: |
+            ${{ runner.os }}-gradle-
+      - name: ktfmt check
+        run: ./gradlew ktfmtCheck
+
+  lint:
+    name: Lint and static analysis
+    needs: approve
+    if: always() && (needs.approve.result == 'success' || needs.approve.result == 'skipped')
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4.4.0
+        with:
+          persist-credentials: false
+      - uses: gradle/actions/wrapper-validation@v6.4.1
+      - uses: actions/setup-java@v4.9.1
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: actions/cache@v4.3.0
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: ${{ runner.os }}-gradle-${{ hashFiles('**/*.gradle.kts', 'gradle/libs.versions.toml', 'gradle/wrapper/gradle-wrapper.properties') }}
+          restore-keys: |
+            ${{ runner.os }}-gradle-
+      - name: detekt and Android Lint
+        run: ./gradlew detekt lint
+
+  test:
+    name: Unit tests
+    needs: approve
+    if: always() && (needs.approve.result == 'success' || needs.approve.result == 'skipped')
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4.4.0
+        with:
+          persist-credentials: false
+      - uses: gradle/actions/wrapper-validation@v6.4.1
+      - uses: actions/setup-java@v4.9.1
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: actions/cache@v4.3.0
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: ${{ runner.os }}-gradle-${{ hashFiles('**/*.gradle.kts', 'gradle/libs.versions.toml', 'gradle/wrapper/gradle-wrapper.properties') }}
+          restore-keys: |
+            ${{ runner.os }}-gradle-
+      - name: Unit tests
+        run: ./gradlew test
+
+  build:
+    name: Debug build
+    needs: approve
+    if: always() && (needs.approve.result == 'success' || needs.approve.result == 'skipped')
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4.4.0
+        with:
+          persist-credentials: false
+      - uses: gradle/actions/wrapper-validation@v6.4.1
+      - uses: actions/setup-java@v4.9.1
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: actions/cache@v4.3.0
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: ${{ runner.os }}-gradle-${{ hashFiles('**/*.gradle.kts', 'gradle/libs.versions.toml', 'gradle/wrapper/gradle-wrapper.properties') }}
+          restore-keys: |
+            ${{ runner.os }}-gradle-
+      - name: assembleDebug
+        run: ./gradlew assembleDebug
