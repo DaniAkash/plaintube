@@ -35,6 +35,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.daniakash.plaintube.components.controls.PlainIconButton
 import com.daniakash.plaintube.ui.icons.LucideChevronUp
+import com.daniakash.plaintube.ui.icons.LucideExternalLink
 import com.daniakash.plaintube.ui.icons.LucidePause
 import com.daniakash.plaintube.ui.icons.LucidePlay
 import com.daniakash.plaintube.ui.icons.LucideSkipForward
@@ -53,12 +54,16 @@ private const val POP_MS = 500
 private const val POP_DELAY_MS = 60
 private const val POP_OVERSHOOT = 1.4f
 
-/** What the dock can ask for; [onNext] is null when nothing is queued after this video. */
+/**
+ * What the dock can ask for; [onNext] is null when nothing is queued after this video, and the bar then offers the
+ * YouTube app instead.
+ */
 data class DockActions(
   val onExpand: () -> Unit,
   val onTogglePlay: () -> Unit,
   val onNext: (() -> Unit)?,
   val onClose: () -> Unit,
+  val onOpenInYouTube: () -> Unit,
 )
 
 /**
@@ -140,7 +145,9 @@ private fun DockBar(title: String, subtitle: String, playing: Boolean, actions: 
       actions.onTogglePlay,
       bare = true,
     )
-    actions.onNext?.let { PlainIconButton(LucideSkipForward, "Next video", it, bare = true) }
+    val next = actions.onNext
+    if (next != null) PlainIconButton(LucideSkipForward, "Next video", next, bare = true)
+    else PlainIconButton(LucideExternalLink, "Open in the YouTube app", actions.onOpenInYouTube, bare = true)
     PlainIconButton(LucideChevronUp, "Expand the player", actions.onExpand, bare = true)
     PlainIconButton(LucideX, "Stop and close", actions.onClose, bare = true)
   }

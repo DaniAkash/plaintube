@@ -2,6 +2,8 @@ package com.daniakash.plaintube.components.video
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
@@ -25,14 +27,17 @@ fun VideoTile(video: VideoEntity, creatorName: String?, now: Long, onPlay: () ->
   val title = video.title.ifBlank { "Title loads when you are online" }
   Column(modifier.clickable(role = Role.Button, onClickLabel = "Play $title", onClick = onPlay)) {
     VideoThumb(video.id, ThumbQuality.Medium, durationSec = video.durationSec, shape = ThumbShape)
-    Text(
-      title,
-      style = MaterialTheme.typography.labelMedium,
-      color = colors.text,
-      maxLines = 2,
-      overflow = TextOverflow.Ellipsis,
-      modifier = Modifier.padding(top = 10.dp),
-    )
+    Row(Modifier.padding(top = 10.dp)) {
+      Text(
+        title,
+        style = MaterialTheme.typography.labelMedium,
+        color = colors.text,
+        maxLines = 2,
+        overflow = TextOverflow.Ellipsis,
+        modifier = Modifier.weight(1f),
+      )
+      MoreOptionsButton(video.id, Modifier.padding(start = 2.dp).offset(x = 6.dp, y = (-6).dp))
+    }
     Text(
       listOfNotNull(creatorName, timeAgo(video.publishedAt, now).ifEmpty { null }).joinToString(", "),
       style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.5.sp),

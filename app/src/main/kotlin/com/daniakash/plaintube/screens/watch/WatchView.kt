@@ -54,6 +54,8 @@ import com.daniakash.plaintube.modules.playback.PlayQueue
 import com.daniakash.plaintube.ui.format.duration
 import com.daniakash.plaintube.ui.format.timeAgo
 import com.daniakash.plaintube.ui.icons.LucideChevronDown
+import com.daniakash.plaintube.ui.icons.LucideExternalLink
+import com.daniakash.plaintube.ui.icons.LucideFolder
 import com.daniakash.plaintube.ui.icons.LucideListPlay
 import com.daniakash.plaintube.ui.icons.LucidePause
 import com.daniakash.plaintube.ui.icons.LucidePlay
@@ -89,6 +91,8 @@ data class WatchActions(
   val onPlayNext: (String) -> Unit,
   val onQueueFolder: (FolderSummary) -> Unit,
   val onCreator: (String) -> Unit,
+  val onOpenInYouTube: (String) -> Unit,
+  val onSaveToFolder: (String) -> Unit,
 )
 
 /**
@@ -132,6 +136,9 @@ fun WatchView(
       ) {
         if (queue.ended) EndNote(actions)
         Details(queue, data, now, actions)
+        Row(Modifier.padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+          Key("Folder", onClick = { actions.onSaveToFolder(queue.current) }, size = KeySize.Small, icon = LucideFolder)
+        }
         More(queue, data, now, actions)
       }
     }
@@ -158,6 +165,13 @@ private fun Controls(queue: PlayQueue, playing: Boolean, actions: WatchActions) 
     PlainIconButton(LucideSkipBack, "Previous video", { actions.onStep(-1) }, enabled = queue.hasPrevious)
     PlainIconButton(if (playing) LucidePause else LucidePlay, if (playing) "Pause" else "Play", actions.onTogglePlay)
     PlainIconButton(LucideSkipForward, "Next video", { actions.onStep(1) }, enabled = queue.hasNext)
+    Spacer(Modifier.weight(1f))
+    Key(
+      "Open in YouTube",
+      onClick = { actions.onOpenInYouTube(queue.current) },
+      size = KeySize.Small,
+      icon = LucideExternalLink,
+    )
   }
 }
 

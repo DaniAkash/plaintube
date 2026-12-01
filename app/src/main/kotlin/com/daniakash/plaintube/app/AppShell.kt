@@ -46,6 +46,7 @@ import com.daniakash.plaintube.components.sheets.LocalSheets
 import com.daniakash.plaintube.components.sheets.SheetContent
 import com.daniakash.plaintube.components.sheets.SheetLayer
 import com.daniakash.plaintube.components.sheets.Sheets
+import com.daniakash.plaintube.components.video.LocalVideoMenu
 import com.daniakash.plaintube.modules.playback.LocalPlayQueue
 import com.daniakash.plaintube.ui.theme.plainTubeColors
 import kotlin.math.roundToInt
@@ -88,9 +89,9 @@ fun AppShell(
   val snackbars = remember { Snackbars(show = { message, undo -> snack = Snack(message, undo, System.nanoTime()) }) }
   val navigator = remember(stack) { navigatorFor(stack, direction) }
   val player = LocalEmbedPlayer.current
-  val shellPlayer = rememberShellPlayer(player)
-  val controller = shellPlayer.controller
   val sheets = remember(player) { sheetsOver(player) { sheet = it } }
+  val shellPlayer = rememberShellPlayer(player, sheets, navigator, snackbars)
+  val controller = shellPlayer.controller
   val slots = remember { PlayerSlots() }
   val routes = stack.filterIsInstance<Route>()
   val top = routes.lastOrNull() ?: start
@@ -98,6 +99,7 @@ fun AppShell(
 
   CompositionLocalProvider(
     LocalPlayQueue provides shellPlayer.play,
+    LocalVideoMenu provides (shellPlayer.video?.openMenu ?: {}),
     LocalNavigator provides navigator,
     LocalSheets provides sheets,
     LocalSnackbars provides snackbars,
@@ -116,10 +118,10 @@ fun AppShell(
         navigator,
         topBars,
         if (watching) Modifier.clearAndSetSemantics {} else Modifier,
-        dock = if (docked) ({ ShellDock(controller, slots) }) else null,
+        dock = if (docked) ({ ShellDock(shellPlayer, slots) }) else null,
         content,
       )
-      if (controller != null) ShellPlayerLayers(controller, slots, player, navigator, snackbars)
+      if (controller != null) ShellPlayerLayers(shellPlayer, slots, player, navigator, snackbars)
       SnackbarLayer(
         snack,
         onDismiss = { snack = null },

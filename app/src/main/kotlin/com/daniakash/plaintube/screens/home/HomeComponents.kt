@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -30,6 +31,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.daniakash.plaintube.components.creator.CreatorCoin
 import com.daniakash.plaintube.components.folder.folderColorOf
+import com.daniakash.plaintube.components.video.MoreOptionsButton
 import com.daniakash.plaintube.components.video.ThumbQuality
 import com.daniakash.plaintube.components.video.VideoThumb
 import com.daniakash.plaintube.components.video.watchProgress
@@ -132,6 +134,7 @@ fun VideoCard(row: FeedRow, now: Long, onPlay: () -> Unit, onCreator: (() -> Uni
           modifier = Modifier.padding(top = 3.dp),
         )
       }
+      MoreOptionsButton(video.id, Modifier.offset(x = 6.dp, y = (-4).dp))
     }
   }
 }

@@ -4,6 +4,11 @@
 
   <uses-permission android:name="android.permission.INTERNET" />
 
+  <!-- Lets the app hand a video to the YouTube app when it is installed (Android 11 package visibility). -->
+  <queries>
+    <package android:name="com.google.android.youtube" />
+  </queries>
+
   <!-- Predictive back needs this opt-in on Android 13 to 15; older versions ignore it. -->
   <application
     android:allowBackup="true"
