@@ -16,7 +16,7 @@ import com.daniakash.plaintube.ui.theme.PlainTubeTheme
 @Composable
 fun PlainTubeApp(modifier: Modifier = Modifier) {
   Surface(modifier.fillMaxSize()) {
-    Box(contentAlignment = Alignment.Center) {
+    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
       Text(stringResource(R.string.app_name), style = MaterialTheme.typography.headlineMedium)
     }
   }
