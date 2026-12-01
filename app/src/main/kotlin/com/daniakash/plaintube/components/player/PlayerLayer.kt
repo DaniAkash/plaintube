@@ -69,14 +69,11 @@ fun PlayerLayer(player: EmbedPlayer?, slots: PlayerSlots, docked: Boolean, modif
       val watch = slots.watch.value
       val dock = slots.dock.value ?: watch
       val minPx = PLAYER_MIN_DP.dp.toPx()
-      val frame =
-        when {
-          watch != null && dock != null -> playerFrame(watch, dock, progress.value, minPx)
-          else -> dock ?: Rect.Zero
-        }
-      val placeable = measurable.measure(Constraints(maxWidth = frame.width.roundToInt().coerceAtLeast(0)))
+      // Until a slot has been laid out there is nowhere to put the player, so it is not placed at all.
+      val frame = if (watch != null && dock != null) playerFrame(watch, dock, progress.value, minPx) else dock
+      val placeable = measurable.measure(Constraints(maxWidth = frame?.width?.roundToInt()?.coerceAtLeast(0) ?: 0))
       layout(constraints.maxWidth, constraints.maxHeight) {
-        placeable.place(frame.left.roundToInt(), frame.top.roundToInt())
+        if (frame != null) placeable.place(frame.left.roundToInt(), frame.top.roundToInt())
       }
     }
     val density = LocalDensity.current.density
