@@ -20,6 +20,8 @@ serializationJson = "1.13.0"
 webkit = "1.18.0"
 jsoup = "1.24.1"
 okhttp = "5.5.1"
+paging = "3.5.3"
+coil = "3.6.3"
 androidxTestCore = "1.7.0"
 androidxTestExtJunit = "1.3.0"
 
@@ -37,6 +39,10 @@ material-color-utilities = { module = "com.materialkolor:material-color-utilitie
 room-runtime = { module = "androidx.room:room-runtime", version.ref = "room" }
 room-ktx = { module = "androidx.room:room-ktx", version.ref = "room" }
 room-compiler = { module = "androidx.room:room-compiler", version.ref = "room" }
+room-paging = { module = "androidx.room:room-paging", version.ref = "room" }
+paging-compose = { module = "androidx.paging:paging-compose", version.ref = "paging" }
+coil-compose = { module = "io.coil-kt.coil3:coil-compose", version.ref = "coil" }
+coil-network-okhttp = { module = "io.coil-kt.coil3:coil-network-okhttp", version.ref = "coil" }
 datastore-preferences = { module = "androidx.datastore:datastore-preferences", version.ref = "datastore" }
 kotlinx-coroutines-test = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-test", version.ref = "coroutinesTest" }
 turbine = { module = "app.cash.turbine:turbine", version.ref = "turbine" }

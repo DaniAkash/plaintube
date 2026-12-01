@@ -69,6 +69,8 @@ dependencies {
   implementation(libs.material.color.utilities)
   implementation(libs.room.runtime)
   implementation(libs.room.ktx)
+  implementation(libs.room.paging)
+  implementation(libs.paging.compose)
   ksp(libs.room.compiler)
   implementation(libs.datastore.preferences)
   implementation(libs.navigation3.runtime)
@@ -78,6 +80,8 @@ dependencies {
   implementation(libs.androidx.webkit)
   implementation(libs.jsoup)
   implementation(libs.okhttp)
+  implementation(libs.coil.compose)
+  implementation(libs.coil.network.okhttp)
   debugImplementation(libs.compose.ui.tooling)
 
   debugImplementation(libs.compose.ui.test.manifest)

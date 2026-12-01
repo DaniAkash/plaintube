@@ -11,6 +11,10 @@ import androidx.compose.ui.test.junit4.ComposeTestRule
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
+import coil3.ImageLoader
+import coil3.Uri
+import coil3.compose.setSingletonImageLoaderFactory
+import coil3.fetch.Fetcher
 import com.daniakash.plaintube.app.AppGraph
 import com.daniakash.plaintube.app.AppShell
 import com.daniakash.plaintube.app.LocalAppGraph
@@ -24,6 +28,7 @@ import com.daniakash.plaintube.modules.settings.AppSettings
 import com.daniakash.plaintube.modules.settings.appSettings
 import com.daniakash.plaintube.ui.theme.PlainTubeTheme
 import java.io.File
+import java.io.IOException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -43,9 +48,13 @@ fun testGraph(dir: File): AppGraph {
 
 fun AppGraph.currentSettings(): AppSettings = runBlocking { settings.appSettings().first() }
 
-/** The real shell and screens, starting at [start]. */
+private val Offline =
+  Fetcher.Factory<Uri> { _, _, _ -> Fetcher { throw IOException("Tests never load images from the network") } }
+
+/** The real shell and screens, starting at [start]. Thumbnails stay blank instead of reaching YouTube. */
 @Composable
 fun TestApp(graph: AppGraph, start: Route, onPlay: (PlayRequest) -> Unit = {}) {
+  setSingletonImageLoaderFactory { context -> ImageLoader.Builder(context).components { add(Offline) }.build() }
   PlainTubeTheme(darkTheme = false, useWallpaperColors = false) {
     CompositionLocalProvider(LocalAppGraph provides graph, LocalPlayQueue provides onPlay) {
       AppShell(start = start, dark = false, onToggleTheme = {}) { RouteContent(it) }

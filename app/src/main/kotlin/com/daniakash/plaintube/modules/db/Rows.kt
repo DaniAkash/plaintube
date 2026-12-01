@@ -7,3 +7,12 @@ data class FolderSummary(@Embedded val folder: FolderEntity, val creatorCount: I
 
 /** A history entry with the video it points at, when known. */
 data class HistoryRow(val videoId: String, val watchedAt: Long, val title: String?, val creatorId: String?)
+
+/** A feed video with who made it and how far the user got. */
+data class FeedRow(
+  @Embedded val video: VideoEntity,
+  val creatorName: String?,
+  val creatorColor: String?,
+  val watchedAt: Long?,
+  val positionSec: Int?,
+)

@@ -15,6 +15,7 @@ import com.daniakash.plaintube.screens.consent.ConsentScreen
 import com.daniakash.plaintube.screens.creator.CreatorRoute
 import com.daniakash.plaintube.screens.folder.FolderRoute
 import com.daniakash.plaintube.screens.folders.FoldersRoute
+import com.daniakash.plaintube.screens.home.HomeRoute
 import com.daniakash.plaintube.screens.importing.ImportGuideRoute
 import com.daniakash.plaintube.screens.importing.ImportPickRoute
 import com.daniakash.plaintube.screens.importing.ImportPreviewRoute
@@ -38,6 +39,11 @@ fun startRoute(settings: AppSettings): Route =
 @Composable
 fun RouteContent(route: Route) {
   val nav = LocalNavigator.current
+  if (isImmersive(route)) OnboardingContent(route, nav) else LibraryContent(route, nav)
+}
+
+@Composable
+private fun OnboardingContent(route: Route, nav: Navigator) {
   when (route) {
     Welcome -> WelcomeRoute(nav)
     Consent -> ConsentRoute(nav)
@@ -47,6 +53,14 @@ fun RouteContent(route: Route) {
     ImportPreview -> ImportPreviewRoute(nav)
     NameFolders -> NameFoldersRoute(nav)
     SortCreators -> SortCreatorsRoute(nav)
+    else -> PlaceholderRoute(route, nav, onFinishOnboarding = rememberFinishOnboarding(nav))
+  }
+}
+
+@Composable
+private fun LibraryContent(route: Route, nav: Navigator) {
+  when (route) {
+    Home -> HomeRoute(nav)
     Folders -> FoldersRoute(nav)
     is FolderDetail -> FolderRoute(route, nav)
     is Creator -> CreatorRoute(route, nav)

@@ -1,0 +1,44 @@
+package com.daniakash.plaintube.modules.db
+
+import androidx.paging.PagingSource
+import androidx.room.Dao
+import androidx.room.Query
+import kotlinx.coroutines.flow.Flow
+
+private const val FEED_ROW =
+  "SELECT video.*, creator.name AS creatorName, creator.color AS creatorColor, " +
+    "h.watchedAt AS watchedAt, p.positionSec AS positionSec FROM video " +
+    "LEFT JOIN creator ON creator.id = video.creatorId " +
+    "LEFT JOIN watch_history h ON h.videoId = video.id " +
+    "LEFT JOIN playback_progress p ON p.videoId = video.id "
+
+private const val IN_FOLDER =
+  "(video.creatorId IN (SELECT creatorId FROM folder_creator WHERE folderId = :folderId) " +
+    "OR video.id IN (SELECT videoId FROM folder_video WHERE folderId = :folderId))"
+
+/** The Home feed: uploads newest first, page by page, with creator and progress joined in. */
+@Dao
+interface FeedDao {
+  @Query(
+    FEED_ROW +
+      "WHERE creator.followed = 1 AND video.isShort = 0 AND video.publishedAt IS NOT NULL " +
+      "ORDER BY video.publishedAt DESC, video.id",
+  )
+  fun all(): PagingSource<Int, FeedRow>
+
+  @Query(
+    FEED_ROW +
+      "WHERE video.isShort = 0 AND video.publishedAt IS NOT NULL AND " +
+      IN_FOLDER +
+      " ORDER BY video.publishedAt DESC, video.id",
+  )
+  fun inFolder(folderId: Long): PagingSource<Int, FeedRow>
+
+  @Query(
+    FEED_ROW +
+      "WHERE video.isShort = 0 AND p.positionSec > 5 " +
+      "AND (video.durationSec IS NULL OR p.positionSec < video.durationSec - 5) " +
+      "ORDER BY p.updatedAt DESC LIMIT :limit",
+  )
+  fun observeContinue(limit: Int): Flow<List<FeedRow>>
+}
