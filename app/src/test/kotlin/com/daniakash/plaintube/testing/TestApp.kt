@@ -66,9 +66,9 @@ fun hasRole(role: Role) = SemanticsMatcher.expectValue(SemanticsProperties.Role,
 
 fun isHeading(text: String) = hasText(text) and SemanticsMatcher.keyIsDefined(SemanticsProperties.Heading)
 
-/** Waits up to five seconds for a node, for screens that read from the settings store or the database. */
-fun ComposeTestRule.awaitNode(matcher: SemanticsMatcher) =
-  waitUntil(timeoutMillis = 5_000) { onAllNodes(matcher).fetchSemanticsNodes().isNotEmpty() }
+/** Waits for a node, five seconds by default, for screens that read from the settings store or the database. */
+fun ComposeTestRule.awaitNode(matcher: SemanticsMatcher, timeoutMillis: Long = 5_000) =
+  waitUntil(timeoutMillis) { onAllNodes(matcher).fetchSemanticsNodes().isNotEmpty() }
 
 /** Adds followed creators named [names], with IDs `UC<index>`. */
 fun AppGraph.seedCreators(vararg names: String) = runBlocking {

@@ -40,8 +40,13 @@ import org.junit.rules.TemporaryFolder
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 
+// Paged lists take a few extra hops through Room's executors, which a busy build machine stretches.
+private const val PAGED = 20_000L
+
+// The paged feed runs on Compose's process-wide UI dispatcher, which Robolectric stops driving once an earlier test in
+// the same sandbox set up its own screen; a different SDK level gives this class a sandbox of its own.
 @RunWith(AndroidJUnit4::class)
-@Config(qualifiers = PHONE)
+@Config(sdk = [35], qualifiers = PHONE)
 class HomeScreenTest {
   @get:Rule val compose = createAndroidComposeRule<ComponentActivity>()
   @get:Rule val folder = TemporaryFolder()
@@ -94,7 +99,7 @@ class HomeScreenTest {
   @Test
   fun followedCreatorsNewestFirstWithoutShortsOrHistoryOnlyVideos() {
     launch()
-    compose.awaitNode(hasContentDescription("Play Rockets"))
+    compose.awaitNode(hasContentDescription("Play Rockets"), PAGED)
 
     assertEquals(listOf("Play Rockets", "Play Bread"), visiblePlays().take(2))
     compose.onNodeWithText("Alpha, ", substring = true).assertExists()
@@ -108,20 +113,20 @@ class HomeScreenTest {
     launch()
     compose.awaitNode(hasText("Kitchen") and hasRole(Role.Tab))
     compose.onNode(hasText("Kitchen") and hasRole(Role.Tab)).performClick()
-    compose.waitUntil(5_000) { visiblePlays() == listOf("Play Bread") }
+    compose.waitUntil(PAGED) { visiblePlays() == listOf("Play Bread") }
 
     compose.onNode(hasText("Empty") and hasRole(Role.Tab)).performClick()
-    compose.awaitNode(hasText("This folder has no creators. Add some from Folders."))
+    compose.awaitNode(hasText("This folder has no creators. Add some from Folders."), PAGED)
 
     compose.onNode(hasText("All") and hasRole(Role.Tab)).performClick()
-    compose.waitUntil(5_000) { visiblePlays().take(2) == listOf("Play Rockets", "Play Bread") }
+    compose.waitUntil(PAGED) { visiblePlays().take(2) == listOf("Play Rockets", "Play Bread") }
   }
 
   @Test
   fun unsortedCreatorsGetANudgeAndYouTubeGetsCredit() {
     launch()
     compose.awaitNode(hasText("1 creator still unsorted. File them now?"))
-    compose.awaitNode(hasContentDescription("Play Rockets"))
+    compose.awaitNode(hasContentDescription("Play Rockets"), PAGED)
     compose
       .onNode(hasScrollToKeyAction() and SemanticsMatcher.keyIsDefined(SemanticsProperties.VerticalScrollAxisRange))
       .performScrollToNode(hasContentDescription("developed with YouTube, opens YouTube"))

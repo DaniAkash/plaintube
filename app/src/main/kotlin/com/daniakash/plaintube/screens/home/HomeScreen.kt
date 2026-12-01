@@ -28,6 +28,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.paging.LoadState
+import androidx.paging.compose.LazyPagingItems
 import androidx.paging.compose.itemKey
 import com.daniakash.plaintube.components.attribution.DevelopedWithYouTube
 import com.daniakash.plaintube.components.controls.PlainChip
@@ -74,7 +75,7 @@ fun HomeScreen(data: HomeData, now: Long, actions: HomeActions, modifier: Modifi
         pickUp(data.pickUp, now, actions)
         item(key = "newest") { Section("Newest first", "Upload date is the whole ranking.") }
         feed(data, now, seen, actions)
-        item(key = "end") { EndOfFeed() }
+        if (!data.feed.isFirstLoad()) item(key = "end") { EndOfFeed() }
       }
     }
   }
@@ -94,9 +95,12 @@ private fun LazyListScope.pickUp(rows: List<FeedRow>, now: Long, actions: HomeAc
   }
 }
 
+/** Nothing to show yet because the first page is still loading, as after a folder chip changes. */
+private fun LazyPagingItems<FeedRow>.isFirstLoad(): Boolean = itemCount == 0 && loadState.refresh is LoadState.Loading
+
 private fun LazyListScope.feed(data: HomeData, now: Long, seen: MutableSet<Any>, actions: HomeActions) {
   val feed = data.feed
-  if (feed.itemCount == 0 && feed.loadState.refresh !is LoadState.Loading) {
+  if (feed.itemCount == 0 && !feed.isFirstLoad()) {
     item(key = "empty") { EmptyFeed(inFolder = data.folderId != null) }
     return
   }
