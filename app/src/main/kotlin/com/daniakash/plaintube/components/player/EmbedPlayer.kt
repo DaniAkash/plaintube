@@ -108,6 +108,8 @@ class EmbedPlayer(private val context: Context) {
     } else {
       follow(gate.stopped())
       webView.onPause()
+      // A paused WebView runs no script, so the page cannot report the pause it was just told to make.
+      if (status.playback.isPlayingOrBuffering) status = status.copy(playback = PlaybackState.Paused)
     }
   }
 

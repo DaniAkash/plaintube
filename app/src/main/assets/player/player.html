@@ -15,6 +15,8 @@
   var player = null;
   var pending = null;
   var apiReady = false;
+  // A play or pause that arrives before YouTube's player is ready is kept and applied once it is.
+  var wantPlay = null;
   // Percentage heights collapse to zero in an app WebView, and the page's own viewport lags a resize, so the app
   // tells the page the size it has on screen and the player takes exactly that.
   var size = { w: window.innerWidth, h: window.innerHeight };
@@ -42,7 +44,8 @@
           fit();
           send('ready');
           send('duration:' + player.getDuration());
-          if (autoplay) player.playVideo();
+          if (wantPlay === null ? autoplay : wantPlay) player.playVideo();
+          wantPlay = null;
         },
         onStateChange: function (e) {
           sendTime();
@@ -60,12 +63,13 @@
     if (pending) { create(pending.id, pending.start, pending.autoplay); pending = null; }
   }
   function loadVideo(id, start, autoplay) {
+    wantPlay = null;
     if (!apiReady) { pending = { id: id, start: start, autoplay: autoplay }; return; }
     if (!player) { create(id, start, autoplay); return; }
     if (autoplay) player.loadVideoById(id, start); else player.cueVideoById(id, start);
   }
-  function playVideo() { if (player && player.playVideo) player.playVideo(); }
-  function pauseVideo() { if (player && player.pauseVideo) player.pauseVideo(); }
+  function playVideo() { if (player && player.playVideo) player.playVideo(); else wantPlay = true; }
+  function pauseVideo() { if (player && player.pauseVideo) player.pauseVideo(); else wantPlay = false; }
   function currentTime() { return player && player.getCurrentTime ? player.getCurrentTime() : 0; }
 </script>
 <script src="https://www.youtube.com/iframe_api"></script>
