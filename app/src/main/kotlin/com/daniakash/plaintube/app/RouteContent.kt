@@ -1,20 +1,8 @@
 package com.daniakash.plaintube.app
 
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.unit.dp
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.daniakash.plaintube.components.controls.SwitchRow
 import com.daniakash.plaintube.components.legal.LegalSheet
 import com.daniakash.plaintube.components.sheets.LocalSheets
 import com.daniakash.plaintube.modules.legal.CONSENT_VERSION
@@ -37,6 +25,7 @@ import com.daniakash.plaintube.screens.playlist.PlaylistRoute
 import com.daniakash.plaintube.screens.playlistedit.PlaylistEditRoute
 import com.daniakash.plaintube.screens.playlists.PlaylistsRoute
 import com.daniakash.plaintube.screens.search.SearchRoute
+import com.daniakash.plaintube.screens.settings.SettingsRoute
 import com.daniakash.plaintube.screens.sort.SortCreatorsRoute
 import com.daniakash.plaintube.screens.welcome.WelcomeScreen
 import kotlinx.coroutines.flow.first
@@ -85,30 +74,8 @@ private fun LibraryContent(route: Route, nav: Navigator) {
     Library -> LibraryRoute(nav)
     History -> HistoryRoute(History)
     Search -> SearchRoute(nav)
-    Settings -> PlaybackSettings()
+    Settings -> SettingsRoute(nav)
     else -> PlaceholderRoute(route, nav, onFinishOnboarding = rememberFinishOnboarding(nav))
-  }
-}
-
-/** Settings until the full screen lands: how videos open. */
-@Composable
-private fun PlaybackSettings() {
-  val store = appGraph.settings
-  val scope = rememberCoroutineScope()
-  val settings by remember(store) { store.appSettings() }.collectAsStateWithLifecycle(null)
-  val current = settings ?: return
-  Column(Modifier.fillMaxSize().padding(horizontal = 14.dp)) {
-    Text(
-      "Playback",
-      style = MaterialTheme.typography.titleSmall,
-      modifier = Modifier.padding(top = 18.dp, bottom = 10.dp).semantics { heading() },
-    )
-    SwitchRow(
-      "Open videos in the YouTube app",
-      checked = current.openInYouTubeApp,
-      onCheckedChange = { on -> scope.launch { store.updateSettings { it.copy(openInYouTubeApp = on) } } },
-      detail = "Handy if you have Premium. Premium features work in YouTube's app.",
-    )
   }
 }
 
