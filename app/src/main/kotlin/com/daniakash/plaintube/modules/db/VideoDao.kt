@@ -1,6 +1,8 @@
 package com.daniakash.plaintube.modules.db
 
 import androidx.room.Dao
+import androidx.room.Insert
+import androidx.room.OnConflictStrategy
 import androidx.room.Query
 import androidx.room.Upsert
 import kotlinx.coroutines.flow.Flow
@@ -8,6 +10,10 @@ import kotlinx.coroutines.flow.Flow
 @Dao
 interface VideoDao {
   @Upsert suspend fun upsert(videos: List<VideoEntity>)
+
+  @Insert(onConflict = OnConflictStrategy.IGNORE) suspend fun insertIfAbsent(videos: List<VideoEntity>)
+
+  @Query("SELECT id FROM video WHERE isShort = 1") suspend fun shortIds(): List<String>
 
   @Query("SELECT * FROM video WHERE id = :id") suspend fun get(id: String): VideoEntity?
 

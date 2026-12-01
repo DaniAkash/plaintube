@@ -33,7 +33,8 @@ val BodyFamily = FontFamily(body(400), body(500), body(600), body(700))
 val MonoFamily =
   FontFamily(Font(R.font.dm_mono_regular, FontWeight.Normal), Font(R.font.dm_mono_medium, FontWeight.Medium))
 
-private fun displayStyle(weight: Int, size: Float, lineHeight: Float, tracking: TextUnit) =
+/** Bricolage Grotesque at [size] sp with its optical size set to match. */
+fun displayStyle(weight: Int, size: Float, lineHeight: Float, tracking: TextUnit) =
   TextStyle(
     fontFamily = display(weight, size),
     fontWeight = FontWeight(weight),

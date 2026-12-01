@@ -51,7 +51,7 @@ class ConsentFlowTest {
   }
 
   private val consentTitle = isHeading("PlainTube plays videos with YouTube")
-  private val guideTitle = isHeading("Export from Takeout")
+  private val guideTitle = isHeading("First, ask Google for your data")
 
   @Test
   fun importStartsWithConsentAndAgreeingIsStored() {

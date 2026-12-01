@@ -11,6 +11,8 @@ interface CreatorDao {
 
   @Query("SELECT * FROM creator WHERE id = :id") suspend fun get(id: String): CreatorEntity?
 
+  @Query("SELECT * FROM creator") suspend fun all(): List<CreatorEntity>
+
   @Query("SELECT * FROM creator WHERE followed = 1 ORDER BY name COLLATE NOCASE")
   fun observeFollowed(): Flow<List<CreatorEntity>>
 

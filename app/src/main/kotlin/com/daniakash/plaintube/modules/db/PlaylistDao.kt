@@ -13,6 +13,8 @@ interface PlaylistDao {
 
   @Query("SELECT * FROM playlist ORDER BY isWatchLater DESC, position") fun observeAll(): Flow<List<PlaylistEntity>>
 
+  @Query("SELECT * FROM playlist ORDER BY isWatchLater DESC, position") suspend fun all(): List<PlaylistEntity>
+
   @Query("DELETE FROM playlist WHERE id = :id") suspend fun delete(id: String)
 
   @Query(

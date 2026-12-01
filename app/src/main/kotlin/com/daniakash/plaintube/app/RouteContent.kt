@@ -9,6 +9,10 @@ import com.daniakash.plaintube.modules.settings.AppSettings
 import com.daniakash.plaintube.modules.settings.appSettings
 import com.daniakash.plaintube.modules.settings.updateSettings
 import com.daniakash.plaintube.screens.consent.ConsentScreen
+import com.daniakash.plaintube.screens.importing.ImportGuideRoute
+import com.daniakash.plaintube.screens.importing.ImportPickRoute
+import com.daniakash.plaintube.screens.importing.ImportPreviewRoute
+import com.daniakash.plaintube.screens.importing.ImportUnpackRoute
 import com.daniakash.plaintube.screens.welcome.WelcomeScreen
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -28,6 +32,10 @@ fun RouteContent(route: Route) {
   when (route) {
     Welcome -> WelcomeRoute(nav)
     Consent -> ConsentRoute(nav)
+    ImportGuide -> ImportGuideRoute(nav)
+    ImportPick -> ImportPickRoute(nav)
+    ImportUnpack -> ImportUnpackRoute(nav)
+    ImportPreview -> ImportPreviewRoute(nav)
     else -> PlaceholderRoute(route, nav, onFinishOnboarding = rememberFinishOnboarding(nav))
   }
 }

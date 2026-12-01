@@ -1,6 +1,7 @@
 package com.daniakash.plaintube.components.onboarding
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -26,7 +27,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.TextUnit
@@ -146,4 +149,36 @@ private fun StepCard(number: Int, step: Step) {
       )
     }
   }
+}
+
+private val ErrorShape = RoundedCornerShape(14.dp)
+
+/** A warm warning box, read out as an alert. */
+@Composable
+fun ErrorNote(text: String, modifier: Modifier = Modifier) {
+  val colors = plainTubeColors
+  Text(
+    text,
+    style = MaterialTheme.typography.bodyMedium,
+    color = colors.errFg,
+    modifier =
+      modifier
+        .padding(top = 14.dp)
+        .fillMaxWidth()
+        .background(colors.errBg, ErrorShape)
+        .border(1.dp, colors.errLine, ErrorShape)
+        .padding(horizontal = 12.dp, vertical = 11.dp)
+        .semantics { liveRegion = LiveRegionMode.Assertive },
+  )
+}
+
+/** A small muted note. */
+@Composable
+fun Note(text: String, modifier: Modifier = Modifier) {
+  Text(
+    text,
+    style = MaterialTheme.typography.bodyMedium.copy(fontSize = 13.sp),
+    color = plainTubeColors.muted,
+    modifier = modifier,
+  )
 }
