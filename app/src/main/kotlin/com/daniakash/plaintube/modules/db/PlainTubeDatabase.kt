@@ -34,6 +34,14 @@ abstract class PlainTubeDatabase : RoomDatabase() {
   abstract fun history(): HistoryDao
 }
 
+private val openLock = Any()
+
+@Volatile private var shared: PlainTubeDatabase? = null
+
+/** The process's one library database. */
+fun libraryDatabase(context: Context): PlainTubeDatabase =
+  shared ?: synchronized(openLock) { shared ?: openDatabase(context.applicationContext).also { shared = it } }
+
 /** Opens the on-device library. */
 fun openDatabase(context: Context): PlainTubeDatabase =
   Room.databaseBuilder(context, PlainTubeDatabase::class.java, "plaintube.db").build()

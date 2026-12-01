@@ -1,0 +1,59 @@
+package com.daniakash.plaintube.testing
+
+import android.content.Context
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.junit4.ComposeTestRule
+import androidx.datastore.preferences.core.PreferenceDataStoreFactory
+import androidx.room.Room
+import androidx.test.core.app.ApplicationProvider
+import com.daniakash.plaintube.app.AppGraph
+import com.daniakash.plaintube.app.AppShell
+import com.daniakash.plaintube.app.LocalAppGraph
+import com.daniakash.plaintube.app.Route
+import com.daniakash.plaintube.app.RouteContent
+import com.daniakash.plaintube.modules.db.PlainTubeDatabase
+import com.daniakash.plaintube.modules.settings.AppSettings
+import com.daniakash.plaintube.modules.settings.appSettings
+import com.daniakash.plaintube.ui.theme.PlainTubeTheme
+import java.io.File
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
+
+/** An in-memory library and a settings file in [dir], as the activity would provide them. */
+fun testGraph(dir: File): AppGraph {
+  val context = ApplicationProvider.getApplicationContext<Context>()
+  val db = Room.inMemoryDatabaseBuilder(context, PlainTubeDatabase::class.java).allowMainThreadQueries().build()
+  val store =
+    PreferenceDataStoreFactory.create(scope = CoroutineScope(Dispatchers.IO + SupervisorJob())) {
+      File(dir, "settings.preferences_pb")
+    }
+  return AppGraph(library = db, settings = store)
+}
+
+fun AppGraph.currentSettings(): AppSettings = runBlocking { settings.appSettings().first() }
+
+/** The real shell and screens, starting at [start]. */
+@Composable
+fun TestApp(graph: AppGraph, start: Route) {
+  PlainTubeTheme(darkTheme = false, useWallpaperColors = false) {
+    CompositionLocalProvider(LocalAppGraph provides graph) {
+      AppShell(start = start, dark = false, onToggleTheme = {}) { RouteContent(it) }
+    }
+  }
+}
+
+fun hasRole(role: Role) = SemanticsMatcher.expectValue(SemanticsProperties.Role, role)
+
+fun isHeading(text: String) = hasText(text) and SemanticsMatcher.keyIsDefined(SemanticsProperties.Heading)
+
+/** Waits up to five seconds for a node, for screens that read from the settings store or the database. */
+fun ComposeTestRule.awaitNode(matcher: SemanticsMatcher) =
+  waitUntil(timeoutMillis = 5_000) { onAllNodes(matcher).fetchSemanticsNodes().isNotEmpty() }

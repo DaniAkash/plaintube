@@ -1,0 +1,78 @@
+package com.daniakash.plaintube.app
+
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.rememberCoroutineScope
+import com.daniakash.plaintube.components.legal.LegalSheet
+import com.daniakash.plaintube.components.sheets.LocalSheets
+import com.daniakash.plaintube.modules.legal.CONSENT_VERSION
+import com.daniakash.plaintube.modules.settings.AppSettings
+import com.daniakash.plaintube.modules.settings.appSettings
+import com.daniakash.plaintube.modules.settings.updateSettings
+import com.daniakash.plaintube.screens.consent.ConsentScreen
+import com.daniakash.plaintube.screens.welcome.WelcomeScreen
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
+
+/** Where the app opens: onboarding until it is done, consent again when the policy changed, else Home. */
+fun startRoute(settings: AppSettings): Route =
+  when {
+    !settings.onboarded -> Welcome
+    settings.consentVersion < CONSENT_VERSION -> Consent
+    else -> Home
+  }
+
+/** Draws the screen for [route]. */
+@Composable
+fun RouteContent(route: Route) {
+  val nav = LocalNavigator.current
+  when (route) {
+    Welcome -> WelcomeRoute(nav)
+    Consent -> ConsentRoute(nav)
+    else -> PlaceholderRoute(route, nav, onFinishOnboarding = rememberFinishOnboarding(nav))
+  }
+}
+
+/** Marks onboarding done and opens Home. */
+@Composable
+fun rememberFinishOnboarding(nav: Navigator): () -> Unit {
+  val store = appGraph.settings
+  val scope = rememberCoroutineScope()
+  return {
+    scope.launch {
+      store.updateSettings { it.copy(onboarded = true) }
+      nav.setRoot(Home)
+    }
+  }
+}
+
+@Composable
+private fun WelcomeRoute(nav: Navigator) {
+  val store = appGraph.settings
+  val scope = rememberCoroutineScope()
+  WelcomeScreen(
+    onImport = {
+      scope.launch {
+        val agreed = store.appSettings().first().consentVersion >= CONSENT_VERSION
+        nav.go(if (agreed) ImportGuide else Consent)
+      }
+    },
+  )
+}
+
+@Composable
+private fun ConsentRoute(nav: Navigator) {
+  val store = appGraph.settings
+  val sheets = LocalSheets.current
+  val scope = rememberCoroutineScope()
+  ConsentScreen(
+    onBack = if (nav.canGoBack()) nav.back else null,
+    onOpenLegal = { doc -> sheets.open { LegalSheet(doc, onClose = sheets.close) } },
+    onAgree = {
+      scope.launch {
+        val before = store.appSettings().first()
+        store.updateSettings { it.copy(consentVersion = CONSENT_VERSION) }
+        if (before.onboarded) nav.setRoot(Home) else nav.replace(ImportGuide)
+      }
+    },
+  )
+}

@@ -9,14 +9,15 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.daniakash.plaintube.app.AppGraph
 import com.daniakash.plaintube.app.AppShell
-import com.daniakash.plaintube.app.Home
-import com.daniakash.plaintube.app.LocalNavigator
-import com.daniakash.plaintube.app.PlaceholderRoute
-import com.daniakash.plaintube.app.Welcome
+import com.daniakash.plaintube.app.LocalAppGraph
+import com.daniakash.plaintube.app.RouteContent
 import com.daniakash.plaintube.app.enableDebugTools
+import com.daniakash.plaintube.app.startRoute
 import com.daniakash.plaintube.components.player.LocalEmbedPlayer
 import com.daniakash.plaintube.components.player.rememberEmbedPlayer
+import com.daniakash.plaintube.modules.db.libraryDatabase
 import com.daniakash.plaintube.modules.settings.ThemeMode
 import com.daniakash.plaintube.modules.settings.appSettings
 import com.daniakash.plaintube.modules.settings.settingsStore
@@ -30,6 +31,7 @@ class MainActivity : ComponentActivity() {
     enableEdgeToEdge()
     enableDebugTools()
     val store = applicationContext.settingsStore
+    val graph = AppGraph(library = libraryDatabase(applicationContext), settings = store)
     setContent {
       val settings by store.appSettings().collectAsStateWithLifecycle(initialValue = null)
       val scope = rememberCoroutineScope()
@@ -42,9 +44,9 @@ class MainActivity : ComponentActivity() {
         }
       val player = rememberEmbedPlayer()
       PlainTubeTheme(darkTheme = dark, useWallpaperColors = loaded.useWallpaperColors) {
-        CompositionLocalProvider(LocalEmbedPlayer provides player) {
+        CompositionLocalProvider(LocalEmbedPlayer provides player, LocalAppGraph provides graph) {
           AppShell(
-            start = if (loaded.onboarded) Home else Welcome,
+            start = startRoute(loaded),
             dark = dark,
             onToggleTheme = {
               scope.launch {
@@ -52,11 +54,7 @@ class MainActivity : ComponentActivity() {
               }
             },
           ) { route ->
-            val nav = LocalNavigator.current
-            PlaceholderRoute(route, nav) {
-              scope.launch { store.updateSettings { it.copy(onboarded = true) } }
-              nav.setRoot(Home)
-            }
+            RouteContent(route)
           }
         }
       }

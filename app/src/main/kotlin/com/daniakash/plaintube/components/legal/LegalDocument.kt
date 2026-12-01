@@ -11,6 +11,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -66,20 +67,20 @@ private fun LegalBlockText(block: LegalBlock) {
         color = colors.text,
         modifier = Modifier.semantics { heading() }.padding(top = if (block.level == 1) 0.dp else 8.dp),
       )
-    is LegalBlock.Paragraph -> Text(linked(block.text), style = type.bodyMedium, color = colors.muted)
+    is LegalBlock.Paragraph ->
+      Text(linkedString(block.text, colors.primary), style = type.bodyMedium, color = colors.muted)
     is LegalBlock.Bullet ->
       Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         Text("•", style = type.bodyMedium, color = colors.muted)
-        Text(linked(block.text), style = type.bodyMedium, color = colors.muted)
+        Text(linkedString(block.text, colors.primary), style = type.bodyMedium, color = colors.muted)
       }
   }
 }
 
-@Composable
-private fun linked(line: String): AnnotatedString {
-  val primary = plainTubeColors.primary
+/** [line] with its `[text](url)` links made tappable and drawn in [linkColor]. */
+fun linkedString(line: String, linkColor: Color): AnnotatedString {
   val parsed = linkedText(line)
-  val style = TextLinkStyles(SpanStyle(color = primary, fontWeight = FontWeight.SemiBold))
+  val style = TextLinkStyles(SpanStyle(color = linkColor, fontWeight = FontWeight.SemiBold))
   return buildAnnotatedString {
     append(parsed.text)
     parsed.links.forEach { addLink(LinkAnnotation.Url(it.url, style), it.start, it.end) }
