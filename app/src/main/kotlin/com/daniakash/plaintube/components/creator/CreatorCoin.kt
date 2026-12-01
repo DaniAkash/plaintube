@@ -10,13 +10,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.draw.dropShadow
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.shadow.Shadow
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.daniakash.plaintube.ui.theme.displayStyle
@@ -44,10 +42,8 @@ fun CreatorCoin(name: String, color: Color, modifier: Modifier = Modifier, size:
   Box(
     modifier
       .size(size)
-      .dropShadow(
-        CircleShape,
-        Shadow(radius = 10.dp, color = CoinShadow, spread = (-4).dp, offset = DpOffset(0.dp, 4.dp)),
-      )
+      // An elevation shadow, not a blurred one: long creator lists draw dozens of coins per frame.
+      .shadow(elevation = 3.dp, shape = CircleShape, ambientColor = CoinShadow, spotColor = CoinShadow)
       .background(color, CircleShape)
       .drawBehind {
         drawCircle(
