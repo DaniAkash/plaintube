@@ -55,15 +55,16 @@ fun RouteContent(route: Route) {
   }
 }
 
-/** Marks onboarding done and opens Home. */
+/** Marks onboarding done, opens Home and fetches the new library's uploads. */
 @Composable
 fun rememberFinishOnboarding(nav: Navigator): () -> Unit {
-  val store = appGraph.settings
+  val graph = appGraph
   val scope = rememberCoroutineScope()
   return {
     scope.launch {
-      store.updateSettings { it.copy(onboarded = true) }
+      graph.settings.updateSettings { it.copy(onboarded = true) }
       nav.setRoot(Home)
+      graph.feeds.refreshIfStale()
     }
   }
 }

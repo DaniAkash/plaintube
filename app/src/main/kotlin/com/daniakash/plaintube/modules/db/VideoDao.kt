@@ -17,6 +17,8 @@ interface VideoDao {
 
   @Query("SELECT * FROM video WHERE id = :id") suspend fun get(id: String): VideoEntity?
 
+  @Query("SELECT * FROM video WHERE id IN (:ids)") suspend fun getAll(ids: List<String>): List<VideoEntity>
+
   @Query(
     "SELECT video.* FROM video JOIN creator ON creator.id = video.creatorId " +
       "WHERE creator.followed = 1 AND video.isShort = 0 AND video.publishedAt IS NOT NULL " +

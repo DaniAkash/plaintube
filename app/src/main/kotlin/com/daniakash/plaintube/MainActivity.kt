@@ -11,6 +11,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.daniakash.plaintube.app.AppGraph
 import com.daniakash.plaintube.app.AppShell
+import com.daniakash.plaintube.app.FeedSchedule
 import com.daniakash.plaintube.app.LocalAppGraph
 import com.daniakash.plaintube.app.RouteContent
 import com.daniakash.plaintube.app.enableDebugTools
@@ -43,6 +44,7 @@ class MainActivity : ComponentActivity() {
           ThemeMode.Dark -> true
         }
       val player = rememberEmbedPlayer()
+      FeedSchedule(graph.feeds, onboarded = loaded.onboarded)
       PlainTubeTheme(darkTheme = dark, useWallpaperColors = loaded.useWallpaperColors) {
         CompositionLocalProvider(LocalEmbedPlayer provides player, LocalAppGraph provides graph) {
           AppShell(

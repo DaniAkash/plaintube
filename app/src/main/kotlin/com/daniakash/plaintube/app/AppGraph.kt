@@ -8,13 +8,16 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import com.daniakash.plaintube.modules.db.PlainTubeDatabase
+import com.daniakash.plaintube.modules.feeds.FeedRefresher
+import com.daniakash.plaintube.modules.feeds.NoFeedRefresh
 import com.daniakash.plaintube.modules.takeout.ImportDraft
 
-/** What screens need from outside Compose: the library, the settings store and an import in progress. */
+/** What screens need from outside Compose: the library, the settings store, an import in progress and feeds. */
 data class AppGraph(
   val library: PlainTubeDatabase,
   val settings: DataStore<Preferences>,
   val importDraft: MutableState<ImportDraft?> = mutableStateOf(null),
+  val feeds: FeedRefresher = NoFeedRefresh,
 )
 
 val LocalAppGraph = staticCompositionLocalOf<AppGraph?> { null }
