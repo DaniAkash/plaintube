@@ -11,11 +11,27 @@ import kotlinx.coroutines.flow.Flow
 interface PlaylistDao {
   @Upsert suspend fun upsert(playlist: PlaylistEntity)
 
-  @Query("SELECT * FROM playlist ORDER BY isWatchLater DESC, position") fun observeAll(): Flow<List<PlaylistEntity>>
-
   @Query("SELECT * FROM playlist ORDER BY isWatchLater DESC, position") suspend fun all(): List<PlaylistEntity>
 
-  @Query("DELETE FROM playlist WHERE id = :id") suspend fun delete(id: String)
+  @Query(
+    "SELECT playlist.*, " +
+      "(SELECT COUNT(*) FROM playlist_video pv WHERE pv.playlistId = playlist.id) AS videoCount, " +
+      "(SELECT SUM(v.durationSec) FROM playlist_video pv2 JOIN video v ON v.id = pv2.videoId " +
+      "WHERE pv2.playlistId = playlist.id) AS totalSec " +
+      "FROM playlist ORDER BY isWatchLater DESC, position",
+  )
+  fun observeSummaries(): Flow<List<PlaylistSummary>>
+
+  @Query("SELECT * FROM playlist_video WHERE position < :count ORDER BY playlistId, position")
+  fun observeCovers(count: Int): Flow<List<PlaylistVideoEntity>>
+
+  @Query("SELECT * FROM playlist WHERE isWatchLater = 1 LIMIT 1") suspend fun watchLater(): PlaylistEntity?
+
+  @Query(
+    "SELECT EXISTS(SELECT 1 FROM playlist_video pv JOIN playlist p ON p.id = pv.playlistId " +
+      "WHERE p.isWatchLater = 1 AND pv.videoId = :videoId)",
+  )
+  fun observeInWatchLater(videoId: String): Flow<Boolean>
 
   @Query(
     "SELECT video.* FROM video JOIN playlist_video pv ON pv.videoId = video.id " +

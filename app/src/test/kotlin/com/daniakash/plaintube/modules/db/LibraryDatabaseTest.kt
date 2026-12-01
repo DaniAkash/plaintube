@@ -131,4 +131,19 @@ class LibraryDatabaseTest {
     assertTrue(db.videos().search(ftsMatch("submarine")).isEmpty())
     assertEquals(listOf("Beta"), db.creators().findByName("bet").map { it.name })
   }
+
+  @Test
+  fun watchLaterIsMadeOnFirstUseAndTogglesAVideo() = runTest {
+    seed()
+    assertNull(db.playlists().watchLater())
+    assertTrue(db.toggleWatchLater("a1aaaaaaaaa"))
+    assertTrue(db.toggleWatchLater("b1bbbbbbbbb"))
+    assertEquals(listOf("a1aaaaaaaaa", "b1bbbbbbbbb"), db.playlists().videoIds(WATCH_LATER_ID))
+    db.playlists().observeInWatchLater("a1aaaaaaaaa").test { assertTrue(awaitItem()) }
+
+    assertEquals(false, db.toggleWatchLater("a1aaaaaaaaa"))
+    assertEquals(listOf("b1bbbbbbbbb"), db.playlists().videoIds(WATCH_LATER_ID))
+    val summary = db.playlists().observeSummaries().first().single()
+    assertEquals("Watch later" to 1, summary.playlist.name to summary.videoCount)
+  }
 }

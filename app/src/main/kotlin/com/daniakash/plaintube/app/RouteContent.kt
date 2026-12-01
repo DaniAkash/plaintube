@@ -32,6 +32,8 @@ import com.daniakash.plaintube.screens.importing.ImportPreviewRoute
 import com.daniakash.plaintube.screens.importing.ImportUnpackRoute
 import com.daniakash.plaintube.screens.namefolders.NameFoldersRoute
 import com.daniakash.plaintube.screens.placeholder.PlaceholderScreen
+import com.daniakash.plaintube.screens.playlist.PlaylistRoute
+import com.daniakash.plaintube.screens.playlists.PlaylistsRoute
 import com.daniakash.plaintube.screens.sort.SortCreatorsRoute
 import com.daniakash.plaintube.screens.welcome.WelcomeScreen
 import kotlinx.coroutines.flow.first
@@ -74,6 +76,8 @@ private fun LibraryContent(route: Route, nav: Navigator) {
     Folders -> FoldersRoute(nav)
     is FolderDetail -> FolderRoute(route, nav)
     is Creator -> CreatorRoute(route, nav)
+    Playlists -> PlaylistsRoute(nav)
+    is PlaylistDetail -> PlaylistRoute(route)
     Library -> LibraryPlaceholder(nav)
     Settings -> PlaybackSettings()
     else -> PlaceholderRoute(route, nav, onFinishOnboarding = rememberFinishOnboarding(nav))

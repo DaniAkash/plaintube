@@ -16,3 +16,6 @@ data class FeedRow(
   val watchedAt: Long?,
   val positionSec: Int?,
 )
+
+/** A playlist with how many videos it holds and their known running time in seconds. */
+data class PlaylistSummary(@Embedded val playlist: PlaylistEntity, val videoCount: Int, val totalSec: Int?)

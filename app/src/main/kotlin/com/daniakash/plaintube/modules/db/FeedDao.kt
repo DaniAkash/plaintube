@@ -42,6 +42,11 @@ interface FeedDao {
   )
   fun observeContinue(limit: Int): Flow<List<FeedRow>>
 
+  @Query(
+    FEED_ROW + "JOIN playlist_video pv ON pv.videoId = video.id WHERE pv.playlistId = :playlistId ORDER BY pv.position",
+  )
+  fun observePlaylist(playlistId: String): Flow<List<FeedRow>>
+
   @Query(FEED_ROW + "WHERE video.id = :id") fun observeRow(id: String): Flow<FeedRow?>
 
   @Query(FEED_ROW + "WHERE video.id IN (:ids)") fun observeRows(ids: List<String>): Flow<List<FeedRow>>

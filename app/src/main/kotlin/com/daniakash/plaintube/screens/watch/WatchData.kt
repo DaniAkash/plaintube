@@ -19,7 +19,12 @@ data class MoreRow(val row: FeedRow, val queueIndex: Int? = null)
 data class MoreList(val title: String, val note: String, val rows: List<MoreRow>, val folder: FolderSummary? = null)
 
 /** What the watch view shows for the current video. */
-data class WatchData(val current: FeedRow?, val folderNames: List<String>, val more: MoreList)
+data class WatchData(
+  val current: FeedRow?,
+  val folderNames: List<String>,
+  val more: MoreList,
+  val inWatchLater: Boolean = false,
+)
 
 private const val BROWSE_NOTE = "Newest first. Nothing plays next unless you queue it."
 
@@ -80,6 +85,8 @@ fun rememberWatchData(queue: PlayQueue): WatchData {
           ?: flowOf(emptyList())
       }
       .collectAsStateWithLifecycle(emptyList())
+  val inWatchLater by remember(db, id) { db.playlists().observeInWatchLater(id) }.collectAsStateWithLifecycle(false)
   val names = folders.filter { it.folder.id in memberOf }.map { it.folder.name }
-  return WatchData(current, names, moreList(queue, queueRows, folder, folderRows, current?.creatorName, creatorRows))
+  val more = moreList(queue, queueRows, folder, folderRows, current?.creatorName, creatorRows)
+  return WatchData(current, names, more, inWatchLater)
 }

@@ -2,6 +2,24 @@ package com.daniakash.plaintube.modules.db
 
 import androidx.room.withTransaction
 
+const val WATCH_LATER_ID = "WL"
+
+/** The Watch later playlist, made on first use when no import brought one. */
+suspend fun PlainTubeDatabase.ensureWatchLater(): PlaylistEntity = withTransaction {
+  playlists().watchLater()
+    ?: PlaylistEntity(WATCH_LATER_ID, "Watch later", source = "local", isWatchLater = true, position = 0).also {
+      playlists().upsert(it)
+    }
+}
+
+/** Saves [videoId] to Watch later, or takes it out if it is there; returns whether it is saved now. */
+suspend fun PlainTubeDatabase.toggleWatchLater(videoId: String): Boolean = withTransaction {
+  val id = ensureWatchLater().id
+  val saved = videoId in playlists().videoIds(id)
+  if (saved) removeFromPlaylist(id, videoId) else addToPlaylist(id, videoId)
+  !saved
+}
+
 /** Appends [videoId] to a playlist unless it is already there. */
 suspend fun PlainTubeDatabase.addToPlaylist(playlistId: String, videoId: String) = withTransaction {
   val ids = playlists().videoIds(playlistId)

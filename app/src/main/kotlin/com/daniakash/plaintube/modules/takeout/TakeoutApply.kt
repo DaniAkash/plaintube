@@ -7,9 +7,8 @@ import com.daniakash.plaintube.modules.db.PlaylistEntity
 import com.daniakash.plaintube.modules.db.PlaylistVideoEntity
 import com.daniakash.plaintube.modules.db.VideoEntity
 import com.daniakash.plaintube.modules.db.WatchHistoryEntity
+import com.daniakash.plaintube.modules.db.ensureWatchLater
 import com.daniakash.plaintube.ui.theme.FolderColor
-
-const val WATCH_LATER_ID = "WL"
 
 /** An import between reading the file and applying it: the summary and what the user switched on. */
 data class ImportDraft(val summary: TakeoutSummary, val picked: Set<String>, val keepHistory: Boolean = true)
@@ -59,12 +58,8 @@ suspend fun PlainTubeDatabase.applyImport(draft: ImportDraft, now: Long): Import
 }
 
 private suspend fun PlainTubeDatabase.mergePlaylists(lists: List<TakeoutPlaylist>, now: Long): Int {
+  ensureWatchLater()
   val known = playlists().all().toMutableList()
-  if (known.none { it.isWatchLater }) {
-    val watchLater = PlaylistEntity(WATCH_LATER_ID, "Watch later", source = "local", isWatchLater = true, position = 0)
-    playlists().upsert(watchLater)
-    known += watchLater
-  }
   lists.forEach { list ->
     videos().insertIfAbsent(list.videoIds.map { VideoEntity(it, title = "", fetchedAt = now) })
     val match = known.firstOrNull {

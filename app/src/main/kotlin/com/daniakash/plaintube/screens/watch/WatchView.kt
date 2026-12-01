@@ -39,11 +39,13 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import com.daniakash.plaintube.components.controls.Key
 import com.daniakash.plaintube.components.controls.KeySize
+import com.daniakash.plaintube.components.controls.KeyStyle
 import com.daniakash.plaintube.components.controls.PlainIconButton
 import com.daniakash.plaintube.components.creator.CreatorCoin
 import com.daniakash.plaintube.components.folder.folderColorOf
@@ -54,6 +56,7 @@ import com.daniakash.plaintube.modules.playback.PlayQueue
 import com.daniakash.plaintube.ui.format.duration
 import com.daniakash.plaintube.ui.format.timeAgo
 import com.daniakash.plaintube.ui.icons.LucideChevronDown
+import com.daniakash.plaintube.ui.icons.LucideClock
 import com.daniakash.plaintube.ui.icons.LucideExternalLink
 import com.daniakash.plaintube.ui.icons.LucideFolder
 import com.daniakash.plaintube.ui.icons.LucideListPlay
@@ -93,6 +96,7 @@ data class WatchActions(
   val onCreator: (String) -> Unit,
   val onOpenInYouTube: (String) -> Unit,
   val onSaveToFolder: (String) -> Unit,
+  val onToggleWatchLater: (String) -> Unit,
 )
 
 /**
@@ -137,6 +141,14 @@ fun WatchView(
         if (queue.ended) EndNote(actions)
         Details(queue, data, now, actions)
         Row(Modifier.padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+          Key(
+            "Watch later",
+            onClick = { actions.onToggleWatchLater(queue.current) },
+            modifier = Modifier.semantics { stateDescription = if (data.inWatchLater) "Saved" else "Not saved" },
+            style = if (data.inWatchLater) KeyStyle.Primary else KeyStyle.Default,
+            size = KeySize.Small,
+            icon = LucideClock,
+          )
           Key("Folder", onClick = { actions.onSaveToFolder(queue.current) }, size = KeySize.Small, icon = LucideFolder)
         }
         More(queue, data, now, actions)

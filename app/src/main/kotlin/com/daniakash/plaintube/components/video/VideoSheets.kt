@@ -35,6 +35,7 @@ import com.daniakash.plaintube.components.controls.Key
 import com.daniakash.plaintube.components.controls.KeySize
 import com.daniakash.plaintube.components.controls.KeyStyle
 import com.daniakash.plaintube.ui.icons.LucideCheck
+import com.daniakash.plaintube.ui.icons.LucideClock
 import com.daniakash.plaintube.ui.icons.LucideExternalLink
 import com.daniakash.plaintube.ui.icons.LucideFolder
 import com.daniakash.plaintube.ui.icons.LucideSkipForward
@@ -53,19 +54,28 @@ private const val VIA_CREATOR_ALPHA = 0.6f
 data class VideoMenuActions(
   val onPlayNext: () -> Unit,
   val onSaveToFolder: () -> Unit,
+  val onToggleWatchLater: () -> Unit,
   val onToggleWatched: () -> Unit,
   val onCreator: (() -> Unit)?,
   val onOpenInYouTube: () -> Unit,
 )
 
+/** Where a video stands: whether it is watched and whether it is saved to Watch later. */
+data class VideoMarks(val watched: Boolean, val inWatchLater: Boolean)
+
 /** The menu behind a video's More options button. */
 @Composable
-fun ColumnScope.VideoMenuSheet(title: String, creatorName: String?, watched: Boolean, actions: VideoMenuActions) {
+fun ColumnScope.VideoMenuSheet(title: String, creatorName: String?, marks: VideoMarks, actions: VideoMenuActions) {
   SheetHeading(title, creatorName, size = 17f)
   Column(Modifier.padding(top = 6.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
     MenuRow(LucideSkipForward, "Play next", actions.onPlayNext)
     MenuRow(LucideFolder, "Save to a folder", actions.onSaveToFolder)
-    MenuRow(LucideCheck, if (watched) "Mark as not watched" else "Mark as watched", actions.onToggleWatched)
+    MenuRow(
+      LucideClock,
+      if (marks.inWatchLater) "Remove from Watch later" else "Watch later",
+      actions.onToggleWatchLater,
+    )
+    MenuRow(LucideCheck, if (marks.watched) "Mark as not watched" else "Mark as watched", actions.onToggleWatched)
     if (actions.onCreator != null && creatorName != null) MenuRow(LucideUser, "Go to $creatorName", actions.onCreator)
     MenuRow(LucideExternalLink, "Open in the YouTube app", actions.onOpenInYouTube)
   }

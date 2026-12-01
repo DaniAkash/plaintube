@@ -73,15 +73,25 @@ class VideoMenuTest {
 
   private fun item(text: String) = compose.onNode(hasText(text) and hasRole(Role.Button))
 
+  private fun watchLater(): List<String> = runBlocking {
+    graph.library.playlists().watchLater()?.let { graph.library.playlists().videoIds(it.id) }.orEmpty()
+  }
+
   private fun watched(): List<String> = runBlocking { graph.library.history().observe().first().map { it.videoId } }
 
   @Test
   fun theMenuOffersEveryActionAndMarksWatched() {
     launch()
     openMenu()
-    listOf("Play next", "Save to a folder", "Mark as watched", "Go to Alpha", "Open in the YouTube app").forEach {
-      item(it).assertExists()
-    }
+    listOf(
+        "Play next",
+        "Save to a folder",
+        "Watch later",
+        "Mark as watched",
+        "Go to Alpha",
+        "Open in the YouTube app",
+      )
+      .forEach { item(it).assertExists() }
     item("Mark as watched").performClick()
     compose.waitUntil(5_000) { watched() == listOf("a1aaaaaaaaa") }
 
@@ -91,11 +101,26 @@ class VideoMenuTest {
   }
 
   @Test
+  fun watchLaterSavesAndRemovesFromTheMenu() {
+    launch()
+    openMenu()
+    item("Watch later").performClick()
+    compose.awaitNode(hasText("Saved to Watch later"))
+    compose.waitUntil(5_000) { watchLater() == listOf("a1aaaaaaaaa") }
+
+    openMenu()
+    item("Remove from Watch later").performClick()
+    compose.awaitNode(hasText("Removed from Watch later"))
+    compose.waitUntil(5_000) { watchLater().isEmpty() }
+  }
+
+  @Test
   fun aVideoCanBeKeptInAFolderItsCreatorIsNotIn() {
     launch()
     openMenu()
     item("Save to a folder").performClick()
     compose.awaitNode(isHeading("Save to a folder"))
+    compose.awaitNode(hasText("Curiosity") and hasRole(Role.Checkbox))
 
     val viaCreator = compose.onNode(hasText("Curiosity") and hasRole(Role.Checkbox))
     viaCreator.assertIsOn().assertIsNotEnabled()

@@ -13,10 +13,12 @@ import com.daniakash.plaintube.components.sheets.Sheets
 import com.daniakash.plaintube.components.video.FolderPick
 import com.daniakash.plaintube.components.video.HandoffSheet
 import com.daniakash.plaintube.components.video.SaveToFolderSheet
+import com.daniakash.plaintube.components.video.VideoMarks
 import com.daniakash.plaintube.components.video.VideoMenuActions
 import com.daniakash.plaintube.components.video.VideoMenuSheet
 import com.daniakash.plaintube.modules.db.FolderVideoEntity
 import com.daniakash.plaintube.modules.db.PlainTubeDatabase
+import com.daniakash.plaintube.modules.db.toggleWatchLater
 import com.daniakash.plaintube.modules.handoff.openInYouTube
 import com.daniakash.plaintube.modules.handoff.watchUrl
 import com.daniakash.plaintube.modules.playback.PlayRequest
@@ -29,6 +31,7 @@ import kotlinx.coroutines.launch
 data class VideoActions(
   val openMenu: (String) -> Unit,
   val saveToFolder: (String) -> Unit,
+  val toggleWatchLater: (String) -> Unit,
   val handoff: (PlayRequest, Boolean) -> Unit,
 )
 
@@ -43,6 +46,14 @@ private data class SheetDeps(
   val play: (PlayRequest) -> Unit,
   val openInApp: (String) -> Unit,
 )
+
+/** Saves a video to Watch later or takes it out, and says which. */
+private fun SheetDeps.flipWatchLater(id: String) {
+  scope.launch {
+    val saved = library.toggleWatchLater(id)
+    snackbars.show(if (saved) "Saved to Watch later" else "Removed from Watch later", null)
+  }
+}
 
 /** The video menu, Save to a folder and the YouTube app handoff, as sheets over the current screen. */
 @Composable
@@ -64,6 +75,7 @@ fun rememberVideoActions(
   return VideoActions(
     openMenu = { id -> sheets.open { MenuContent(id, deps) } },
     saveToFolder = { id -> sheets.open { SaveToFolderContent(id, deps) } },
+    toggleWatchLater = deps::flipWatchLater,
     handoff = { request, fromButton -> sheets.open { HandoffContent(request, fromButton, deps) } },
   )
 }
@@ -72,11 +84,13 @@ fun rememberVideoActions(
 private fun ColumnScope.MenuContent(id: String, deps: SheetDeps) {
   val row by remember(id) { deps.library.feed().observeRow(id) }.collectAsStateWithLifecycle(null)
   val watched by remember(id) { deps.library.history().observeWatched(id) }.collectAsStateWithLifecycle(false)
+  val inWatchLater by
+    remember(id) { deps.library.playlists().observeInWatchLater(id) }.collectAsStateWithLifecycle(false)
   val creatorId = row?.video?.creatorId
   VideoMenuSheet(
     title = row?.video?.title.orEmpty(),
     creatorName = row?.creatorName,
-    watched = watched,
+    marks = VideoMarks(watched, inWatchLater),
     actions =
       VideoMenuActions(
         onPlayNext = {
@@ -88,6 +102,10 @@ private fun ColumnScope.MenuContent(id: String, deps: SheetDeps) {
           }
         },
         onSaveToFolder = { deps.sheets.open { SaveToFolderContent(id, deps) } },
+        onToggleWatchLater = {
+          deps.sheets.close()
+          deps.flipWatchLater(id)
+        },
         onToggleWatched = {
           deps.sheets.close()
           deps.scope.launch {
