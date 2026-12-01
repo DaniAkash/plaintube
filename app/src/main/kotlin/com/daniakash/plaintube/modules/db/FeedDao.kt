@@ -59,6 +59,13 @@ interface FeedDao {
   @Query(FEED_ROW + "WHERE h.watchedAt IS NOT NULL ORDER BY h.watchedAt DESC LIMIT :limit")
   fun observeHistory(limit: Int): Flow<List<FeedRow>>
 
+  @Query(
+    FEED_ROW +
+      "JOIN video_fts ON video.rowid = video_fts.rowid WHERE video_fts MATCH :match AND video.isShort = 0 " +
+      "ORDER BY video.publishedAt IS NULL, video.publishedAt DESC LIMIT :limit",
+  )
+  suspend fun search(match: String, limit: Int): List<FeedRow>
+
   @Query(FEED_ROW + "WHERE video.id = :id") fun observeRow(id: String): Flow<FeedRow?>
 
   @Query(FEED_ROW + "WHERE video.id IN (:ids)") fun observeRows(ids: List<String>): Flow<List<FeedRow>>
