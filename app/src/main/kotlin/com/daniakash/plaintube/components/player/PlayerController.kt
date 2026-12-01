@@ -75,7 +75,10 @@ fun rememberPlayerController(
       val id = next.current
       scope.launch {
         library.recordWatch(id, now())
-        lazyPlayer?.value?.load(id, from ?: library.resumePoint(id))
+        val player = lazyPlayer?.value ?: return@launch
+        val start = from ?: library.resumePoint(id)
+        // Two quick plays race here; only the video still current may reach the player.
+        if (queue.value?.current == id) player.load(id, start)
       }
     }
 
