@@ -18,7 +18,11 @@ suspend fun deleteAllData(
   stores: DeviceStores,
   host: Context,
 ) {
-  withContext(Dispatchers.IO) { library.clearAllTables() }
+  withContext(Dispatchers.IO) {
+    library.clearAllTables()
+    // Cleared pages can linger in the write-ahead log until it is reused; truncating it removes them now.
+    library.openHelper.writableDatabase.query("PRAGMA wal_checkpoint(TRUNCATE)").use { it.moveToFirst() }
+  }
   settings.edit { it.clear() }
   stores.clearHttpCache()
   stores.clearImages()
