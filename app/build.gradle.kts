@@ -25,6 +25,8 @@ android {
 
   buildFeatures { compose = true }
 
+  testOptions { unitTests.isIncludeAndroidResources = true }
+
   compileOptions {
     sourceCompatibility = JavaVersion.VERSION_21
     targetCompatibility = JavaVersion.VERSION_21
@@ -58,5 +60,12 @@ dependencies {
   implementation(libs.compose.ui.tooling.preview)
   debugImplementation(libs.compose.ui.tooling)
 
+  debugImplementation(libs.compose.ui.test.manifest)
+
   testImplementation(libs.junit4)
+  testImplementation(libs.robolectric)
+  testImplementation(libs.androidx.test.core)
+  testImplementation(libs.androidx.test.ext.junit)
+  testImplementation(platform(libs.compose.bom))
+  testImplementation(libs.compose.ui.test.junit4)
 }
