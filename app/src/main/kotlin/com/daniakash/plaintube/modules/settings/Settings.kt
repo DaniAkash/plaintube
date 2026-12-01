@@ -28,6 +28,7 @@ data class AppSettings(
   val pictureInPicture: Boolean = false,
   val lastImportAt: Long? = null,
   val lastFeedRefreshAt: Long? = null,
+  val lastCacheClearAt: Long? = null,
 )
 
 private object Keys {
@@ -39,6 +40,7 @@ private object Keys {
   val pictureInPicture = booleanPreferencesKey("picture_in_picture")
   val lastImportAt = longPreferencesKey("last_import_at")
   val lastFeedRefreshAt = longPreferencesKey("last_feed_refresh_at")
+  val lastCacheClearAt = longPreferencesKey("last_cache_clear_at")
 }
 
 val Context.settingsStore: DataStore<Preferences> by preferencesDataStore(name = "settings")
@@ -55,6 +57,7 @@ fun Preferences.toAppSettings(): AppSettings {
     pictureInPicture = this[Keys.pictureInPicture] ?: defaults.pictureInPicture,
     lastImportAt = this[Keys.lastImportAt],
     lastFeedRefreshAt = this[Keys.lastFeedRefreshAt],
+    lastCacheClearAt = this[Keys.lastCacheClearAt],
   )
 }
 
@@ -72,5 +75,6 @@ suspend fun DataStore<Preferences>.updateSettings(transform: (AppSettings) -> Ap
     prefs[Keys.pictureInPicture] = next.pictureInPicture
     next.lastImportAt?.let { prefs[Keys.lastImportAt] = it } ?: prefs.remove(Keys.lastImportAt)
     next.lastFeedRefreshAt?.let { prefs[Keys.lastFeedRefreshAt] = it } ?: prefs.remove(Keys.lastFeedRefreshAt)
+    next.lastCacheClearAt?.let { prefs[Keys.lastCacheClearAt] = it } ?: prefs.remove(Keys.lastCacheClearAt)
   }
 }

@@ -28,7 +28,10 @@ import com.daniakash.plaintube.modules.legal.LegalDoc
 import com.daniakash.plaintube.modules.settings.AppSettings
 import com.daniakash.plaintube.modules.settings.ThemeMode
 import com.daniakash.plaintube.ui.icons.BrandMark
+import com.daniakash.plaintube.ui.icons.LucideDownload
 import com.daniakash.plaintube.ui.icons.LucideFileText
+import com.daniakash.plaintube.ui.icons.LucideRotateCcw
+import com.daniakash.plaintube.ui.icons.LucideTrash
 import com.daniakash.plaintube.ui.theme.displayStyle
 import com.daniakash.plaintube.ui.theme.plainTubeColors
 import com.daniakash.plaintube.ui.theme.shadowS2
@@ -46,6 +49,9 @@ data class SettingsActions(
   val onPictureInPicture: (Boolean) -> Unit,
   val onReimport: () -> Unit,
   val onOpenLegal: (LegalDoc) -> Unit,
+  val onExport: () -> Unit,
+  val onImportBackup: () -> Unit,
+  val onDeleteAll: () -> Unit,
 )
 
 private val HowItPlays =
@@ -100,7 +106,25 @@ fun SettingsScreen(view: SettingsView, actions: SettingsActions, modifier: Modif
       "Titles, thumbnails and lengths from YouTube are refreshed at least every 30 days, and anything older is " +
         "deleted.",
     )
+    LinkTile(
+      LucideDownload,
+      "Export folders and playlists",
+      "A plain JSON file you can keep or move.",
+      actions.onExport,
+    )
+    LinkTile(
+      LucideRotateCcw,
+      "Import a backup",
+      "Brings back folders and playlists from an export.",
+      actions.onImportBackup,
+    )
     LinkTile(LucideFileText, "Import a newer Takeout", "Adds what is new, keeps your folders.", actions.onReimport)
+    LinkTile(
+      LucideTrash,
+      "Delete all PlainTube data",
+      "Clears this phone. Nothing on YouTube changes.",
+      actions.onDeleteAll,
+    )
     SettingsSection("Legal")
     LegalLinks(onOpen = actions.onOpenLegal)
     Spacer(Modifier.height(28.dp))

@@ -19,6 +19,7 @@ import com.daniakash.plaintube.app.enableDebugTools
 import com.daniakash.plaintube.app.startRoute
 import com.daniakash.plaintube.components.player.LocalEmbedPlayer
 import com.daniakash.plaintube.components.player.rememberEmbedPlayer
+import com.daniakash.plaintube.modules.data.deviceStores
 import com.daniakash.plaintube.modules.db.libraryDatabase
 import com.daniakash.plaintube.modules.feeds.feedHttpClient
 import com.daniakash.plaintube.modules.feeds.feedRefresher
@@ -37,9 +38,15 @@ class MainActivity : ComponentActivity() {
     enableDebugTools()
     val store = applicationContext.settingsStore
     val library = libraryDatabase(applicationContext)
-    val source = youTubeFeedSource(feedHttpClient(applicationContext))
+    val http = feedHttpClient(applicationContext)
+    val source = youTubeFeedSource(http)
     val graph =
-      AppGraph(library = library, settings = store, feeds = feedRefresher(lifecycleScope, library, store, source))
+      AppGraph(
+        library = library,
+        settings = store,
+        feeds = feedRefresher(lifecycleScope, library, store, source),
+        stores = deviceStores(applicationContext, http),
+      )
     setContent {
       val settings by store.appSettings().collectAsStateWithLifecycle(initialValue = null)
       val scope = rememberCoroutineScope()
@@ -51,7 +58,7 @@ class MainActivity : ComponentActivity() {
           ThemeMode.Dark -> true
         }
       val player = rememberEmbedPlayer()
-      FeedSchedule(graph.feeds, onboarded = loaded.onboarded)
+      FeedSchedule(graph, onboarded = loaded.onboarded)
       PlainTubeTheme(darkTheme = dark, useWallpaperColors = loaded.useWallpaperColors) {
         CompositionLocalProvider(LocalEmbedPlayer provides player, LocalAppGraph provides graph) {
           AppShell(

@@ -7,7 +7,7 @@ import kotlinx.coroutines.flow.Flow
 /** A folder a creator is filed in, by name. */
 data class CreatorFolder(val creatorId: String, val folderName: String)
 
-/** Reads that span the whole library: the Library tab's counts and who is filed where. */
+/** Reads and upkeep that span the whole library: Library counts, backups and the 30-day limit on YouTube data. */
 @Dao
 interface LibraryDao {
   @Query(
@@ -17,4 +17,27 @@ interface LibraryDao {
   fun observeCreatorFolders(): Flow<List<CreatorFolder>>
 
   @Query("SELECT COUNT(*) FROM watch_history") fun observeHistoryCount(): Flow<Int>
+
+  @Query("SELECT * FROM folder ORDER BY position, id") suspend fun folders(): List<FolderEntity>
+
+  @Query("SELECT * FROM folder_creator") suspend fun folderCreators(): List<FolderCreatorEntity>
+
+  @Query("SELECT * FROM folder_video") suspend fun folderVideos(): List<FolderVideoEntity>
+
+  @Query("SELECT * FROM playlist_video ORDER BY playlistId, position")
+  suspend fun playlistVideos(): List<PlaylistVideoEntity>
+
+  @Query(
+    "DELETE FROM video WHERE fetchedAt < :cutoff " +
+      "AND id NOT IN (SELECT videoId FROM playlist_video) " +
+      "AND id NOT IN (SELECT videoId FROM folder_video) " +
+      "AND id NOT IN (SELECT videoId FROM watch_history)",
+  )
+  suspend fun deleteStaleUnsaved(cutoff: Long): Int
+
+  @Query(
+    "UPDATE video SET title = '', publishedAt = NULL, durationSec = NULL WHERE fetchedAt < :cutoff " +
+      "AND (title != '' OR publishedAt IS NOT NULL OR durationSec IS NOT NULL)",
+  )
+  suspend fun hideStaleSaved(cutoff: Long): Int
 }

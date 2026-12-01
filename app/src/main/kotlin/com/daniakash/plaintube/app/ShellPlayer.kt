@@ -7,6 +7,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.daniakash.plaintube.components.feedback.Snackbars
@@ -25,6 +26,9 @@ import com.daniakash.plaintube.screens.watch.WatchActions
 import com.daniakash.plaintube.screens.watch.WatchLayer
 import com.daniakash.plaintube.ui.format.plural
 import kotlinx.coroutines.launch
+
+/** Stops whatever is playing and clears the queue; the shell provides it. */
+val LocalStopPlayback = staticCompositionLocalOf<() -> Unit> { {} }
 
 /**
  * The shell's player: its queue controller and video sheets (both null without a library, as in shell-only tests) and

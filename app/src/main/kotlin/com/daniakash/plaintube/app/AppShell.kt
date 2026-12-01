@@ -94,11 +94,11 @@ fun AppShell(
   val controller = shellPlayer.controller
   val slots = remember { PlayerSlots() }
   val routes = stack.filterIsInstance<Route>()
-  val top = routes.lastOrNull() ?: start
-  val immersive = isImmersive(top)
+  val immersive = isImmersive(routes.lastOrNull() ?: start)
 
   CompositionLocalProvider(
     LocalPlayQueue provides shellPlayer.play,
+    LocalStopPlayback provides { controller?.close?.invoke() },
     LocalVideoMenu provides (shellPlayer.video?.openMenu ?: {}),
     LocalNavigator provides navigator,
     LocalSheets provides sheets,
