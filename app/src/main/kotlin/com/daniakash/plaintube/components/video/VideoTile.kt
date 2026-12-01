@@ -16,6 +16,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.daniakash.plaintube.modules.db.VideoEntity
 import com.daniakash.plaintube.ui.format.timeAgo
+import com.daniakash.plaintube.ui.motion.pressTilt
 import com.daniakash.plaintube.ui.theme.plainTubeColors
 
 private val ThumbShape = RoundedCornerShape(14.dp)
@@ -25,7 +26,9 @@ private val ThumbShape = RoundedCornerShape(14.dp)
 fun VideoTile(video: VideoEntity, creatorName: String?, now: Long, onPlay: () -> Unit, modifier: Modifier = Modifier) {
   val colors = plainTubeColors
   val title = video.title.ifBlank { "Title loads when you are online" }
-  Column(modifier.clickable(role = Role.Button, onClickLabel = "Play $title", onClick = onPlay)) {
+  Column(
+    modifier.pressTilt().clickable(role = Role.Button, onClickLabel = "Play $title", onClick = onPlay),
+  ) {
     VideoThumb(video.id, ThumbQuality.Medium, durationSec = video.durationSec, shape = ThumbShape)
     Row(Modifier.padding(top = 10.dp)) {
       Text(

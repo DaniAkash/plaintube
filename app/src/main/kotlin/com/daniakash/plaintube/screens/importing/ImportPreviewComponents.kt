@@ -25,6 +25,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -42,6 +43,8 @@ import com.daniakash.plaintube.modules.takeout.coinColor
 import com.daniakash.plaintube.ui.format.plural
 import com.daniakash.plaintube.ui.format.timeAgo
 import com.daniakash.plaintube.ui.icons.LucideListPlay
+import com.daniakash.plaintube.ui.motion.PerspectiveTile
+import com.daniakash.plaintube.ui.motion.cameraDistanceFor
 import com.daniakash.plaintube.ui.theme.MonoStyle
 import com.daniakash.plaintube.ui.theme.StatStyle
 import com.daniakash.plaintube.ui.theme.plainTubeColors
@@ -53,6 +56,7 @@ private val LineShape = RoundedCornerShape(11.dp)
 private val TreeShape = RoundedCornerShape(16.dp)
 private val ListIconShape = RoundedCornerShape(12.dp)
 private const val RAW_PREVIEW = 520
+private const val TILE_TILT = 5f
 
 @Composable
 fun CountTiles(summary: TakeoutSummary) {
@@ -66,7 +70,16 @@ fun CountTiles(summary: TakeoutSummary) {
 @Composable
 private fun Tile(count: Int, label: String, modifier: Modifier) {
   val colors = plainTubeColors
-  Column(modifier.shadowS2(TileShape, colors).background(colors.surface, TileShape).padding(12.dp, 11.dp)) {
+  Column(
+    modifier
+      .graphicsLayer {
+        rotationX = TILE_TILT
+        cameraDistance = cameraDistanceFor(PerspectiveTile)
+      }
+      .shadowS2(TileShape, colors)
+      .background(colors.surface, TileShape)
+      .padding(12.dp, 11.dp),
+  ) {
     Text("$count", style = StatStyle, color = colors.text)
     Text(label, style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp), color = colors.muted)
   }

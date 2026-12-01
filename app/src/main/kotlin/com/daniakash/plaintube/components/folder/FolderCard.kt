@@ -92,6 +92,22 @@ fun FolderCard(
   blank: Boolean = false,
   cards: (@Composable BoxScope.(index: Int) -> Unit)? = null,
 ) {
+  FolderBody(name, color, modifier, detail, { flap }, { cardLift }, text, blank, cards)
+}
+
+/** [FolderCard] with its flap and card lift read at draw time, so scenes can move them every frame. */
+@Composable
+internal fun FolderBody(
+  name: String,
+  color: Color,
+  modifier: Modifier,
+  detail: String?,
+  flap: () -> Float,
+  cardLift: () -> Float,
+  text: FolderText,
+  blank: Boolean,
+  cards: (@Composable BoxScope.(index: Int) -> Unit)?,
+) {
   val colors = plainTubeColors
   Box(modifier.aspectRatio(FOLDER_ASPECT)) {
     FolderBack(if (blank) colors.surface3 else lerp(color, BackShade, BACK_MIX), Modifier.fillMaxSize())
@@ -107,7 +123,7 @@ fun FolderCard(
       text = text,
       modifier =
         Modifier.align(Alignment.BottomCenter).fillMaxWidth().fillMaxHeight(text.frontHeight).graphicsLayer {
-          rotationX = flap
+          rotationX = flap()
           transformOrigin = BottomEdge
           cameraDistance = cameraDistanceFor(PerspectiveFolderCard)
         },
@@ -146,10 +162,10 @@ private fun FolderBack(back: Color, modifier: Modifier) {
 private val CardTilts = listOf(-4f to -0.03f, 3f to 0.02f)
 
 @Composable
-private fun BoxScope.FolderCards(lift: Float, cards: (@Composable BoxScope.(Int) -> Unit)?) {
+private fun BoxScope.FolderCards(lift: () -> Float, cards: (@Composable BoxScope.(Int) -> Unit)?) {
   Box(
     Modifier.align(Alignment.TopCenter).fillMaxWidth().fillMaxHeight(CARDS_BOTTOM).graphicsLayer {
-      translationY = size.height * lift
+      translationY = size.height * lift()
     },
   ) {
     CardTilts.forEachIndexed { i, (rotate, shift) ->

@@ -10,6 +10,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.ui.platform.LocalContext
+import com.daniakash.plaintube.ui.motion.ProvideReduceMotion
 
 /** Material You colours from the wallpaper on Android 12 and later, blueberry everywhere else. */
 @Composable
@@ -28,7 +29,7 @@ fun PlainTubeTheme(
   val (scheme, colors) = plainTubeSchemes(darkTheme, dynamicScheme)
   CompositionLocalProvider(LocalPlainTubeColors provides colors) {
     MaterialTheme(colorScheme = scheme, typography = PlainTubeTypography, shapes = PlainTubeShapes) {
-      CompositionLocalProvider(LocalContentColor provides colors.text, content = content)
+      CompositionLocalProvider(LocalContentColor provides colors.text) { ProvideReduceMotion(content) }
     }
   }
 }

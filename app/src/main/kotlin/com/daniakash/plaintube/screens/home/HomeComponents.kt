@@ -43,6 +43,7 @@ import com.daniakash.plaintube.ui.format.timeAgo
 import com.daniakash.plaintube.ui.icons.LucideBan
 import com.daniakash.plaintube.ui.icons.LucideRotateCcw
 import com.daniakash.plaintube.ui.motion.LocalScrollTip
+import com.daniakash.plaintube.ui.motion.pressTilt
 import com.daniakash.plaintube.ui.motion.scrollTip
 import com.daniakash.plaintube.ui.theme.plainTubeColors
 import com.daniakash.plaintube.ui.theme.shadowS1
@@ -95,7 +96,7 @@ fun VideoCard(row: FeedRow, now: Long, onPlay: () -> Unit, onCreator: (() -> Uni
   val video = row.video
   val title = video.title.ifBlank { "Title loads when you are online" }
   val name = row.creatorName.orEmpty()
-  Column(modifier.fillMaxWidth()) {
+  Column(modifier.pressTilt().fillMaxWidth()) {
     VideoThumb(
       video.id,
       ThumbQuality.High,
@@ -144,7 +145,9 @@ fun VideoCard(row: FeedRow, now: Long, onPlay: () -> Unit, onCreator: (() -> Uni
 fun SmallVideoCard(row: FeedRow, now: Long, onPlay: () -> Unit, modifier: Modifier = Modifier) {
   val video = row.video
   val title = video.title.ifBlank { "Title loads when you are online" }
-  Column(modifier.clickable(role = Role.Button, onClickLabel = "Play $title", onClick = onPlay)) {
+  Column(
+    modifier.pressTilt().clickable(role = Role.Button, onClickLabel = "Play $title", onClick = onPlay),
+  ) {
     VideoThumb(
       video.id,
       ThumbQuality.Medium,

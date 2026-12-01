@@ -35,17 +35,22 @@ val LocalScrollTip = compositionLocalOf<State<Float>> { mutableFloatStateOf(0f) 
 /** The scroll speed tip for one list: connect [connection] to the list and provide [tilt] to its thumbnails. */
 data class ScrollTip(val tilt: State<Float>, val connection: NestedScrollConnection)
 
-/** Scroll speed, in dp per frame times 0.22, clamped to 8 degrees, easing back to flat 90 ms after scrolling stops. */
+/**
+ * Scroll speed, in dp per frame times 0.22, clamped to 8 degrees, easing back to flat 90 ms after scrolling stops. Off
+ * under reduced motion.
+ */
 @Composable
 fun rememberScrollTip(): ScrollTip {
   val tilt = remember { Animatable(0f) }
   val scope = rememberCoroutineScope()
   val density = LocalDensity.current
-  return remember(tilt, density) {
+  val reduce = LocalReduceMotion.current
+  return remember(tilt, density, reduce) {
     var settle: Job? = null
     val connection =
       object : NestedScrollConnection {
         override fun onPostScroll(consumed: Offset, available: Offset, source: NestedScrollSource): Offset {
+          if (reduce) return Offset.Zero
           val target = (-consumed.y / density.density * TIP_PER_DP).coerceIn(-TIP_MAX_DEG, TIP_MAX_DEG)
           settle?.cancel()
           settle = scope.launch {
@@ -68,7 +73,7 @@ fun Modifier.scrollTip(tilt: State<Float>): Modifier = graphicsLayer {
 
 /**
  * The first time [key] is placed, [content] swings up from below; it never replays for a key in [seen]. Items placed
- * during a fast fling appear in place.
+ * during a fast fling, or under reduced motion, appear in place.
  */
 @Composable
 fun RevealOnce(
@@ -78,7 +83,7 @@ fun RevealOnce(
   modifier: Modifier = Modifier,
   content: @Composable () -> Unit,
 ) {
-  val skip = key in seen || abs(fling.value) >= TIP_MAX_DEG
+  val skip = key in seen || abs(fling.value) >= TIP_MAX_DEG || LocalReduceMotion.current
   val progress = remember(key) { Animatable(if (skip) 1f else 0f) }
   // Runs once per item to play its entrance; the seen set keeps recycled items from replaying it.
   LaunchedEffect(key) {

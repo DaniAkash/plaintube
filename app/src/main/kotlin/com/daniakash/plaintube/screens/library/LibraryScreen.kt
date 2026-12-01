@@ -43,7 +43,7 @@ import com.daniakash.plaintube.ui.icons.LucideClock
 import com.daniakash.plaintube.ui.icons.LucideDownload
 import com.daniakash.plaintube.ui.icons.LucideHistory
 import com.daniakash.plaintube.ui.icons.LucideInfo
-import com.daniakash.plaintube.ui.motion.PerspectiveHost
+import com.daniakash.plaintube.ui.motion.PerspectiveNote
 import com.daniakash.plaintube.ui.motion.cameraDistanceFor
 import com.daniakash.plaintube.ui.theme.displayStyle
 import com.daniakash.plaintube.ui.theme.plainTubeColors
@@ -95,7 +95,7 @@ private fun NotHere(creatorCount: Int) {
     Modifier.padding(top = 4.dp)
       .graphicsLayer {
         rotationX = CARD_TILT
-        cameraDistance = cameraDistanceFor(PerspectiveHost)
+        cameraDistance = cameraDistanceFor(PerspectiveNote)
       }
       .fillMaxWidth()
       .shadowS2(CardShape, colors)

@@ -42,6 +42,7 @@ import com.daniakash.plaintube.ui.icons.LucideChevronLeft
 import com.daniakash.plaintube.ui.icons.LucideChevronRight
 import com.daniakash.plaintube.ui.icons.LucidePlay
 import com.daniakash.plaintube.ui.icons.LucideUser
+import com.daniakash.plaintube.ui.motion.pressTilt
 import com.daniakash.plaintube.ui.theme.displayStyle
 import com.daniakash.plaintube.ui.theme.plainTubeColors
 import com.daniakash.plaintube.ui.theme.shadowS1
@@ -152,7 +153,7 @@ private fun FolderGridWithAdd(folders: List<FolderSummary>, actions: FoldersActi
     cells.chunked(2).forEach { row ->
       Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         row.forEach { summary ->
-          val cell = Modifier.weight(1f)
+          val cell = Modifier.weight(1f).pressTilt()
           if (summary == null) {
             FolderCard(
               "New folder",

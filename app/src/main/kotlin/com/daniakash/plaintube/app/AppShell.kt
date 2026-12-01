@@ -48,6 +48,7 @@ import com.daniakash.plaintube.components.sheets.SheetLayer
 import com.daniakash.plaintube.components.sheets.Sheets
 import com.daniakash.plaintube.components.video.LocalVideoMenu
 import com.daniakash.plaintube.modules.playback.LocalPlayQueue
+import com.daniakash.plaintube.ui.motion.LocalPagesCovered
 import com.daniakash.plaintube.ui.theme.plainTubeColors
 import kotlin.math.roundToInt
 
@@ -94,7 +95,6 @@ fun AppShell(
   val controller = shellPlayer.controller
   val slots = remember { PlayerSlots() }
   val routes = stack.filterIsInstance<Route>()
-  val immersive = isImmersive(routes.lastOrNull() ?: start)
 
   CompositionLocalProvider(
     LocalPlayQueue provides shellPlayer.play,
@@ -104,6 +104,7 @@ fun AppShell(
     LocalSheets provides sheets,
     LocalSnackbars provides snackbars,
     LocalTopBarSlots provides topBarSlots,
+    LocalPagesCovered provides (controller?.watching == true),
   ) {
     Box(modifier.fillMaxSize().background(plainTubeColors.bg)) {
       val watching = controller?.watching == true
@@ -127,7 +128,7 @@ fun AppShell(
         onDismiss = { snack = null },
         modifier =
           if (docked) Modifier.aboveSlot(slots.dock, SNACK_GAP)
-          else Modifier.align(Alignment.BottomCenter).aboveTabs(immersive),
+          else Modifier.align(Alignment.BottomCenter).aboveTabs(isImmersive(routes.lastOrNull() ?: start)),
       )
       SheetLayer(sheet, onDismiss = sheets.close)
       BackLayers(
