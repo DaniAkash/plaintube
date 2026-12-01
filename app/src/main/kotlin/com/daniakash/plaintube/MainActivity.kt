@@ -9,6 +9,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.lifecycleScope
 import com.daniakash.plaintube.app.AppGraph
 import com.daniakash.plaintube.app.AppShell
 import com.daniakash.plaintube.app.FeedSchedule
@@ -19,6 +20,9 @@ import com.daniakash.plaintube.app.startRoute
 import com.daniakash.plaintube.components.player.LocalEmbedPlayer
 import com.daniakash.plaintube.components.player.rememberEmbedPlayer
 import com.daniakash.plaintube.modules.db.libraryDatabase
+import com.daniakash.plaintube.modules.feeds.feedHttpClient
+import com.daniakash.plaintube.modules.feeds.feedRefresher
+import com.daniakash.plaintube.modules.feeds.youTubeFeedSource
 import com.daniakash.plaintube.modules.settings.ThemeMode
 import com.daniakash.plaintube.modules.settings.appSettings
 import com.daniakash.plaintube.modules.settings.settingsStore
@@ -32,7 +36,10 @@ class MainActivity : ComponentActivity() {
     enableEdgeToEdge()
     enableDebugTools()
     val store = applicationContext.settingsStore
-    val graph = AppGraph(library = libraryDatabase(applicationContext), settings = store)
+    val library = libraryDatabase(applicationContext)
+    val source = youTubeFeedSource(feedHttpClient(applicationContext))
+    val graph =
+      AppGraph(library = library, settings = store, feeds = feedRefresher(lifecycleScope, library, store, source))
     setContent {
       val settings by store.appSettings().collectAsStateWithLifecycle(initialValue = null)
       val scope = rememberCoroutineScope()

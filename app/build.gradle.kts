@@ -77,6 +77,7 @@ dependencies {
   implementation(libs.kotlinx.serialization.json)
   implementation(libs.androidx.webkit)
   implementation(libs.jsoup)
+  implementation(libs.okhttp)
   debugImplementation(libs.compose.ui.tooling)
 
   debugImplementation(libs.compose.ui.test.manifest)
@@ -89,4 +90,5 @@ dependencies {
   testImplementation(libs.compose.ui.test.junit4)
   testImplementation(libs.kotlinx.coroutines.test)
   testImplementation(libs.turbine)
+  testImplementation(libs.mockwebserver3)
 }

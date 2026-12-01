@@ -1,0 +1,78 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<feed xmlns:yt="http://www.youtube.com/xml/schemas/2015" xmlns:media="http://search.yahoo.com/mrss/" xmlns="http://www.w3.org/2005/Atom">
+ <link rel="self" href="http://www.youtube.com/feeds/videos.xml?channel_id=UCsynthChannel000000001"/>
+ <id>yt:channel:synthChannel000000001</id>
+ <yt:channelId>synthChannel000000001</yt:channelId>
+ <title>Synthetic Workshop</title>
+ <link rel="alternate" href="https://www.youtube.com/channel/UCsynthChannel000000001"/>
+ <author>
+  <name>Synthetic Workshop</name>
+  <uri>https://www.youtube.com/channel/UCsynthChannel000000001</uri>
+ </author>
+ <published>2014-03-02T10:00:00+00:00</published>
+ <entry>
+  <id>yt:video:synthVid001</id>
+  <yt:videoId>synthVid001</yt:videoId>
+  <yt:channelId>UCsynthChannel000000001</yt:channelId>
+  <title>Building a kite from scrap &amp; string</title>
+  <link rel="alternate" href="https://www.youtube.com/watch?v=synthVid001"/>
+  <author>
+   <name>Synthetic Workshop</name>
+   <uri>https://www.youtube.com/channel/UCsynthChannel000000001</uri>
+  </author>
+  <published>2026-11-25T20:00:15+00:00</published>
+  <updated>2026-11-28T05:02:59+00:00</updated>
+  <media:group>
+   <media:title>Building a kite from scrap &amp; string</media:title>
+   <media:content url="https://www.youtube.com/v/synthVid001?version=3" type="application/x-shockwave-flash" width="640" height="390"/>
+   <media:thumbnail url="https://i4.ytimg.com/vi/synthVid001/hqdefault.jpg" width="480" height="360"/>
+   <media:description>A whole afternoon of tape, sticks and wind.
+
+Links → https://example.com/kites</media:description>
+   <media:community>
+    <media:starRating count="64" average="5.00" min="1" max="5"/>
+    <media:statistics views="3918"/>
+   </media:community>
+  </media:group>
+ </entry>
+ <entry>
+  <id>yt:video:synthShort1</id>
+  <yt:videoId>synthShort1</yt:videoId>
+  <yt:channelId>UCsynthChannel000000001</yt:channelId>
+  <title>The kite in 30 seconds</title>
+  <link rel="alternate" href="https://www.youtube.com/shorts/synthShort1"/>
+  <author>
+   <name>Synthetic Workshop</name>
+   <uri>https://www.youtube.com/channel/UCsynthChannel000000001</uri>
+  </author>
+  <published>2026-11-24T08:30:00+00:00</published>
+  <updated>2026-11-24T09:00:00+00:00</updated>
+  <media:group>
+   <media:title>The kite in 30 seconds</media:title>
+   <media:content url="https://www.youtube.com/v/synthShort1?version=3" type="application/x-shockwave-flash" width="640" height="390"/>
+   <media:thumbnail url="https://i1.ytimg.com/vi/synthShort1/hqdefault.jpg" width="480" height="360"/>
+   <media:description></media:description>
+   <media:community>
+    <media:starRating count="12" average="5.00" min="1" max="5"/>
+    <media:statistics views="802"/>
+   </media:community>
+  </media:group>
+ </entry>
+ <entry>
+  <id>yt:video:synth-Vid_02</id>
+  <yt:videoId>synth-Vid_02</yt:videoId>
+  <yt:channelId>UCsynthChannel000000001</yt:channelId>
+  <title>A broken entry with a twelve character ID</title>
+  <link rel="alternate" href="https://www.youtube.com/watch?v=synth-Vid_02"/>
+  <published>2026-11-20T08:30:00+00:00</published>
+ </entry>
+ <entry>
+  <id>yt:video:synthVid_03</id>
+  <yt:videoId>synthVid_03</yt:videoId>
+  <yt:channelId>UCsynthChannel000000001</yt:channelId>
+  <title>Ölçü, 計測 and ✂️ in one title</title>
+  <link rel="alternate" href="https://www.youtube.com/watch?v=synthVid_03"/>
+  <published>2026-11-01T00:00:00-05:00</published>
+  <updated>2026-11-02T00:00:00+00:00</updated>
+ </entry>
+</feed>
