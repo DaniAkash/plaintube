@@ -5,6 +5,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
@@ -13,6 +14,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performScrollToNode
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.daniakash.plaintube.app.AppGraph
 import com.daniakash.plaintube.app.Creator
@@ -33,6 +35,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
@@ -94,6 +97,7 @@ class WatchTest {
 
     compose.awaitNode(isHeading("More in Curiosity"))
     compose.onNodeWithText("Newest first. Nothing plays next unless you queue it.").assertExists()
+    compose.awaitNode(hasContentDescription("Play next"))
     compose.onAllNodesWithContentDescription("Play next").onFirst().performScrollTo().performClick()
 
     compose.awaitNode(hasText("Plays next"))
@@ -102,20 +106,49 @@ class WatchTest {
   }
 
   @Test
-  fun backAndTheCloseButtonLeaveTheScreenUnderneath() {
+  fun backDocksThePlayerBeforeItLeavesTheScreenAndCloseStopsIt() {
     launch { Creator("UCtest0") }
     compose.awaitNode(hasText("Rockets") and hasRole(Role.Button))
     compose.onNode(hasText("Rockets") and hasRole(Role.Button)).performClick()
     compose.awaitNode(isHeading("More in Curiosity"))
 
     compose.runOnUiThread { compose.activity.onBackPressedDispatcher.onBackPressed() }
-    compose.waitUntil(5_000) { compose.onAllNodes(isHeading("More in Curiosity")).fetchSemanticsNodes().isEmpty() }
+    compose.awaitNode(hasContentDescription("Open the full player"))
+    compose.onNode(isHeading("More in Curiosity")).assertDoesNotExist()
     compose.onNode(isHeading("Alpha")).assertExists()
 
-    compose.onNode(hasText("Orbits") and hasRole(Role.Button)).performScrollTo().performClick()
-    compose.awaitNode(hasContentDescription("Close the player"))
-    compose.onNodeWithContentDescription("Close the player").performClick()
-    compose.waitUntil(5_000) { compose.onAllNodes(isHeading("More in Curiosity")).fetchSemanticsNodes().isEmpty() }
-    assertEquals(listOf("a1aaaaaaaaa", "a2aaaaaaaaa"), plays.map { it.videoIds.single() })
+    compose.onNodeWithContentDescription("Open the full player").performClick()
+    compose.awaitNode(isHeading("More in Curiosity"))
+    compose.onNodeWithContentDescription("Dock the player").performClick()
+    compose.awaitNode(hasContentDescription("Open the full player"))
+
+    compose.onNodeWithContentDescription("Stop and close").performClick()
+    compose.waitUntil(5_000) {
+      compose.onAllNodes(hasContentDescription("Video player")).fetchSemanticsNodes().isEmpty()
+    }
+    compose.onNode(isHeading("Alpha")).assertExists()
+    assertEquals(listOf("a1aaaaaaaaa"), plays.map { it.videoIds.single() })
+  }
+
+  @Test
+  fun aSnackbarSitsAboveTheDockedPlayer() {
+    launch { Creator("UCtest0") }
+    compose.awaitNode(hasText("Rockets") and hasRole(Role.Button))
+    compose.onNode(hasText("Rockets") and hasRole(Role.Button)).performClick()
+    compose.awaitNode(isHeading("More in Curiosity"))
+    compose.awaitNode(hasContentDescription("Play next"))
+    compose.onAllNodesWithContentDescription("Play next").onFirst().performScrollTo().performClick()
+    compose.onNodeWithContentDescription("Dock the player").performClick()
+    compose.awaitNode(hasContentDescription("Open the full player"))
+    compose.onNodeWithContentDescription("Next video").assertExists()
+
+    compose.onNode(hasScrollToIndexAction()).performScrollToNode(hasText("Remove from PlainTube"))
+    compose.onNode(hasText("Remove from PlainTube")).performClick()
+    compose.onNode(hasText("Remove") and hasRole(Role.Button)).performClick()
+    compose.awaitNode(hasText("Alpha removed"))
+
+    val snack = compose.onNodeWithText("Alpha removed").fetchSemanticsNode().boundsInRoot
+    val player = compose.onNodeWithContentDescription("Video player").fetchSemanticsNode().boundsInRoot
+    assertTrue("snackbar ${snack.bottom} is above the player ${player.top}", snack.bottom <= player.top)
   }
 }

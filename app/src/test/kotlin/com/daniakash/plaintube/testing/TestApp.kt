@@ -134,11 +134,11 @@ fun AppGraph.file(folderId: Long, vararg creatorIndexes: Int) = runBlocking {
 /** A Pixel-sized screen, for screens whose controls sit below the fold of Robolectric's default window. */
 const val PHONE = "w411dp-h891dp"
 
-/** Closes the watch view a play request opened, so the screen under it can be used again. */
-fun ComposeTestRule.closePlayer() {
-  awaitNode(hasContentDescription("Close the player"))
-  onNode(hasContentDescription("Close the player")).performClick()
+/** Docks the watch view a play request opened, so the screen under it can be used again. */
+fun ComposeTestRule.dockPlayer() {
+  awaitNode(hasContentDescription("Dock the player"))
+  onNode(hasContentDescription("Dock the player")).performClick()
   waitUntil(timeoutMillis = 5_000) {
-    onAllNodes(hasContentDescription("Close the player")).fetchSemanticsNodes().isEmpty()
+    onAllNodes(hasContentDescription("Dock the player")).fetchSemanticsNodes().isEmpty()
   }
 }

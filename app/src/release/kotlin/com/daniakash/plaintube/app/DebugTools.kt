@@ -12,3 +12,5 @@ val DebugLinks: List<Pair<String, Route>> = emptyList()
 
 /** Release builds keep WebView debugging off. */
 fun enableDebugTools() = Unit
+
+@Suppress("UnusedParameter") fun tracePlayerFrame(widthDp: Float, heightDp: Float) = Unit

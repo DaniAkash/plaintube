@@ -27,7 +27,7 @@ import kotlinx.coroutines.launch
 
 /**
  * The queue and what the user can do with it. The queue lives in memory only, so it is gone after the app is closed.
- * [queue] is null while nothing is playing; [expanded] is true while the watch view is open.
+ * [queue] is null while nothing is playing; [expanded] is true while the watch view is open, false while docked.
  */
 data class PlayerController(
   val queue: PlayQueue?,
@@ -40,7 +40,17 @@ data class PlayerController(
   val togglePlay: () -> Unit,
   val replay: () -> Unit,
   val close: () -> Unit,
-)
+  val dock: () -> Unit,
+  val expand: () -> Unit,
+) {
+  /** Playing in the dock above the tabs, with the app usable around it. */
+  val docked: Boolean
+    get() = queue != null && !expanded
+
+  /** The watch view is open over the app. */
+  val watching: Boolean
+    get() = queue != null && expanded
+}
 
 /**
  * Runs the queue on the activity's player ([lazyPlayer] is null where there is no WebView, as in tests): loads each
@@ -91,6 +101,8 @@ fun rememberPlayerController(
       queue.value = null
       expanded.value = false
     },
+    dock = { if (queue.value != null) expanded.value = false },
+    expand = { if (queue.value != null) expanded.value = true },
   )
 }
 

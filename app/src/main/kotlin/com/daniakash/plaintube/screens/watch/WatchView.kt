@@ -3,6 +3,9 @@ package com.daniakash.plaintube.screens.watch
 import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.Orientation
+import androidx.compose.foundation.gestures.draggable
+import androidx.compose.foundation.gestures.rememberDraggableState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -23,12 +26,16 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.MutableState
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -40,6 +47,8 @@ import com.daniakash.plaintube.components.controls.KeySize
 import com.daniakash.plaintube.components.controls.PlainIconButton
 import com.daniakash.plaintube.components.creator.CreatorCoin
 import com.daniakash.plaintube.components.folder.folderColorOf
+import com.daniakash.plaintube.components.player.playerSize
+import com.daniakash.plaintube.components.player.playerSlot
 import com.daniakash.plaintube.modules.db.FolderSummary
 import com.daniakash.plaintube.modules.playback.PlayQueue
 import com.daniakash.plaintube.ui.format.duration
@@ -67,10 +76,11 @@ private val BottomCenter = TransformOrigin(0.5f, 1f)
 private const val OPEN_TILT = 12f
 private const val STEP_TURN = 28f
 private const val STEP_DIM = 0.7f
+private val SWIPE_TO_DOCK = 48.dp
 
 /** What the watch view can ask for. */
 data class WatchActions(
-  val onClose: () -> Unit,
+  val onDock: () -> Unit,
   val onStep: (Int) -> Unit,
   val onTogglePlay: () -> Unit,
   val onReplay: () -> Unit,
@@ -94,15 +104,15 @@ fun WatchView(
   now: Long,
   actions: WatchActions,
   openness: () -> Float,
+  playerSlot: MutableState<Rect?>,
   modifier: Modifier = Modifier,
-  content: @Composable () -> Unit,
 ) {
   val colors = plainTubeColors
   Column(modifier.fillMaxSize().background(colors.bg)) {
     Box(Modifier.fillMaxWidth().background(StageInk).windowInsetsPadding(WindowInsets.statusBars)) {
       PlayerGlow(queue.current, Modifier.align(Alignment.BottomCenter))
       Column {
-        content()
+        Box(Modifier.playerSize().playerSlot(playerSlot))
         Spacer(Modifier.height(GLOW_BELOW))
       }
     }
@@ -130,12 +140,21 @@ fun WatchView(
 
 @Composable
 private fun Controls(queue: PlayQueue, playing: Boolean, actions: WatchActions) {
+  val pull = remember { mutableFloatStateOf(0f) }
+  val threshold = with(LocalDensity.current) { SWIPE_TO_DOCK.toPx() }
   Row(
-    Modifier.fillMaxWidth().padding(start = 10.dp, end = 10.dp, top = 8.dp, bottom = 2.dp),
+    Modifier.fillMaxWidth()
+      .draggable(
+        rememberDraggableState { pull.floatValue += it },
+        Orientation.Vertical,
+        onDragStarted = { pull.floatValue = 0f },
+        onDragStopped = { if (pull.floatValue > threshold) actions.onDock() },
+      )
+      .padding(start = 10.dp, end = 10.dp, top = 8.dp, bottom = 2.dp),
     horizontalArrangement = Arrangement.spacedBy(6.dp),
     verticalAlignment = Alignment.CenterVertically,
   ) {
-    PlainIconButton(LucideChevronDown, "Close the player", actions.onClose)
+    PlainIconButton(LucideChevronDown, "Dock the player", actions.onDock)
     PlainIconButton(LucideSkipBack, "Previous video", { actions.onStep(-1) }, enabled = queue.hasPrevious)
     PlainIconButton(if (playing) LucidePause else LucidePlay, if (playing) "Pause" else "Play", actions.onTogglePlay)
     PlainIconButton(LucideSkipForward, "Next video", { actions.onStep(1) }, enabled = queue.hasNext)
@@ -161,7 +180,7 @@ private fun EndNote(actions: WatchActions) {
     )
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
       Key("Replay", onClick = actions.onReplay, size = KeySize.Small)
-      Key("Back to my library", onClick = actions.onClose, size = KeySize.Small)
+      Key("Back to my library", onClick = actions.onDock, size = KeySize.Small)
     }
   }
 }

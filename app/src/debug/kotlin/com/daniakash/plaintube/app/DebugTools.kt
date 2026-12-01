@@ -1,5 +1,6 @@
 package com.daniakash.plaintube.app
 
+import android.util.Log
 import android.webkit.WebView
 import androidx.compose.runtime.Composable
 import com.daniakash.plaintube.screens.playerlab.PlayerLabScreen
@@ -17,3 +18,10 @@ fun DebugRoute(route: Route) {
 
 /** Debug builds let Chrome DevTools inspect the player page. */
 fun enableDebugTools() = WebView.setWebContentsDebuggingEnabled(true)
+
+/** Debug builds log the player's size on every layout, to check the 200 dp floor through each animation frame. */
+fun tracePlayerFrame(widthDp: Float, heightDp: Float) {
+  if (Log.isLoggable(PLAYER_TAG, Log.DEBUG)) Log.d(PLAYER_TAG, "frame %.1f x %.1f dp".format(widthDp, heightDp))
+}
+
+private const val PLAYER_TAG = "PlainTubePlayer"

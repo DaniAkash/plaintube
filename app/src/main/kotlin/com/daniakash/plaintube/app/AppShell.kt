@@ -9,12 +9,14 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.MutableIntState
+import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateMapOf
@@ -23,7 +25,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.navigation3.runtime.NavBackStack
 import androidx.navigation3.runtime.NavEntry
@@ -36,15 +41,34 @@ import com.daniakash.plaintube.components.feedback.SnackbarLayer
 import com.daniakash.plaintube.components.feedback.Snackbars
 import com.daniakash.plaintube.components.player.EmbedPlayer
 import com.daniakash.plaintube.components.player.LocalEmbedPlayer
+import com.daniakash.plaintube.components.player.PlayerSlots
 import com.daniakash.plaintube.components.sheets.LocalSheets
 import com.daniakash.plaintube.components.sheets.SheetContent
 import com.daniakash.plaintube.components.sheets.SheetLayer
 import com.daniakash.plaintube.components.sheets.Sheets
 import com.daniakash.plaintube.modules.playback.LocalPlayQueue
 import com.daniakash.plaintube.ui.theme.plainTubeColors
+import kotlin.math.roundToInt
 
 private val SNACK_ABOVE_TABS = 88.dp
 private val SNACK_ABOVE_FOOTER = 92.dp
+private val SNACK_GAP = 8.dp
+
+private fun topBarSlotsIn(topBars: MutableMap<Route, TopBarContent>) =
+  TopBarSlots(set = { route, content -> if (content == null) topBars.remove(route) else topBars[route] = content })
+
+/** Keeps the snackbar clear of the tab bar, or of the onboarding footer when there are no tabs. */
+private fun Modifier.aboveTabs(immersive: Boolean): Modifier =
+  navigationBarsPadding().padding(bottom = if (immersive) SNACK_ABOVE_FOOTER else SNACK_ABOVE_TABS)
+
+/** Places this element, centred, just above the top of [slot]: the snackbar sits over the dock, never on the player. */
+private fun Modifier.aboveSlot(slot: State<Rect?>, gap: Dp): Modifier = layout { measurable, constraints ->
+  val placeable = measurable.measure(constraints.copy(minWidth = 0, minHeight = 0))
+  layout(constraints.maxWidth, constraints.maxHeight) {
+    val top = slot.value?.top ?: constraints.maxHeight.toFloat()
+    placeable.place((constraints.maxWidth - placeable.width) / 2, (top - gap.toPx()).roundToInt() - placeable.height)
+  }
+}
 
 /** The frame around every screen: top bar, pages with 3D page turns, tab bar, and the layers above them. */
 @Composable
@@ -60,15 +84,14 @@ fun AppShell(
   var sheet by remember { mutableStateOf<SheetContent?>(null) }
   var snack by remember { mutableStateOf<Snack?>(null) }
   val topBars = remember { mutableStateMapOf<Route, TopBarContent>() }
-  val topBarSlots = remember {
-    TopBarSlots(set = { route, content -> if (content == null) topBars.remove(route) else topBars[route] = content })
-  }
+  val topBarSlots = remember { topBarSlotsIn(topBars) }
   val snackbars = remember { Snackbars(show = { message, undo -> snack = Snack(message, undo, System.nanoTime()) }) }
   val navigator = remember(stack) { navigatorFor(stack, direction) }
   val player = LocalEmbedPlayer.current
   val shellPlayer = rememberShellPlayer(player)
   val controller = shellPlayer.controller
   val sheets = remember(player) { sheetsOver(player) { sheet = it } }
+  val slots = remember { PlayerSlots() }
   val routes = stack.filterIsInstance<Route>()
   val top = routes.lastOrNull() ?: start
   val immersive = isImmersive(top)
@@ -81,7 +104,8 @@ fun AppShell(
     LocalTopBarSlots provides topBarSlots,
   ) {
     Box(modifier.fillMaxSize().background(plainTubeColors.bg)) {
-      val watching = controller?.expanded == true && controller.queue != null
+      val watching = controller?.watching == true
+      val docked = controller?.docked == true
       // The open watch view covers the pages, so screen readers and tests should not find them under it.
       ShellColumn(
         stack,
@@ -92,16 +116,16 @@ fun AppShell(
         navigator,
         topBars,
         if (watching) Modifier.clearAndSetSemantics {} else Modifier,
+        dock = if (docked) ({ ShellDock(controller, slots) }) else null,
         content,
       )
-      if (controller != null) ShellWatch(controller, player, navigator, snackbars)
+      if (controller != null) ShellPlayerLayers(controller, slots, player, navigator, snackbars)
       SnackbarLayer(
         snack,
         onDismiss = { snack = null },
         modifier =
-          Modifier.align(Alignment.BottomCenter)
-            .windowInsetsPadding(WindowInsets.navigationBars)
-            .padding(bottom = if (immersive) SNACK_ABOVE_FOOTER else SNACK_ABOVE_TABS),
+          if (docked) Modifier.aboveSlot(slots.dock, SNACK_GAP)
+          else Modifier.align(Alignment.BottomCenter).aboveTabs(immersive),
       )
       SheetLayer(sheet, onDismiss = sheets.close)
       BackLayers(
@@ -109,7 +133,7 @@ fun AppShell(
         playerExpanded = watching,
         stack = routes,
         onCloseSheet = sheets.close,
-        onDockPlayer = { controller?.close?.invoke() },
+        onDockPlayer = { controller?.dock?.invoke() },
         onGoHome = { navigator.openTab(Home) },
       )
     }
@@ -143,6 +167,7 @@ private fun ShellColumn(
   navigator: Navigator,
   topBars: Map<Route, TopBarContent>,
   modifier: Modifier,
+  dock: (@Composable () -> Unit)?,
   content: @Composable (Route) -> Unit,
 ) {
   val top = routes.lastOrNull() ?: Home
@@ -161,6 +186,7 @@ private fun ShellColumn(
       )
     }
     Pages(stack, direction, Modifier.weight(1f), content)
+    if (!immersive) dock?.invoke()
     if (!immersive) {
       TabBar(activeTab(routes), navigator.openTab, Modifier.windowInsetsPadding(WindowInsets.navigationBars))
     }

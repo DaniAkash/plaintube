@@ -1,38 +1,36 @@
 package com.daniakash.plaintube.screens.watch
 
 import androidx.compose.animation.core.Animatable
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.offset
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.unit.IntOffset
-import com.daniakash.plaintube.components.player.EmbedPlayer
 import com.daniakash.plaintube.components.player.PlayerController
-import com.daniakash.plaintube.components.player.PlayerSurface
-import com.daniakash.plaintube.components.player.playerSize
 import com.daniakash.plaintube.modules.playback.PlayQueue
 import com.daniakash.plaintube.ui.motion.watchIn
 import com.daniakash.plaintube.ui.motion.watchOut
 import kotlin.math.roundToInt
 
 /**
- * The watch view over the whole app. It slides up from the bottom when a video starts and back down when closed. The
- * layer only moves: it is placed lower, never drawn through a transformed or translucent layer, because YouTube's
- * player inside it must stay untouched.
+ * The watch view over the whole app. It slides up from the bottom when a video starts or the dock expands, and back
+ * down when the player docks or stops. It is only ever placed lower, never transformed as a whole, so the player that
+ * follows its slot stays untouched.
  */
 @Composable
 fun WatchLayer(
   controller: PlayerController,
-  player: EmbedPlayer?,
+  playerSlot: MutableState<Rect?>,
   actions: WatchActions,
   now: Long,
   modifier: Modifier = Modifier,
@@ -56,9 +54,8 @@ fun WatchLayer(
         now,
         actions,
         openness = { openness.value },
-      ) {
-        if (player != null) PlayerSurface(player) else Box(Modifier.playerSize().background(StageInk))
-      }
+        playerSlot = playerSlot,
+      )
     }
   }
 }

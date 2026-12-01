@@ -6,9 +6,14 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.daniakash.plaintube.components.feedback.Snackbars
+import com.daniakash.plaintube.components.player.Dock
+import com.daniakash.plaintube.components.player.DockActions
 import com.daniakash.plaintube.components.player.EmbedPlayer
 import com.daniakash.plaintube.components.player.PlayerController
+import com.daniakash.plaintube.components.player.PlayerLayer
+import com.daniakash.plaintube.components.player.PlayerSlots
 import com.daniakash.plaintube.components.player.rememberPlayerController
 import com.daniakash.plaintube.modules.playback.LocalPlayQueue
 import com.daniakash.plaintube.modules.playback.PlayRequest
@@ -46,7 +51,7 @@ fun rememberShellPlayer(player: Lazy<EmbedPlayer>?): ShellPlayer {
 @Composable
 fun ShellWatch(
   controller: PlayerController,
-  player: Lazy<EmbedPlayer>?,
+  slots: PlayerSlots,
   navigator: Navigator,
   snackbars: Snackbars,
   modifier: Modifier = Modifier,
@@ -57,7 +62,7 @@ fun ShellWatch(
   val queue = controller.queue
   val actions =
     WatchActions(
-      onClose = controller.close,
+      onDock = controller.dock,
       onStep = { delta -> queue?.let { controller.jump(it.index + delta) } },
       onTogglePlay = controller.togglePlay,
       onReplay = controller.replay,
@@ -74,15 +79,54 @@ fun ShellWatch(
         }
       },
       onCreator = { id ->
-        controller.close()
+        controller.dock()
         navigator.go(Creator(id))
       },
     )
   WatchLayer(
     controller,
-    player?.takeIf { queue != null || it.isInitialized() }?.value,
+    slots.watch,
     actions,
     remember { now() },
     modifier,
   )
+}
+
+/** The docked player's slot and bar, for the shell to put above the tabs while a video is docked. */
+@Composable
+fun ShellDock(controller: PlayerController, slots: PlayerSlots, modifier: Modifier = Modifier) {
+  val queue = controller.queue ?: return
+  val library = appGraph.library
+  val row by
+    remember(library, queue.current) { library.feed().observeRow(queue.current) }.collectAsStateWithLifecycle(null)
+  val subtitle =
+    listOfNotNull(row?.creatorName, if (queue.isQueue) "${queue.index + 1} of ${queue.ids.size}" else null)
+      .joinToString(", ")
+  Dock(
+    title = row?.video?.title.orEmpty(),
+    subtitle = subtitle,
+    playing = controller.playing,
+    slot = slots.dock,
+    actions =
+      DockActions(
+        onExpand = controller.expand,
+        onTogglePlay = controller.togglePlay,
+        onNext = if (queue.hasNext) ({ controller.jump(queue.index + 1) }) else null,
+        onClose = controller.close,
+      ),
+    modifier = modifier,
+  )
+}
+
+/** Everything the player draws above the pages: the watch view and the player itself, which sits over its slot. */
+@Composable
+fun ShellPlayerLayers(
+  controller: PlayerController,
+  slots: PlayerSlots,
+  player: Lazy<EmbedPlayer>?,
+  navigator: Navigator,
+  snackbars: Snackbars,
+) {
+  ShellWatch(controller, slots, navigator, snackbars)
+  if (controller.queue != null) PlayerLayer(player?.takeIf { it.isInitialized() }?.value, slots, controller.docked)
 }

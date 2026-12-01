@@ -21,7 +21,7 @@ import com.daniakash.plaintube.modules.playback.PlayRequest
 import com.daniakash.plaintube.testing.PHONE
 import com.daniakash.plaintube.testing.TestApp
 import com.daniakash.plaintube.testing.awaitNode
-import com.daniakash.plaintube.testing.closePlayer
+import com.daniakash.plaintube.testing.dockPlayer
 import com.daniakash.plaintube.testing.file
 import com.daniakash.plaintube.testing.folderNames
 import com.daniakash.plaintube.testing.hasRole
@@ -69,7 +69,7 @@ class FolderScreenTest {
 
   private fun play(text: String) {
     tap(text)
-    compose.closePlayer()
+    compose.dockPlayer()
   }
 
   private fun lastQueue() = plays.last().videoIds
