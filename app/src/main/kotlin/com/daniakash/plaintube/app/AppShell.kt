@@ -25,6 +25,7 @@ import androidx.navigation3.runtime.NavEntry
 import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.ui.NavDisplay
+import com.daniakash.plaintube.components.player.LocalEmbedPlayer
 import com.daniakash.plaintube.components.sheets.LocalSheets
 import com.daniakash.plaintube.components.sheets.SheetContent
 import com.daniakash.plaintube.components.sheets.SheetLayer
@@ -44,7 +45,23 @@ fun AppShell(
   val direction = remember { mutableIntStateOf(1) }
   var sheet by remember { mutableStateOf<SheetContent?>(null) }
   val navigator = remember(stack) { navigatorFor(stack, direction) }
-  val sheets = remember { Sheets(open = { sheet = it }, close = { sheet = null }) }
+  val player = LocalEmbedPlayer.current
+  val sheets =
+    remember(player) {
+      fun coverPlayer(open: Boolean) {
+        if (player?.isInitialized() == true) player.value.onSheet(open)
+      }
+      Sheets(
+        open = {
+          sheet = it
+          coverPlayer(open = true)
+        },
+        close = {
+          sheet = null
+          coverPlayer(open = false)
+        },
+      )
+    }
   val routes = stack.filterIsInstance<Route>()
   val top = routes.lastOrNull() ?: start
   val immersive = isImmersive(top)

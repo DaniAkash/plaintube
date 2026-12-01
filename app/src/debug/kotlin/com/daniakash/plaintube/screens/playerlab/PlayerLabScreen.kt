@@ -3,9 +3,9 @@ package com.daniakash.plaintube.screens.playerlab
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -13,6 +13,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
@@ -27,6 +28,10 @@ import com.daniakash.plaintube.modules.handoff.watchUrl
 import com.daniakash.plaintube.modules.playback.playerErrorReason
 import com.daniakash.plaintube.ui.theme.MonoStyle
 import com.daniakash.plaintube.ui.theme.plainTubeColors
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+
+private const val DELAYED_START_MS = 5_000L
 
 private val Samples =
   listOf(
@@ -41,6 +46,7 @@ fun PlayerLabScreen() {
   val player = LocalEmbedPlayer.current?.value ?: return
   val sheets = LocalSheets.current
   val context = LocalContext.current
+  val scope = rememberCoroutineScope()
   val status = player.status
   // The player reports errors asynchronously from its WebView; the sheet follows that external state.
   LaunchedEffect(status.errorCode) {
@@ -62,10 +68,10 @@ fun PlayerLabScreen() {
     }
   }
   Column(
-    Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(bottom = 28.dp),
+    Modifier.fillMaxSize().verticalScroll(rememberScrollState(), overscrollEffect = null).padding(bottom = 28.dp),
     verticalArrangement = Arrangement.spacedBy(12.dp),
   ) {
-    PlayerSurface(player, Modifier.fillMaxWidth().aspectRatio(16f / 9f))
+    PlayerSurface(player)
     Text(
       "video ${status.videoId ?: "none"}  ready ${status.ready}  state ${status.playback}  " +
         "length ${status.durationSec ?: "?"}  error ${status.errorCode ?: "none"}",
@@ -81,9 +87,36 @@ fun PlayerLabScreen() {
       Samples.forEach { (label, id) -> Key(label, onClick = { player.load(id) }, size = KeySize.Small) }
       Key("Play", onClick = player::play, size = KeySize.Small)
       Key("Pause", onClick = player::pause, size = KeySize.Small)
+      Key(
+        "Start Big Buck Bunny in 5 s",
+        onClick = {
+          scope.launch {
+            delay(DELAYED_START_MS)
+            player.load("aqz-KE-bpKQ")
+          }
+        },
+        size = KeySize.Small,
+      )
+      Key(
+        "Cover with a sheet",
+        onClick = {
+          sheets.open {
+            Text("A sheet over the player", style = MaterialTheme.typography.titleLarge, color = plainTubeColors.text)
+            Key("Close", onClick = sheets.close, modifier = Modifier.padding(top = 12.dp))
+          }
+        },
+        size = KeySize.Small,
+      )
     }
     Text(
       "The page claims the app ID as its address, so YouTube gets it as the Referer.",
+      style = MaterialTheme.typography.bodySmall,
+      color = plainTubeColors.muted,
+      modifier = Modifier.padding(horizontal = 14.dp),
+    )
+    Spacer(Modifier.height(1200.dp))
+    Text(
+      "Scroll back up to the player.",
       style = MaterialTheme.typography.bodySmall,
       color = plainTubeColors.muted,
       modifier = Modifier.padding(horizontal = 14.dp),

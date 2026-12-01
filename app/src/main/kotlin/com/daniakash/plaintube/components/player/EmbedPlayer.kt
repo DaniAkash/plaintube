@@ -21,11 +21,21 @@ import com.daniakash.plaintube.modules.handoff.openOutside
 import com.daniakash.plaintube.modules.playback.PAUSE_SCRIPT
 import com.daniakash.plaintube.modules.playback.PLAY_SCRIPT
 import com.daniakash.plaintube.modules.playback.PlaybackState
+import com.daniakash.plaintube.modules.playback.PlayerCommand
 import com.daniakash.plaintube.modules.playback.PlayerEvent
+import com.daniakash.plaintube.modules.playback.PlayerGate
+import com.daniakash.plaintube.modules.playback.coveredBySheet
+import com.daniakash.plaintube.modules.playback.fitScript
+import com.daniakash.plaintube.modules.playback.isPlayingOrBuffering
 import com.daniakash.plaintube.modules.playback.loadVideoScript
 import com.daniakash.plaintube.modules.playback.parsePlayerMessage
 import com.daniakash.plaintube.modules.playback.playerBaseUrl
 import com.daniakash.plaintube.modules.playback.playerOrigin
+import com.daniakash.plaintube.modules.playback.requestAutoplay
+import com.daniakash.plaintube.modules.playback.started
+import com.daniakash.plaintube.modules.playback.stopped
+import com.daniakash.plaintube.modules.playback.uncovered
+import com.daniakash.plaintube.modules.playback.withVisibility
 
 /** What the app knows about YouTube's player right now. */
 data class PlayerStatus(
@@ -50,41 +60,64 @@ fun PlayerStatus.after(event: PlayerEvent): PlayerStatus =
  * The one YouTube player: a WebView that lives as long as the activity, so it can move between screens without
  * reloading. Talks to its page through an origin-restricted message channel; never changes the player itself.
  */
-class EmbedPlayer(context: Context) {
+class EmbedPlayer(private val context: Context) {
   private val applicationId = context.packageName
   private val pageHtml = context.assets.open("player/player.html").bufferedReader().use { it.readText() }
   private val queued = mutableListOf<String>()
   private var pageLoaded = false
+  private var gate = PlayerGate()
 
   var status by mutableStateOf(PlayerStatus())
     private set
 
-  private val context = context
-
-  /** The WebView now hosting the player; replaced if Android kills its renderer. */
-  var webView: WebView by mutableStateOf(WebView(context).also(::configure))
+  /** True while a sheet covers the player; the surface hides it then, since nothing may draw over it. */
+  var hidden by mutableStateOf(false)
     private set
 
-  /** Loads [videoId]; with [autoplay] it starts as soon as YouTube's player is ready. */
+  /** The WebView now hosting the player; replaced if Android kills its renderer. */
+  var webView: WebView by mutableStateOf(newWebView())
+    private set
+
+  /**
+   * Loads [videoId]. With [autoplay] it starts as soon as it may: right away while the player is mostly on screen,
+   * otherwise once it scrolls back into view.
+   */
   fun load(videoId: String, startSeconds: Int = 0, autoplay: Boolean = true) {
-    val script = loadVideoScript(videoId, startSeconds, autoplay) ?: return
+    val (next, startNow) = if (autoplay) gate.requestAutoplay() else gate.copy(pendingPlay = false) to false
+    val script = loadVideoScript(videoId, startSeconds, startNow) ?: return
+    gate = next
     status = PlayerStatus(videoId = videoId, ready = status.ready)
-    run(script)
+    exec(script)
   }
 
-  fun play() = run(PLAY_SCRIPT)
+  /** The user pressed play: always allowed. */
+  fun play() = exec(PLAY_SCRIPT)
 
-  fun pause() = run(PAUSE_SCRIPT)
+  fun pause() = exec(PAUSE_SCRIPT)
 
-  /** Leaving the screen (home, app switch, screen off) pauses the video and the WebView with it. */
-  fun onHostStop() {
-    pause()
-    webView.onPause()
+  /**
+   * The activity started or stopped. Stopping (home, app switch, screen off) pauses the video and the WebView with it;
+   * starting makes the WebView live again but leaves the video paused until the user plays it.
+   */
+  fun onHostStarted(started: Boolean) {
+    if (started) {
+      gate = gate.started()
+      webView.onResume()
+    } else {
+      follow(gate.stopped())
+      webView.onPause()
+    }
   }
 
-  /** Coming back makes the WebView live again; the video stays paused until the user plays it. */
-  fun onHostStart() {
-    webView.onResume()
+  /** Reports whether more than half the player is on screen. */
+  fun onVisibilityChanged(mostlyVisible: Boolean) {
+    if (mostlyVisible != gate.mostlyVisible) follow(gate.withVisibility(mostlyVisible))
+  }
+
+  /** A sheet opened over the player, or closed again. */
+  fun onSheet(open: Boolean) {
+    follow(if (open) gate.coveredBySheet(playing = status.playback.isPlayingOrBuffering) else gate.uncovered())
+    hidden = gate.coveredBySheet
   }
 
   fun clearError() {
@@ -96,67 +129,99 @@ class EmbedPlayer(context: Context) {
     webView.destroy()
   }
 
-  private fun run(script: String) {
+  private fun follow(change: Pair<PlayerGate, PlayerCommand>) {
+    gate = change.first
+    when (change.second) {
+      PlayerCommand.Play -> play()
+      PlayerCommand.Pause -> pause()
+      PlayerCommand.Nothing -> Unit
+    }
+  }
+
+  private fun exec(script: String) {
     if (pageLoaded) webView.evaluateJavascript(script, null) else queued += script
   }
 
-  // YouTube's IFrame player is JavaScript; the page that hosts it is the app's own bundled HTML.
-  @SuppressLint("SetJavaScriptEnabled")
-  private fun configure(view: WebView) {
-    view.settings.apply {
-      javaScriptEnabled = true
-      domStorageEnabled = true
-      mediaPlaybackRequiresUserGesture = false
-      allowFileAccess = false
-      allowContentAccess = false
-      textZoom = FULL_TEXT_ZOOM
-      setSupportMultipleWindows(true)
+  private fun newWebView(): WebView =
+    WebView(context).also { view ->
+      configurePlayerWebView(
+        view,
+        applicationId,
+        pageHtml,
+        onMessage = { status = status.after(it) },
+        onResize = { width, height -> exec(fitScript(width, height)) },
+        onLoaded = {
+          pageLoaded = true
+          queued.forEach { view.evaluateJavascript(it, null) }
+          queued.clear()
+        },
+        onGone = {
+          (view.parent as? ViewGroup)?.removeView(view)
+          view.destroy()
+          pageLoaded = false
+          queued.clear()
+          status = PlayerStatus()
+          webView = newWebView()
+        },
+      )
     }
-    view.setBackgroundColor(android.graphics.Color.BLACK)
-    if (WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER)) {
-      WebViewCompat.addWebMessageListener(view, BRIDGE_NAME, setOf(playerOrigin(applicationId))) {
-        _,
-        message,
-        _,
-        isMainFrame,
-        _ ->
-        if (isMainFrame) message.data?.let(::parsePlayerMessage)?.let { status = status.after(it) }
+}
+
+private const val BRIDGE_NAME = "PlainTubeBridge"
+private const val FULL_TEXT_ZOOM = 100
+
+// YouTube's IFrame player is JavaScript; the page that hosts it is the app's own bundled HTML.
+@SuppressLint("SetJavaScriptEnabled")
+internal fun configurePlayerWebView(
+  view: WebView,
+  applicationId: String,
+  pageHtml: String,
+  onMessage: (PlayerEvent) -> Unit,
+  onResize: (widthDp: Int, heightDp: Int) -> Unit,
+  onLoaded: () -> Unit,
+  onGone: () -> Unit,
+) {
+  view.settings.apply {
+    javaScriptEnabled = true
+    domStorageEnabled = true
+    mediaPlaybackRequiresUserGesture = false
+    allowFileAccess = false
+    allowContentAccess = false
+    textZoom = FULL_TEXT_ZOOM
+    setSupportMultipleWindows(true)
+  }
+  view.setBackgroundColor(android.graphics.Color.BLACK)
+  if (WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER)) {
+    WebViewCompat.addWebMessageListener(view, BRIDGE_NAME, setOf(playerOrigin(applicationId))) {
+      _,
+      message,
+      _,
+      isMainFrame,
+      _ ->
+      if (isMainFrame) message.data?.let(::parsePlayerMessage)?.let(onMessage)
+    }
+  }
+  view.webViewClient = PlayerPageClient(applicationId, onLoaded = onLoaded, onGone = onGone)
+  view.webChromeClient = PopupCatcher(applicationId)
+  view.addOnLayoutChangeListener { v, l, t, r, b, ol, ot, or, ob ->
+    val width = r - l
+    val height = b - t
+    val changed = width != or - ol || height != ob - ot
+    if (changed && width > 0 && height > 0) {
+      val density = v.resources.displayMetrics.density
+      onResize((width / density).toInt(), (height / density).toInt())
+    }
+  }
+  // The page reads its viewport once at load, so it waits until the WebView has been laid out on screen.
+  view.addOnLayoutChangeListener(
+    object : View.OnLayoutChangeListener {
+      override fun onLayoutChange(v: View, l: Int, t: Int, r: Int, b: Int, ol: Int, ot: Int, or: Int, ob: Int) {
+        if (r - l <= 0 || b - t <= 0) return
+        v.removeOnLayoutChangeListener(this)
+        view.loadDataWithBaseURL(playerBaseUrl(applicationId), pageHtml, "text/html", "utf-8", null)
       }
-    }
-    view.webViewClient = PlayerPageClient(applicationId, onLoaded = ::onPageLoaded, onGone = ::onRendererGone)
-    view.webChromeClient = PopupCatcher(applicationId)
-    // The page reads its viewport once at load, so it waits until the WebView has been laid out on screen.
-    view.addOnLayoutChangeListener(
-      object : View.OnLayoutChangeListener {
-        override fun onLayoutChange(v: View, l: Int, t: Int, r: Int, b: Int, ol: Int, ot: Int, or: Int, ob: Int) {
-          if (r - l <= 0 || b - t <= 0) return
-          v.removeOnLayoutChangeListener(this)
-          view.loadDataWithBaseURL(playerBaseUrl(applicationId), pageHtml, "text/html", "utf-8", null)
-        }
-      },
-    )
-  }
-
-  private fun onRendererGone() {
-    val old = webView
-    (old.parent as? ViewGroup)?.removeView(old)
-    old.destroy()
-    pageLoaded = false
-    queued.clear()
-    status = PlayerStatus()
-    webView = WebView(context).also(::configure)
-  }
-
-  private fun onPageLoaded() {
-    pageLoaded = true
-    queued.forEach { webView.evaluateJavascript(it, null) }
-    queued.clear()
-  }
-
-  private companion object {
-    const val BRIDGE_NAME = "PlainTubeBridge"
-    const val FULL_TEXT_ZOOM = 100
-  }
+    },
+  )
 }
 
 /** Keeps the page in place and sends every link out of the app. */

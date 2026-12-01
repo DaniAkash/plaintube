@@ -23,6 +23,10 @@ enum class PlaybackState(val code: Int) {
   Cued(code = 5),
 }
 
+/** Playing, or buffering on its way to playing; a sheet that interrupts either resumes it afterwards. */
+val PlaybackState.isPlayingOrBuffering: Boolean
+  get() = this == PlaybackState.Playing || this == PlaybackState.Buffering
+
 /** Turns one page message ("state:1", "error:150", ...) into an event; unknown messages are ignored. */
 fun parsePlayerMessage(message: String): PlayerEvent? {
   val name = message.substringBefore(':')

@@ -27,6 +27,12 @@ class EmbedTest {
   }
 
   @Test
+  fun playerIsSizedInDp() {
+    assertEquals("fitTo(411, 231)", fitScript(411, 231))
+    assertEquals("fitTo(0, 0)", fitScript(-1, -5))
+  }
+
+  @Test
   fun pageMessagesBecomeEvents() {
     assertEquals(PlayerEvent.ApiLoaded, parsePlayerMessage("api"))
     assertEquals(PlayerEvent.Ready, parsePlayerMessage("ready"))

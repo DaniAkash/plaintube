@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <style>
   html, body { margin: 0; background: #000; overflow: hidden; }
   #player { position: absolute; left: 0; top: 0; border: 0; }
@@ -15,23 +15,30 @@
   var player = null;
   var pending = null;
   var apiReady = false;
-  // Percentage heights collapse to zero in an app WebView, so the player always takes the window's exact size.
+  // Percentage heights collapse to zero in an app WebView, and the page's own viewport lags a resize, so the app
+  // tells the page the size it has on screen and the player takes exactly that.
+  var size = { w: window.innerWidth, h: window.innerHeight };
   function fit() {
     var frame = document.getElementById('player');
     if (!frame) return;
-    frame.style.width = window.innerWidth + 'px';
-    frame.style.height = window.innerHeight + 'px';
+    frame.style.width = size.w + 'px';
+    frame.style.height = size.h + 'px';
   }
-  window.addEventListener('resize', fit);
+  function fitTo(w, h) { size = { w: w, h: h }; fit(); }
   function send(message) { if (window.PlainTubeBridge) PlainTubeBridge.postMessage(message); }
-  function create(id, start) {
+  function create(id, start, autoplay) {
     player = new YT.Player('player', {
-      width: window.innerWidth,
-      height: window.innerHeight,
+      width: size.w,
+      height: size.h,
       videoId: id,
       playerVars: { playsinline: 1, start: Math.floor(start) },
       events: {
-        onReady: function () { fit(); send('ready'); send('duration:' + player.getDuration()); },
+        onReady: function () {
+          fit();
+          send('ready');
+          send('duration:' + player.getDuration());
+          if (autoplay) player.playVideo();
+        },
         onStateChange: function (e) {
           send('state:' + e.data);
           if (e.data === YT.PlayerState.PLAYING) send('duration:' + player.getDuration());
@@ -44,11 +51,11 @@
   function onYouTubeIframeAPIReady() {
     apiReady = true;
     send('api');
-    if (pending) { create(pending.id, pending.start); pending = null; }
+    if (pending) { create(pending.id, pending.start, pending.autoplay); pending = null; }
   }
   function loadVideo(id, start, autoplay) {
-    if (!apiReady) { pending = { id: id, start: start }; return; }
-    if (!player) { create(id, start); return; }
+    if (!apiReady) { pending = { id: id, start: start, autoplay: autoplay }; return; }
+    if (!player) { create(id, start, autoplay); return; }
     if (autoplay) player.loadVideoById(id, start); else player.cueVideoById(id, start);
   }
   function playVideo() { if (player && player.playVideo) player.playVideo(); }
