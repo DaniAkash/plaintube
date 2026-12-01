@@ -3,8 +3,16 @@ package com.daniakash.plaintube.modules.playback
 import androidx.compose.runtime.staticCompositionLocalOf
 import kotlin.random.Random
 
-/** Asks the player to play [videoIds] from [startIndex]; [label] names the queue, such as a folder. */
-data class PlayRequest(val videoIds: List<String>, val startIndex: Int = 0, val label: String = "")
+/**
+ * Asks the player to play [videoIds] from [startIndex]; [label] names the queue, such as a folder, and [folderId] is
+ * the folder a single video was picked from.
+ */
+data class PlayRequest(
+  val videoIds: List<String>,
+  val startIndex: Int = 0,
+  val label: String = "",
+  val folderId: Long? = null,
+)
 
 /** Where screens send play requests; the shell's player answers them. */
 val LocalPlayQueue = staticCompositionLocalOf<(PlayRequest) -> Unit> { {} }

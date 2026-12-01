@@ -40,6 +40,7 @@ class EmbedTest {
     assertEquals(PlayerEvent.StateChanged(PlaybackState.Ended), parsePlayerMessage("state:0"))
     assertEquals(PlayerEvent.Failed(150), parsePlayerMessage("error:150"))
     assertEquals(PlayerEvent.Duration(634), parsePlayerMessage("duration:634.56"))
+    assertEquals(PlayerEvent.Time(95), parsePlayerMessage("time:95"))
     assertNull(parsePlayerMessage("duration:0"))
     assertNull(parsePlayerMessage("state:9"))
     assertNull(parsePlayerMessage("anything else"))

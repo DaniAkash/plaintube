@@ -6,8 +6,10 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.ComposeTestRule
+import androidx.compose.ui.test.performClick
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
@@ -131,3 +133,12 @@ fun AppGraph.file(folderId: Long, vararg creatorIndexes: Int) = runBlocking {
 
 /** A Pixel-sized screen, for screens whose controls sit below the fold of Robolectric's default window. */
 const val PHONE = "w411dp-h891dp"
+
+/** Closes the watch view a play request opened, so the screen under it can be used again. */
+fun ComposeTestRule.closePlayer() {
+  awaitNode(hasContentDescription("Close the player"))
+  onNode(hasContentDescription("Close the player")).performClick()
+  waitUntil(timeoutMillis = 5_000) {
+    onAllNodes(hasContentDescription("Close the player")).fetchSemanticsNodes().isEmpty()
+  }
+}

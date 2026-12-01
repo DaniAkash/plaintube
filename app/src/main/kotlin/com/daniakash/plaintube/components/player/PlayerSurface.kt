@@ -52,6 +52,8 @@ fun rememberEmbedPlayer(): Lazy<EmbedPlayer> {
 fun PlayerSurface(player: EmbedPlayer, modifier: Modifier = Modifier) {
   val view = player.webView
   val hidden = player.hidden
+  // The surface leaving the screen is not a layout change the player can see, so report it here.
+  DisposableEffect(player) { onDispose { player.onVisibilityChanged(false) } }
   key(view) {
     AndroidView(
       factory = { view.also { (it.parent as? ViewGroup)?.removeView(it) } },

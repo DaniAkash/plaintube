@@ -44,6 +44,7 @@ data class PlayerStatus(
   val playback: PlaybackState = PlaybackState.Unstarted,
   val durationSec: Int? = null,
   val errorCode: Int? = null,
+  val positionSec: Int = 0,
 )
 
 /** The status once [event] has happened. */
@@ -54,6 +55,7 @@ fun PlayerStatus.after(event: PlayerEvent): PlayerStatus =
     is PlayerEvent.StateChanged -> copy(playback = event.state)
     is PlayerEvent.Failed -> copy(errorCode = event.code, playback = PlaybackState.Unstarted)
     is PlayerEvent.Duration -> copy(durationSec = event.seconds)
+    is PlayerEvent.Time -> copy(positionSec = event.seconds)
   }
 
 /**

@@ -15,6 +15,7 @@ import com.daniakash.plaintube.modules.playback.PlayRequest
 import com.daniakash.plaintube.testing.PHONE
 import com.daniakash.plaintube.testing.TestApp
 import com.daniakash.plaintube.testing.awaitNode
+import com.daniakash.plaintube.testing.closePlayer
 import com.daniakash.plaintube.testing.file
 import com.daniakash.plaintube.testing.hasRole
 import com.daniakash.plaintube.testing.isHeading
@@ -70,6 +71,7 @@ class FoldersScreenTest {
     compose.onNode(hasText("Play all") and hasRole(Role.Button)).performClick()
     compose.waitUntil(5_000) { plays.isNotEmpty() }
     assertEquals(listOf("a1aaaaaaaaa"), plays.single().videoIds)
+    compose.closePlayer()
 
     compose.onNode(hasText("Open folder") and hasRole(Role.Button)).performClick()
     compose.awaitNode(isHeading("Curiosity"))

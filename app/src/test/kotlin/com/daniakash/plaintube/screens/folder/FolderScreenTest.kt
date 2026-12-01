@@ -21,6 +21,7 @@ import com.daniakash.plaintube.modules.playback.PlayRequest
 import com.daniakash.plaintube.testing.PHONE
 import com.daniakash.plaintube.testing.TestApp
 import com.daniakash.plaintube.testing.awaitNode
+import com.daniakash.plaintube.testing.closePlayer
 import com.daniakash.plaintube.testing.file
 import com.daniakash.plaintube.testing.folderNames
 import com.daniakash.plaintube.testing.hasRole
@@ -66,30 +67,35 @@ class FolderScreenTest {
   private fun tap(text: String, role: Role = Role.Button) =
     compose.onNode(hasText(text) and hasRole(role)).performScrollTo().performClick()
 
+  private fun play(text: String) {
+    tap(text)
+    compose.closePlayer()
+  }
+
   private fun lastQueue() = plays.last().videoIds
 
   @Test
   fun sortChipsAndCreatorFilterShapeWhatPlays() {
     launch()
     compose.onNodeWithText("2 creators, 2 videos, 10 min").assertExists()
-    tap("Play all")
+    play("Play all")
     assertEquals(listOf("a1aaaaaaaaa", "b1bbbbbbbbb"), lastQueue())
     assertEquals("Curiosity", plays.last().label)
 
     tap("Oldest", Role.Tab)
-    tap("Play all")
+    play("Play all")
     assertEquals(listOf("b1bbbbbbbbb", "a1aaaaaaaaa"), lastQueue())
 
     tap("Longest", Role.Tab)
-    tap("Play all")
+    play("Play all")
     assertEquals(listOf("b1bbbbbbbbb", "a1aaaaaaaaa"), lastQueue())
 
     tap("Alpha", Role.Tab)
-    tap("Play all")
+    play("Play all")
     assertEquals(listOf("a1aaaaaaaaa"), lastQueue())
 
     tap("Alpha", Role.Tab)
-    tap("Shuffle")
+    play("Shuffle")
     assertEquals(setOf("a1aaaaaaaaa", "b1bbbbbbbbb"), lastQueue().toSet())
     assertEquals("Curiosity, shuffled", plays.last().label)
   }

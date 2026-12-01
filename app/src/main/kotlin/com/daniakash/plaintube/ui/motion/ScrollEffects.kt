@@ -6,7 +6,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
 import androidx.compose.runtime.compositionLocalOf
-import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
@@ -30,7 +30,7 @@ private const val REVEAL_SHIFT_DP = 22
 private val RevealOrigin = TransformOrigin(0.5f, 1f)
 
 /** How far thumbnails tip with scroll speed, in degrees; 0 when nothing provides one. */
-val LocalScrollTip = compositionLocalOf<State<Float>> { mutableStateOf(0f) }
+val LocalScrollTip = compositionLocalOf<State<Float>> { mutableFloatStateOf(0f) }
 
 /** The scroll speed tip for one list: connect [connection] to the list and provide [tilt] to its thumbnails. */
 data class ScrollTip(val tilt: State<Float>, val connection: NestedScrollConnection)

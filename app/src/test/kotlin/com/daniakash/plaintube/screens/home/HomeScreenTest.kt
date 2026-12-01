@@ -30,6 +30,7 @@ import com.daniakash.plaintube.testing.seedCreators
 import com.daniakash.plaintube.testing.seedFolders
 import com.daniakash.plaintube.testing.seedVideo
 import com.daniakash.plaintube.testing.testGraph
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -106,6 +107,9 @@ class HomeScreenTest {
 
     compose.onNodeWithContentDescription("Play Rockets").performClick()
     assertEquals(listOf("a1aaaaaaaaa"), plays.single().videoIds)
+    compose.waitUntil(PAGED) {
+      runBlocking { graph.library.history().observe().first() }.map { it.videoId } == listOf("a1aaaaaaaaa")
+    }
   }
 
   @Test

@@ -16,7 +16,7 @@ private const val IN_FOLDER =
   "(video.creatorId IN (SELECT creatorId FROM folder_creator WHERE folderId = :folderId) " +
     "OR video.id IN (SELECT videoId FROM folder_video WHERE folderId = :folderId))"
 
-/** The Home feed: uploads newest first, page by page, with creator and progress joined in. */
+/** Videos with their creator and progress joined in: the Home feed page by page, and the lists around the player. */
 @Dao
 interface FeedDao {
   @Query(
@@ -41,4 +41,23 @@ interface FeedDao {
       "ORDER BY p.updatedAt DESC LIMIT :limit",
   )
   fun observeContinue(limit: Int): Flow<List<FeedRow>>
+
+  @Query(FEED_ROW + "WHERE video.id = :id") fun observeRow(id: String): Flow<FeedRow?>
+
+  @Query(FEED_ROW + "WHERE video.id IN (:ids)") fun observeRows(ids: List<String>): Flow<List<FeedRow>>
+
+  @Query(
+    FEED_ROW +
+      "WHERE video.isShort = 0 AND " +
+      IN_FOLDER +
+      " ORDER BY video.publishedAt IS NULL, video.publishedAt DESC LIMIT :limit",
+  )
+  fun observeInFolder(folderId: Long, limit: Int): Flow<List<FeedRow>>
+
+  @Query(
+    FEED_ROW +
+      "WHERE video.isShort = 0 AND video.creatorId = :creatorId " +
+      "ORDER BY video.publishedAt IS NULL, video.publishedAt DESC LIMIT :limit",
+  )
+  fun observeByCreator(creatorId: String, limit: Int): Flow<List<FeedRow>>
 }

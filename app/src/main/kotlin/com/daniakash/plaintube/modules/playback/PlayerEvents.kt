@@ -11,6 +11,9 @@ sealed interface PlayerEvent {
   data class Failed(val code: Int) : PlayerEvent
 
   data class Duration(val seconds: Int) : PlayerEvent
+
+  /** How far into the video the player is, sent every few seconds while it plays and when it stops. */
+  data class Time(val seconds: Int) : PlayerEvent
 }
 
 /** The IFrame API's player states. */
@@ -41,6 +44,7 @@ fun parsePlayerMessage(message: String): PlayerEvent? {
         ?.let(PlayerEvent::StateChanged)
     "error" -> value.toIntOrNull()?.let(PlayerEvent::Failed)
     "duration" -> value.toDoubleOrNull()?.toInt()?.takeIf { it > 0 }?.let(PlayerEvent::Duration)
+    "time" -> value.toDoubleOrNull()?.toInt()?.takeIf { it >= 0 }?.let(PlayerEvent::Time)
     else -> null
   }
 }

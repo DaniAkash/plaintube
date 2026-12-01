@@ -23,6 +23,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.dp
 import androidx.navigation3.runtime.NavBackStack
 import androidx.navigation3.runtime.NavEntry
@@ -33,11 +34,13 @@ import com.daniakash.plaintube.components.feedback.LocalSnackbars
 import com.daniakash.plaintube.components.feedback.Snack
 import com.daniakash.plaintube.components.feedback.SnackbarLayer
 import com.daniakash.plaintube.components.feedback.Snackbars
+import com.daniakash.plaintube.components.player.EmbedPlayer
 import com.daniakash.plaintube.components.player.LocalEmbedPlayer
 import com.daniakash.plaintube.components.sheets.LocalSheets
 import com.daniakash.plaintube.components.sheets.SheetContent
 import com.daniakash.plaintube.components.sheets.SheetLayer
 import com.daniakash.plaintube.components.sheets.Sheets
+import com.daniakash.plaintube.modules.playback.LocalPlayQueue
 import com.daniakash.plaintube.ui.theme.plainTubeColors
 
 private val SNACK_ABOVE_TABS = 88.dp
@@ -63,34 +66,35 @@ fun AppShell(
   val snackbars = remember { Snackbars(show = { message, undo -> snack = Snack(message, undo, System.nanoTime()) }) }
   val navigator = remember(stack) { navigatorFor(stack, direction) }
   val player = LocalEmbedPlayer.current
-  val sheets =
-    remember(player) {
-      fun coverPlayer(open: Boolean) {
-        if (player?.isInitialized() == true) player.value.onSheet(open)
-      }
-      Sheets(
-        open = {
-          sheet = it
-          coverPlayer(open = true)
-        },
-        close = {
-          sheet = null
-          coverPlayer(open = false)
-        },
-      )
-    }
+  val shellPlayer = rememberShellPlayer(player)
+  val controller = shellPlayer.controller
+  val sheets = remember(player) { sheetsOver(player) { sheet = it } }
   val routes = stack.filterIsInstance<Route>()
   val top = routes.lastOrNull() ?: start
   val immersive = isImmersive(top)
 
   CompositionLocalProvider(
+    LocalPlayQueue provides shellPlayer.play,
     LocalNavigator provides navigator,
     LocalSheets provides sheets,
     LocalSnackbars provides snackbars,
     LocalTopBarSlots provides topBarSlots,
   ) {
     Box(modifier.fillMaxSize().background(plainTubeColors.bg)) {
-      ShellColumn(stack, direction, routes, dark, onToggleTheme, navigator, topBars, content)
+      val watching = controller?.expanded == true && controller.queue != null
+      // The open watch view covers the pages, so screen readers and tests should not find them under it.
+      ShellColumn(
+        stack,
+        direction,
+        routes,
+        dark,
+        onToggleTheme,
+        navigator,
+        topBars,
+        if (watching) Modifier.clearAndSetSemantics {} else Modifier,
+        content,
+      )
+      if (controller != null) ShellWatch(controller, player, navigator, snackbars)
       SnackbarLayer(
         snack,
         onDismiss = { snack = null },
@@ -102,14 +106,31 @@ fun AppShell(
       SheetLayer(sheet, onDismiss = sheets.close)
       BackLayers(
         sheetOpen = sheet != null,
-        playerExpanded = false,
+        playerExpanded = watching,
         stack = routes,
         onCloseSheet = sheets.close,
-        onDockPlayer = {},
+        onDockPlayer = { controller?.close?.invoke() },
         onGoHome = { navigator.openTab(Home) },
       )
     }
   }
+}
+
+/** Sheets that hide and pause the player while they cover it, and bring it back when they close. */
+private fun sheetsOver(player: Lazy<EmbedPlayer>?, show: (SheetContent?) -> Unit): Sheets {
+  fun coverPlayer(open: Boolean) {
+    if (player?.isInitialized() == true) player.value.onSheet(open)
+  }
+  return Sheets(
+    open = {
+      show(it)
+      coverPlayer(open = true)
+    },
+    close = {
+      show(null)
+      coverPlayer(open = false)
+    },
+  )
 }
 
 @Composable
@@ -121,11 +142,12 @@ private fun ShellColumn(
   onToggleTheme: () -> Unit,
   navigator: Navigator,
   topBars: Map<Route, TopBarContent>,
+  modifier: Modifier,
   content: @Composable (Route) -> Unit,
 ) {
   val top = routes.lastOrNull() ?: Home
   val immersive = isImmersive(top)
-  Column(Modifier.fillMaxSize()) {
+  Column(modifier.fillMaxSize()) {
     if (!immersive) {
       TopBar(
         route = top,

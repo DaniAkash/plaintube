@@ -26,6 +26,11 @@
   }
   function fitTo(w, h) { size = { w: w, h: h }; fit(); }
   function send(message) { if (window.PlainTubeBridge) PlainTubeBridge.postMessage(message); }
+  function sendTime() { if (player && player.getCurrentTime) send('time:' + Math.floor(player.getCurrentTime())); }
+  // Progress is saved every few seconds while a video plays, so the app can resume it later.
+  setInterval(function () {
+    if (player && player.getPlayerState && player.getPlayerState() === YT.PlayerState.PLAYING) sendTime();
+  }, 5000);
   function create(id, start, autoplay) {
     player = new YT.Player('player', {
       width: size.w,
@@ -40,6 +45,7 @@
           if (autoplay) player.playVideo();
         },
         onStateChange: function (e) {
+          sendTime();
           send('state:' + e.data);
           if (e.data === YT.PlayerState.PLAYING) send('duration:' + player.getDuration());
         },
