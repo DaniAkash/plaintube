@@ -4,6 +4,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import kotlin.math.PI
+import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -51,14 +52,23 @@ class SceneKitTest {
 
   @Test
   fun phoneTiltStaysInThePointerRange() {
-    assertEquals(Offset(0.5f, -0.5f), tiltFrom(Offset(2f, -2f), Offset.Zero))
-    assertEquals(0.1f, tiltFrom(Offset(0.07f, 0f), Offset.Zero).x, tolerance)
+    assertEquals(Offset(0.5f, -0.5f), tiltFrom(Offset(2f, -2f)))
+    assertEquals(0.1f, tiltFrom(Offset(0.07f, 0f)).x, tolerance)
   }
 
   @Test
-  fun neutralAngleStartsAtTheFirstReadingThenDriftsSlowly() {
-    assertEquals(Offset(0.3f, 0.2f), recentre(null, Offset(0.3f, 0.2f)))
-    assertEquals(0.01f, recentre(Offset.Zero, Offset(1f, 0f)).x, 0.0001f)
+  fun neutralOrientationStartsAtTheFirstReadingThenDriftsSlowly() {
+    val upright = floatArrayOf(0.51f, -0.49f, -0.49f, 0.51f)
+    assertArrayEquals(upright, recentre(null, upright), 0f)
+    val flat = floatArrayOf(0f, 0f, 0f, 1f)
+    val drifted = recentre(flat, quaternionOf(upright))
+    assertTrue(drifted[0] > 0f && drifted[0] < 0.02f)
+    assertEquals(1f, drifted.sumOf { (it * it).toDouble() }.toFloat(), 0.0001f)
+  }
+
+  @Test
+  fun oldSensorsWithoutTheScalarPartStillGiveAUnitQuaternion() {
+    assertEquals(1f, quaternionOf(floatArrayOf(0f, 0f, 0f))[3], tolerance)
   }
 
   @Test
