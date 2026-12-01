@@ -1,0 +1,28 @@
+package com.daniakash.plaintube.modules.db
+
+import androidx.room.Dao
+import androidx.room.Query
+import androidx.room.Upsert
+import kotlinx.coroutines.flow.Flow
+
+@Dao
+interface VideoDao {
+  @Upsert suspend fun upsert(videos: List<VideoEntity>)
+
+  @Query("SELECT * FROM video WHERE id = :id") suspend fun get(id: String): VideoEntity?
+
+  @Query(
+    "SELECT video.* FROM video JOIN creator ON creator.id = video.creatorId " +
+      "WHERE creator.followed = 1 AND video.isShort = 0 AND video.publishedAt IS NOT NULL " +
+      "ORDER BY video.publishedAt DESC LIMIT :limit",
+  )
+  fun observeFeed(limit: Int): Flow<List<VideoEntity>>
+
+  @Query(
+    "SELECT video.* FROM video JOIN video_fts ON video.rowid = video_fts.rowid " +
+      "WHERE video_fts MATCH :match ORDER BY video.publishedAt DESC",
+  )
+  suspend fun search(match: String): List<VideoEntity>
+
+  @Query("UPDATE video SET durationSec = :seconds WHERE id = :id") suspend fun setDuration(id: String, seconds: Int)
+}

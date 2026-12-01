@@ -1,6 +1,7 @@
 plugins {
   alias(libs.plugins.android.application)
   alias(libs.plugins.kotlin.compose)
+  alias(libs.plugins.ksp)
 }
 
 android {
@@ -42,6 +43,12 @@ android {
   }
 }
 
+ksp {
+  arg("room.schemaLocation", layout.projectDirectory.dir("schemas").asFile.path)
+  // Room's generated Kotlin trips the strict compiler warnings; its Java output builds clean.
+  arg("room.generateKotlin", "false")
+}
+
 kotlin {
   jvmToolchain(21)
   compilerOptions {
@@ -59,6 +66,10 @@ dependencies {
   implementation(libs.compose.material3)
   implementation(libs.compose.ui.tooling.preview)
   implementation(libs.material.color.utilities)
+  implementation(libs.room.runtime)
+  implementation(libs.room.ktx)
+  ksp(libs.room.compiler)
+  implementation(libs.datastore.preferences)
   debugImplementation(libs.compose.ui.tooling)
 
   debugImplementation(libs.compose.ui.test.manifest)
@@ -69,4 +80,6 @@ dependencies {
   testImplementation(libs.androidx.test.ext.junit)
   testImplementation(platform(libs.compose.bom))
   testImplementation(libs.compose.ui.test.junit4)
+  testImplementation(libs.kotlinx.coroutines.test)
+  testImplementation(libs.turbine)
 }
