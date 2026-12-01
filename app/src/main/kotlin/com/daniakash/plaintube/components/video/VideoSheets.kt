@@ -125,7 +125,7 @@ fun ColumnScope.HandoffSheet(
     )
   }
   Row(Modifier.fillMaxWidth().padding(top = 14.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-    Key(if (fromButton) "Stay here" else "Play here instead", onClick = onStay, modifier = Modifier.weight(1f))
+    Key(if (fromButton) "Stay here" else "Play here instead", onClick = onStay)
     Key("Open the YouTube app", onClick = onOpen, style = KeyStyle.Primary, modifier = Modifier.weight(1f))
   }
 }
