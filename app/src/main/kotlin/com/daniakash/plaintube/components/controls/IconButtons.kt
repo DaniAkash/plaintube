@@ -15,6 +15,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.daniakash.plaintube.ui.theme.plainTubeColors
 import com.daniakash.plaintube.ui.theme.shadowS1
@@ -49,9 +51,10 @@ fun PlainIconButton(
           role = Role.Button,
           onClickLabel = null,
           onClick = onClick,
-        ),
+        )
+        .semantics { this.contentDescription = contentDescription },
     contentAlignment = Alignment.Center,
   ) {
-    Icon(icon, contentDescription = contentDescription, modifier = Modifier.size(22.dp), tint = colors.text)
+    Icon(icon, contentDescription = null, modifier = Modifier.size(22.dp), tint = colors.text)
   }
 }
