@@ -18,3 +18,12 @@ suspend fun PlainTubeDatabase.reorderPlaylist(playlistId: String, videoIds: List
 suspend fun PlainTubeDatabase.removeFromPlaylist(playlistId: String, videoId: String) = withTransaction {
   reorderPlaylist(playlistId, playlists().videoIds(playlistId) - videoId)
 }
+
+/**
+ * Removes a creator from PlainTube: their folder places and unsaved videos go; videos kept in a playlist, pinned to a
+ * folder or in the history stay. Importing them again brings the creator back.
+ */
+suspend fun PlainTubeDatabase.removeCreator(creatorId: String) = withTransaction {
+  videos().deleteUnsavedBy(creatorId)
+  creators().delete(creatorId)
+}

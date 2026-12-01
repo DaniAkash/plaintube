@@ -7,6 +7,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.daniakash.plaintube.modules.db.CreatorEntity
 import com.daniakash.plaintube.modules.db.PlainTubeDatabase
 import com.daniakash.plaintube.modules.db.PlaylistEntity
+import com.daniakash.plaintube.modules.db.removeCreator
 import com.daniakash.plaintube.testing.syntheticChannelIds
 import com.daniakash.plaintube.testing.syntheticSubscriptionsCsv
 import kotlinx.coroutines.flow.first
@@ -87,5 +88,18 @@ class TakeoutApplyTest {
   fun leavingHistoryOffKeepsNoWatchedMarks() = runTest {
     db.applyImport(draftOf(summary()).copy(keepHistory = false), now = 1_000)
     assertTrue(db.history().observe().first().isEmpty())
+  }
+
+  @Test
+  fun aRemovedCreatorComesBackOnlyWhenSwitchedOn() = runTest {
+    db.applyImport(draftOf(summary()), now = 1_000)
+    db.removeCreator(ids[4])
+    assertEquals(null, db.creators().get(ids[4]))
+
+    db.applyImport(draftOf(summary()).let { it.copy(picked = it.picked - ids[4]) }, now = 2_000)
+    assertEquals(null, db.creators().get(ids[4]))
+
+    db.applyImport(draftOf(summary()), now = 3_000)
+    assertTrue(db.creators().get(ids[4])!!.followed)
   }
 }

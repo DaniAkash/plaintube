@@ -43,5 +43,13 @@ interface VideoDao {
   )
   suspend fun idsInFolder(folderId: Long): List<String>
 
+  @Query(
+    "DELETE FROM video WHERE creatorId = :creatorId " +
+      "AND id NOT IN (SELECT videoId FROM playlist_video) " +
+      "AND id NOT IN (SELECT videoId FROM folder_video) " +
+      "AND id NOT IN (SELECT videoId FROM watch_history)",
+  )
+  suspend fun deleteUnsavedBy(creatorId: String)
+
   @Query("UPDATE video SET durationSec = :seconds WHERE id = :id") suspend fun setDuration(id: String, seconds: Int)
 }

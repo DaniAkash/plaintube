@@ -1,7 +1,10 @@
 package com.daniakash.plaintube.app
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.daniakash.plaintube.components.legal.LegalSheet
 import com.daniakash.plaintube.components.sheets.LocalSheets
 import com.daniakash.plaintube.modules.legal.CONSENT_VERSION
@@ -9,6 +12,7 @@ import com.daniakash.plaintube.modules.settings.AppSettings
 import com.daniakash.plaintube.modules.settings.appSettings
 import com.daniakash.plaintube.modules.settings.updateSettings
 import com.daniakash.plaintube.screens.consent.ConsentScreen
+import com.daniakash.plaintube.screens.creator.CreatorRoute
 import com.daniakash.plaintube.screens.folder.FolderRoute
 import com.daniakash.plaintube.screens.folders.FoldersRoute
 import com.daniakash.plaintube.screens.importing.ImportGuideRoute
@@ -16,6 +20,7 @@ import com.daniakash.plaintube.screens.importing.ImportPickRoute
 import com.daniakash.plaintube.screens.importing.ImportPreviewRoute
 import com.daniakash.plaintube.screens.importing.ImportUnpackRoute
 import com.daniakash.plaintube.screens.namefolders.NameFoldersRoute
+import com.daniakash.plaintube.screens.placeholder.PlaceholderScreen
 import com.daniakash.plaintube.screens.sort.SortCreatorsRoute
 import com.daniakash.plaintube.screens.welcome.WelcomeScreen
 import kotlinx.coroutines.flow.first
@@ -44,6 +49,8 @@ fun RouteContent(route: Route) {
     SortCreators -> SortCreatorsRoute(nav)
     Folders -> FoldersRoute(nav)
     is FolderDetail -> FolderRoute(route, nav)
+    is Creator -> CreatorRoute(route, nav)
+    Library -> LibraryPlaceholder(nav)
     else -> PlaceholderRoute(route, nav, onFinishOnboarding = rememberFinishOnboarding(nav))
   }
 }
@@ -91,4 +98,18 @@ private fun ConsentRoute(nav: Navigator) {
       }
     },
   )
+}
+
+/** Library until its screen lands: History, Search and the first followed creator. */
+@Composable
+private fun LibraryPlaceholder(nav: Navigator) {
+  val db = appGraph.library
+  val first by remember(db) { db.creators().observeFollowed() }.collectAsStateWithLifecycle(emptyList())
+  val links =
+    listOfNotNull(
+      "History" to { nav.go(History) },
+      "Search" to { nav.go(Search) },
+      first.firstOrNull()?.let { c -> c.name to { nav.go(Creator(c.id)) } },
+    ) + DebugLinks.map { (label, target) -> label to { nav.go(target) } }
+  PlaceholderScreen(routeTitle(Library), immersive = false, links = links)
 }
