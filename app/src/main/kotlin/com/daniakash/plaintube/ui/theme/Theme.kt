@@ -2,6 +2,7 @@ package com.daniakash.plaintube.ui.theme
 
 import android.os.Build
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.material3.dynamicLightColorScheme
@@ -26,7 +27,9 @@ fun PlainTubeTheme(
     }
   val (scheme, colors) = plainTubeSchemes(darkTheme, dynamicScheme)
   CompositionLocalProvider(LocalPlainTubeColors provides colors) {
-    MaterialTheme(colorScheme = scheme, typography = PlainTubeTypography, shapes = PlainTubeShapes, content = content)
+    MaterialTheme(colorScheme = scheme, typography = PlainTubeTypography, shapes = PlainTubeShapes) {
+      CompositionLocalProvider(LocalContentColor provides colors.text, content = content)
+    }
   }
 }
 

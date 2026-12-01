@@ -209,7 +209,6 @@ private fun Pages(
   modifier: Modifier,
   content: @Composable (Route) -> Unit,
 ) {
-  val bg = plainTubeColors.bg
   NavDisplay(
     backStack = stack,
     modifier = modifier,
@@ -225,7 +224,9 @@ private fun Pages(
     },
     entryProvider = { key ->
       NavEntry(key) { route ->
-        Box(Modifier.fillMaxSize().pageTurn(direction.intValue).background(bg)) { content(route as Route) }
+        Box(Modifier.fillMaxSize().pageTurn(direction.intValue).background(plainTubeColors.bg)) {
+          content(route as Route)
+        }
       }
     },
   )
