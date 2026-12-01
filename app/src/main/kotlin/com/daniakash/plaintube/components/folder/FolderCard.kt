@@ -17,6 +17,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.dropShadow
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.RoundRect
 import androidx.compose.ui.graphics.Brush
@@ -165,10 +166,8 @@ private fun FolderFront(name: String, detail: String?, color: Color, text: Folde
   val ink = plainTubeColors.folderInk
   Column(
     modifier
-      .dropShadow(
-        FrontShape,
-        Shadow(radius = 24.dp, color = FrontShadow, spread = (-12).dp, offset = DpOffset(0.dp, 16.dp)),
-      )
+      // A blurred dropShadow on the tilted flap stopped the whole window from drawing on an API 37 emulator.
+      .shadow(elevation = 10.dp, shape = FrontShape, ambientColor = FrontShadow, spotColor = FrontShadow)
       .background(Brush.verticalGradient(listOf(lerp(color, Color.White, FRONT_MIX), color)), FrontShape)
       .padding(horizontal = text.padding, vertical = 9.dp),
     verticalArrangement = Arrangement.Bottom,
