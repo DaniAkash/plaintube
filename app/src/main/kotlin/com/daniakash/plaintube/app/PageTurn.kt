@@ -33,6 +33,8 @@ fun Modifier.pageTurn(direction: Int): Modifier {
     }
   val entering = transition.targetState == EnterExitState.Visible
   val s = if (entering) direction.toFloat() else -direction.toFloat()
+  // A page at rest gets no layer: a WebView (YouTube's player) inside a 3D layer draws the whole page black.
+  if (!transition.isRunning && shown == 1f) return this
   return graphicsLayer {
     val k = 1f - shown
     rotationY = s * TURN_DEGREES * k

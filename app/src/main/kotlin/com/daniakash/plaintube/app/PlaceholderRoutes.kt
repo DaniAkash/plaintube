@@ -20,13 +20,17 @@ private fun destinations(route: Route): List<Pair<String, Route>> =
       Folders -> listOf("Open a folder" to FolderDetail(id = 0))
       Playlists -> listOf("Open Watch later" to PlaylistDetail(id = "WL"))
       is PlaylistDetail -> listOf("Edit this playlist" to PlaylistEdit(route.id))
-      Library -> listOf("History" to History, "Search" to Search, "A creator" to Creator(id = "UC"))
+      Library -> listOf("History" to History, "Search" to Search, "A creator" to Creator(id = "UC")) + DebugLinks
       else -> emptyList()
     }
 
 /** Every route as a placeholder, wired so the whole navigation graph can be walked. */
 @Composable
 fun PlaceholderRoute(route: Route, nav: Navigator, onFinishOnboarding: () -> Unit) {
+  if (isDebugRoute(route)) {
+    DebugRoute(route)
+    return
+  }
   val links: List<Pair<String, () -> Unit>> =
     if (route == SortCreators) {
       listOf("Finish" to onFinishOnboarding)

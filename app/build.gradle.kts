@@ -75,6 +75,7 @@ dependencies {
   implementation(libs.navigation3.ui)
   implementation(libs.lifecycle.runtime.compose)
   implementation(libs.kotlinx.serialization.json)
+  implementation(libs.androidx.webkit)
   debugImplementation(libs.compose.ui.tooling)
 
   debugImplementation(libs.compose.ui.test.manifest)

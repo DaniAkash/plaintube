@@ -44,6 +44,9 @@ import kotlinx.serialization.Serializable
 
 @Serializable data object Settings : Route
 
+/** A debug-build screen for trying YouTube's player on its own. */
+@Serializable data object PlayerLab : Route
+
 /** The four bottom tabs, in tab bar order. */
 val TabRoots: List<Route> = listOf(Home, Folders, Playlists, Library)
 
@@ -79,6 +82,7 @@ private val FixedTitles: Map<Route, String> =
     History to "History",
     Search to "Search",
     Settings to "About and settings",
+    PlayerLab to "Player lab",
   )
 
 fun routeTitle(route: Route): String =

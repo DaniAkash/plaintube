@@ -2,6 +2,8 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
   xmlns:tools="http://schemas.android.com/tools">
 
+  <uses-permission android:name="android.permission.INTERNET" />
+
   <!-- Predictive back needs this opt-in on Android 13 to 15; older versions ignore it. -->
   <application
     android:allowBackup="true"
