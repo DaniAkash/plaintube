@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<lint>
+  <!--
+    These checks compare against the latest releases on Google's servers, so they turn the build red when a new
+    version ships, with no change in this repo. Dependency updates are a deliberate step, not a lint failure.
+  -->
+  <issue id="GradleDependency" severity="ignore" />
+  <issue id="NewerVersionAvailable" severity="ignore" />
+  <issue id="AndroidGradlePluginVersion" severity="ignore" />
+  <issue id="OldTargetApi" severity="ignore" />
+</lint>

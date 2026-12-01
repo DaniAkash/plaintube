@@ -1,0 +1,12 @@
+# Layered on detekt's default config (buildUponDefaultConfig). Zero issues allowed.
+config:
+  validation: true
+
+naming:
+  FunctionNaming:
+    ignoreAnnotated: ['Composable']
+
+complexity:
+  LongParameterList:
+    ignoreDefaultParameters: true
+    ignoreAnnotated: ['Composable']
