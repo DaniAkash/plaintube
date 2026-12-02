@@ -20,7 +20,7 @@ PlainTube has no server and no API key. To find new videos it reads each followe
 
 Checking is kept light: 3 channels at a time with short random pauses and a longer rest every 50, at most 300 channels each time the app opens and 2,500 requests a day. A channel that fails waits longer after each failure, up to a day. If YouTube answers 403 or 429, checking stops and waits at least an hour, doubling with each refusal in a row up to a day, or as long as YouTube's Retry-After asks; that pause is saved, so restarting the app does not lift it. While the phone is offline, checking waits for the connection instead of counting failures. A feed that lists exactly what it did last time writes nothing to the library.
 
-This feed is public but not documented as part of YouTube API Services. Before the first release, YouTube will be asked for written permission to use it through the YouTube API Services compliance process. If YouTube says no, the feed will be replaced or removed.
+This feed is public but not documented as part of YouTube API Services.
 
 ## Privacy
 
