@@ -146,12 +146,16 @@ class HomeScreenTest {
       refreshNote(FeedStatus(running = true, checked = 120, total = 1000))?.text?.text,
     )
     assertEquals(
-      "YouTube asked PlainTube to slow down. Checking stopped and tries again in about an hour.",
+      "YouTube asked PlainTube to slow down. Checking is paused for a while.",
       refreshNote(FeedStatus(stopped = StopReason.Refused))?.text?.text,
     )
     assertEquals(
       "Couldn't reach YouTube. Pull down to try again.",
-      refreshNote(FeedStatus(stopped = StopReason.Offline))?.text?.text,
+      refreshNote(FeedStatus(stopped = StopReason.Failing))?.text?.text,
+    )
+    assertEquals(
+      "Waiting for a connection. Checking carries on when you are back online.",
+      refreshNote(FeedStatus(running = true, waitingForNetwork = true))?.text?.text,
     )
   }
 }

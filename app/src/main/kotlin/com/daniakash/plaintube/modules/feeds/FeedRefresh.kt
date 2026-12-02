@@ -23,60 +23,51 @@ const val RUN_BUDGET = 300
 /** Results saved together in one transaction. */
 const val RESULTS_PER_SAVE = 4
 
+/** A refresh stops when this many of the last [CIRCUIT_WINDOW] answers were failures. */
+const val CIRCUIT_FAILURES = 5
+const val CIRCUIT_WINDOW = 10
+
 private const val GAP_MIN_MS = 300L
 private const val GAP_MAX_MS = 900L
 private const val REST_MIN_MS = 6_000L
 private const val REST_MAX_MS = 12_000L
-private const val MISSING_RUN = 5
-private const val FAILED_RUN = 8
 
 /** Why a refresh stopped before every due channel was checked. */
 enum class StopReason {
   /** YouTube answered 403 or 429. */
   Refused,
 
-  /** Several channels in a row no longer exist, which points at a broken source rather than deleted channels. */
-  ChannelsMissing,
-
-  /** The network or YouTube kept failing. */
-  Offline,
+  /** Too many requests failed while the phone was online. */
+  Failing,
 }
 
 /** What one channel's feed gave. */
 data class ChannelResult(val channelId: String, val fetch: ChannelFetch)
 
-/** How a refresh ended. */
+/** How a refresh ended. [retryAfterMs] is what YouTube asked for when it refused. */
 sealed interface RefreshResult {
   data class Done(val checked: Int) : RefreshResult
 
-  data class Stopped(val reason: StopReason, val checked: Int) : RefreshResult
+  data class Stopped(val reason: StopReason, val checked: Int, val retryAfterMs: Long? = null) : RefreshResult
 }
 
-/** The running count of a refresh, updated with every answer. */
+/**
+ * The running count of a refresh, updated with every answer. [recent] holds whether each of the last answers failed.
+ */
 data class RefreshTally(
   val checked: Int = 0,
-  val missingRun: Int = 0,
-  val failedRun: Int = 0,
+  val recent: List<Boolean> = emptyList(),
   val stop: StopReason? = null,
+  val retryAfterMs: Long? = null,
 )
 
-/** The tally once [fetch] is in. */
+/** The tally once [fetch] is in. A refusal stops at once; too many recent failures trip the circuit. */
 fun RefreshTally.after(fetch: ChannelFetch): RefreshTally {
-  val next =
-    when (fetch) {
-      is ChannelFetch.Videos -> copy(checked = checked + 1, missingRun = 0, failedRun = 0)
-      ChannelFetch.NotFound -> copy(checked = checked + 1, missingRun = missingRun + 1)
-      is ChannelFetch.Failed -> copy(checked = checked + 1, failedRun = failedRun + 1)
-      is ChannelFetch.Refused -> copy(stop = StopReason.Refused)
-    }
-  val stop =
-    next.stop
-      ?: when {
-        next.missingRun >= MISSING_RUN -> StopReason.ChannelsMissing
-        next.failedRun >= FAILED_RUN -> StopReason.Offline
-        else -> null
-      }
-  return next.copy(stop = stop)
+  if (fetch is ChannelFetch.Refused) return copy(stop = StopReason.Refused, retryAfterMs = fetch.retryAfterMs)
+  val failed = fetch is ChannelFetch.Failed || fetch == ChannelFetch.NotFound
+  val recent = (recent + failed).takeLast(CIRCUIT_WINDOW)
+  val tripped = recent.count { it } >= CIRCUIT_FAILURES
+  return copy(checked = checked + 1, recent = recent, stop = stop ?: StopReason.Failing.takeIf { tripped })
 }
 
 /** Where a refresh gets its channels and puts its answers. [next] never returns a channel in its skip set. */
@@ -88,17 +79,21 @@ data class CheckQueue(
 /**
  * Checks the channels [queue] says are due, in rounds of [CHECKS_PER_ROUND] with a rest between rounds, at most
  * [budget] in all. Answers are recorded a few at a time, and whatever was answered is recorded even when the refresh is
- * cancelled, so the next refresh carries on with what is still due. Stops at once when YouTube refuses, and after a run
- * of missing channels or failures.
+ * cancelled, so the next refresh carries on with what is still due. A failure while [network] is offline is not held
+ * against the channel: the refresh waits for a connection, reporting it through [onWaiting], and asks again. Stops at
+ * once when YouTube refuses, and when too many recent requests failed.
  */
 suspend fun checkDueChannels(
   queue: CheckQueue,
   source: ChannelVideoSource,
   budget: Int = RUN_BUDGET,
   random: Random = Random.Default,
+  network: NetworkWatch = AlwaysOnline,
+  onWaiting: (Boolean) -> Unit = {},
   onChecked: (ChannelResult) -> Unit = {},
 ): RefreshResult {
   val tried = mutableSetOf<String>()
+  val answered = mutableSetOf<String>()
   val pending = mutableListOf<ChannelResult>()
   var tally = RefreshTally()
   suspend fun save() {
@@ -109,12 +104,18 @@ suspend fun checkDueChannels(
     withContext(NonCancellable) { queue.record(batch) }
   }
   try {
-    while (tally.stop == null && tried.size < budget) {
-      val round = queue.next(min(CHECKS_PER_ROUND, budget - tried.size), tried)
+    while (tally.stop == null && answered.size < budget) {
+      val round = queue.next(min(CHECKS_PER_ROUND, budget - answered.size), tried)
       if (round.isEmpty()) break
       if (tried.isNotEmpty()) delay(random.nextLong(REST_MIN_MS, REST_MAX_MS + 1))
       tried += round
+      var offline = false
       checkRound(round, source, random) { result ->
+        if (result.fetch is ChannelFetch.Failed && !network.online()) {
+          offline = true
+          return@checkRound false
+        }
+        answered += result.channelId
         tally = tally.after(result.fetch)
         if (result.fetch !is ChannelFetch.Refused) {
           pending += result
@@ -124,11 +125,18 @@ suspend fun checkDueChannels(
         tally.stop == null
       }
       save()
+      if (offline) {
+        tried.removeAll(round.toSet() - answered)
+        onWaiting(true)
+        network.awaitOnline()
+        onWaiting(false)
+      }
     }
   } finally {
     save()
   }
-  return tally.stop?.let { RefreshResult.Stopped(it, tally.checked) } ?: RefreshResult.Done(tally.checked)
+  val stop = tally.stop ?: return RefreshResult.Done(tally.checked)
+  return RefreshResult.Stopped(stop, tally.checked, tally.retryAfterMs)
 }
 
 /**

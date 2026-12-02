@@ -6,6 +6,7 @@ import com.daniakash.plaintube.modules.data.deviceStores
 import com.daniakash.plaintube.modules.db.libraryDatabase
 import com.daniakash.plaintube.modules.feeds.feedHttpClient
 import com.daniakash.plaintube.modules.feeds.feedRefresher
+import com.daniakash.plaintube.modules.feeds.networkWatch
 import com.daniakash.plaintube.modules.feeds.youTubeFeedSource
 import com.daniakash.plaintube.modules.settings.settingsStore
 import kotlinx.coroutines.CoroutineScope
@@ -33,7 +34,7 @@ private fun newProcessGraph(app: Context): AppGraph {
     AppGraph(
       library = library,
       settings = store,
-      feeds = feedRefresher(scope, library, debugFeedSource(youTubeFeedSource(http), app)),
+      feeds = feedRefresher(scope, library, store, debugFeedSource(youTubeFeedSource(http), app), networkWatch(app)),
       stores = deviceStores(app, http),
     )
   scheduleFeeds(ProcessLifecycleOwner.get().lifecycle, scope, graph)

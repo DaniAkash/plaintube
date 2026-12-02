@@ -10,6 +10,7 @@ import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 
 enum class ThemeMode {
@@ -60,7 +61,8 @@ fun Preferences.toAppSettings(): AppSettings {
   )
 }
 
-fun DataStore<Preferences>.appSettings(): Flow<AppSettings> = data.map { it.toAppSettings() }
+/** The settings, emitted only when one of them changes, not when other keys in the same store do. */
+fun DataStore<Preferences>.appSettings(): Flow<AppSettings> = data.map { it.toAppSettings() }.distinctUntilChanged()
 
 /** Writes every field of [transform]'s result in one edit. */
 suspend fun DataStore<Preferences>.updateSettings(transform: (AppSettings) -> AppSettings) {

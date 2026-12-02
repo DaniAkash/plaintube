@@ -14,7 +14,28 @@ import kotlin.random.Random
 /** A pull to refresh checks again only channels not checked within this long, the time YouTube caches a feed. */
 const val PULL_RECHECK_MS = 15L * 60 * 1000
 
+/** After this many 404s on different days a channel counts as gone and is only checked weekly. */
+const val NOT_FOUND_RUNS = 3
+
 private const val JITTER_PARTS = 10
+private const val MINUTE_MS = 60L * 1000
+private const val DAY_MS = 24 * 60 * MINUTE_MS
+private const val RETRY_BASE_MS = 15 * MINUTE_MS
+private const val RETRY_MAX_MS = DAY_MS
+private const val RETRY_MAX_DOUBLINGS = 7
+
+/**
+ * When a channel whose feed failed [failures] times in a row may be asked again: a random wait between none and 15
+ * minutes doubled for each earlier failure, at most a day.
+ */
+fun retryDelay(failures: Int, random: Random): Long {
+  val cap = minOf(RETRY_MAX_MS, RETRY_BASE_MS shl (failures - 1).coerceIn(0, RETRY_MAX_DOUBLINGS))
+  return random.nextLong(0, cap + 1)
+}
+
+/** True when YouTube has said for [NOT_FOUND_RUNS] days that this channel does not exist. */
+val ChannelCheckEntity.looksGone: Boolean
+  get() = lastStatus == CheckStatus.NotFound && notFoundRun >= NOT_FOUND_RUNS
 
 /**
  * How long to wait before checking a creator again, from its newest upload: every 6 hours when that is under 2 days
@@ -60,18 +81,17 @@ fun nextCheck(
         nextDueAt = now + jittered(checkInterval(newest, now), random),
       )
     }
-    ChannelFetch.NotFound ->
-      base.copy(
-        notFoundRun = base.notFoundRun + 1,
-        lastStatus = CheckStatus.NotFound,
-        nextDueAt = now + jittered(checkInterval(base.newestVideoAt, now), random),
-      )
-    is ChannelFetch.Failed ->
-      base.copy(
-        failures = base.failures + 1,
-        lastStatus = CheckStatus.Failed,
-        nextDueAt = now + jittered(checkInterval(base.newestVideoAt, now), random),
-      )
+    ChannelFetch.NotFound -> {
+      // Only one 404 a day counts towards calling the channel gone.
+      val sameDay = previous?.lastStatus == CheckStatus.NotFound && now - (previous.lastCheckedAt ?: 0) < DAY_MS
+      val runs = if (sameDay) base.notFoundRun else base.notFoundRun + 1
+      val wait = if (runs >= NOT_FOUND_RUNS) jittered(QUIET_CHECK_MS, random) else jittered(DAY_MS, random)
+      base.copy(notFoundRun = runs, lastStatus = CheckStatus.NotFound, nextDueAt = now + wait)
+    }
+    is ChannelFetch.Failed -> {
+      val failures = base.failures + 1
+      base.copy(failures = failures, lastStatus = CheckStatus.Failed, nextDueAt = now + retryDelay(failures, random))
+    }
     is ChannelFetch.Refused -> base.copy(lastStatus = CheckStatus.Refused)
   }
 }

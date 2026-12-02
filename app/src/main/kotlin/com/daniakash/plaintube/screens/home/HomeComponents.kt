@@ -64,6 +64,8 @@ private fun lead(bold: String, rest: String) = buildAnnotatedString {
 /** The banner for a refresh in progress, or for why the last one stopped early. */
 fun refreshNote(status: FeedStatus): RefreshNote? =
   when {
+    status.running && status.waitingForNetwork ->
+      RefreshNote(lead("Waiting for a connection.", "Checking carries on when you are back online."), LucideBan, false)
     status.running ->
       RefreshNote(
         lead("Checking for new videos.", "${status.checked} of ${plural(status.total, "creator")}."),
@@ -72,17 +74,11 @@ fun refreshNote(status: FeedStatus): RefreshNote? =
       )
     status.stopped == StopReason.Refused ->
       RefreshNote(
-        lead("YouTube asked PlainTube to slow down.", "Checking stopped and tries again in about an hour."),
+        lead("YouTube asked PlainTube to slow down.", "Checking is paused for a while."),
         LucideBan,
         error = true,
       )
-    status.stopped == StopReason.ChannelsMissing ->
-      RefreshNote(
-        lead("Checking stopped.", "Several channels in a row could not be found. Pull down to try again."),
-        LucideBan,
-        error = true,
-      )
-    status.stopped == StopReason.Offline ->
+    status.stopped == StopReason.Failing ->
       RefreshNote(lead("Couldn't reach YouTube.", "Pull down to try again."), LucideBan, error = true)
     else -> null
   }

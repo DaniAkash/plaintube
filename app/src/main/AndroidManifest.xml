@@ -3,6 +3,8 @@
   xmlns:tools="http://schemas.android.com/tools">
 
   <uses-permission android:name="android.permission.INTERNET" />
+  <!-- Lets a refresh wait for a connection instead of counting failures while the phone is offline. -->
+  <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
 
   <!-- Lets the app hand a video to the YouTube app when it is installed (Android 11 package visibility). -->
   <queries>

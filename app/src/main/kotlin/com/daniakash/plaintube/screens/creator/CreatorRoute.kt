@@ -78,6 +78,7 @@ fun CreatorRoute(route: Creator, nav: Navigator, now: () -> Long = System::curre
         }
       },
     ),
+    gone = data.gone,
   )
 }
 

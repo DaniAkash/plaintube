@@ -4,6 +4,7 @@ import java.util.concurrent.atomic.AtomicInteger
 import kotlin.random.Random
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -88,7 +89,7 @@ class FeedRefreshTest {
   }
 
   @Test
-  fun oneMissingChannelIsSkippedButARunOfThemStops() = runTest {
+  fun oneFailureIsSkippedButFiveOfTheLastTenStop() = runTest {
     val one =
       checkDueChannels(
         queue(ids(12)),
@@ -98,18 +99,47 @@ class FeedRefreshTest {
 
     recorded.clear()
     asked.clear()
-    val run =
+    val failing =
       checkDueChannels(
         queue(ids(40)),
-        source { n, id -> if (n in 3..9) ChannelFetch.NotFound else ChannelFetch.Videos(listOf(upload(id))) },
+        source { n, id ->
+          if (n % 2 == 1) ChannelFetch.Failed("HTTP 503") else ChannelFetch.Videos(listOf(upload(id)))
+        },
       )
-    assertEquals(StopReason.ChannelsMissing, (run as RefreshResult.Stopped).reason)
+    assertEquals(StopReason.Failing, (failing as RefreshResult.Stopped).reason)
+    assertTrue(asked.size < 15)
   }
 
   @Test
-  fun aRunOfFailuresStops() = runTest {
-    val down = checkDueChannels(queue(ids(40)), source { _, _ -> ChannelFetch.Failed("offline") })
-    assertEquals(StopReason.Offline, (down as RefreshResult.Stopped).reason)
+  fun aRefusalCarriesRetryAfter() = runTest {
+    val result = checkDueChannels(queue(ids(5)), source { _, _ -> ChannelFetch.Refused(429, retryAfterMs = 60_000) })
+    assertEquals(60_000L, (result as RefreshResult.Stopped).retryAfterMs)
+  }
+
+  @Test
+  fun failuresWhileOfflineAreNotCountedAndTheChannelIsAskedAgainOnceOnline() = runTest {
+    var online = false
+    val back = CompletableDeferred<Unit>()
+    val waits = mutableListOf<Boolean>()
+    val network = NetworkWatch(online = { online }, awaitOnline = { back.await() })
+    val result = async {
+      checkDueChannels(
+        queue(ids(10)),
+        source { _, id -> if (online) ChannelFetch.Videos(listOf(upload(id))) else ChannelFetch.Failed("no route") },
+        network = network,
+        onWaiting = { waits += it },
+      )
+    }
+    delay(60_000)
+    assertEquals(listOf(true), waits)
+    assertEquals(emptyList<ChannelResult>(), recorded)
+
+    online = true
+    back.complete(Unit)
+    assertEquals(RefreshResult.Done(checked = 10), result.await())
+    assertEquals(listOf(true, false), waits)
+    assertEquals(ids(10).toSet(), recorded.map { it.channelId }.toSet())
+    assertTrue(recorded.all { it.fetch is ChannelFetch.Videos })
   }
 
   @Test

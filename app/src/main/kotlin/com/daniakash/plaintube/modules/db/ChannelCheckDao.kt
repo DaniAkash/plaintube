@@ -3,6 +3,7 @@ package com.daniakash.plaintube.modules.db
 import androidx.room.Dao
 import androidx.room.Query
 import androidx.room.Upsert
+import kotlinx.coroutines.flow.Flow
 
 private const val DUE =
   "FROM creator LEFT JOIN channel_check c ON c.creatorId = creator.id " +
@@ -14,6 +15,8 @@ interface ChannelCheckDao {
   @Upsert suspend fun upsert(checks: List<ChannelCheckEntity>)
 
   @Query("SELECT * FROM channel_check WHERE creatorId = :id") suspend fun get(id: String): ChannelCheckEntity?
+
+  @Query("SELECT * FROM channel_check WHERE creatorId = :id") fun observe(id: String): Flow<ChannelCheckEntity?>
 
   @Query("SELECT * FROM channel_check WHERE creatorId IN (:ids)")
   suspend fun getAll(ids: List<String>): List<ChannelCheckEntity>

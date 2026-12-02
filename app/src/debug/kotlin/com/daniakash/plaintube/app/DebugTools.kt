@@ -34,16 +34,17 @@ private const val PLAYER_TAG = "PlainTubePlayer"
 
 /**
  * Debug builds answer feed requests from a stand-in instead of YouTube while `files/debug-feeds` exists in the app's
- * data. It answers every channel with no uploads after a network-like wait, so refresh behaviour can be checked on a
- * device without asking YouTube for anything.
+ * data, so refresh behaviour can be checked on a device without asking YouTube for anything. After a network-like wait
+ * it answers every channel with no uploads, or, when the file says `refuse`, with a 429 asking for two hours.
  */
 fun debugFeedSource(real: ChannelVideoSource, context: Context): ChannelVideoSource {
   val flag = File(context.filesDir, DEBUG_FEEDS_FILE)
   return ChannelVideoSource { id ->
     if (!flag.exists()) return@ChannelVideoSource real.latest(id)
     delay(Random.nextLong(STAND_IN_MIN_MS, STAND_IN_MAX_MS))
-    traceFeeds("stand-in answered $id")
-    ChannelFetch.Videos(emptyList())
+    val refuse = flag.readText().trim() == "refuse"
+    traceFeeds("stand-in ${if (refuse) "refused" else "answered"} $id")
+    if (refuse) ChannelFetch.Refused(TOO_MANY_REQUESTS, STAND_IN_RETRY_AFTER_MS) else ChannelFetch.Videos(emptyList())
   }
 }
 
@@ -55,4 +56,6 @@ fun traceFeeds(message: String) {
 private const val DEBUG_FEEDS_FILE = "debug-feeds"
 private const val STAND_IN_MIN_MS = 300L
 private const val STAND_IN_MAX_MS = 900L
+private const val STAND_IN_RETRY_AFTER_MS = 2L * 60 * 60 * 1000
+private const val TOO_MANY_REQUESTS = 429
 private const val FEEDS_TAG = "PlainTubeFeeds"

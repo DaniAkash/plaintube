@@ -3,23 +3,27 @@ package com.daniakash.plaintube.modules.feeds
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.State
 import androidx.compose.runtime.mutableStateOf
+import androidx.datastore.core.DataStore
+import androidx.datastore.preferences.core.Preferences
 import com.daniakash.plaintube.modules.db.PlainTubeDatabase
+import java.time.ZoneId
 import kotlin.random.Random
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 
-private const val REFUSED_COOLDOWN_MS = 60L * 60 * 1000
-
 /**
  * What the app shows about refreshing feeds: while [running], [checked] of [total] followed creators are up to date.
- * [stopped] says why the last refresh ended early.
+ * [waitingForNetwork] while a running refresh waits for a connection. [stopped] says why the last refresh ended early,
+ * and [pausedUntil] is when checking may start again after YouTube asked PlainTube to slow down.
  */
 data class FeedStatus(
   val running: Boolean = false,
   val checked: Int = 0,
   val total: Int = 0,
   val stopped: StopReason? = null,
+  val waitingForNetwork: Boolean = false,
+  val pausedUntil: Long? = null,
 )
 
 /**
@@ -41,67 +45,103 @@ val NoFeedRefresh =
 /** Everything one refresh needs. */
 private data class RefreshContext(
   val library: PlainTubeDatabase,
+  val settings: DataStore<Preferences>,
   val source: ChannelVideoSource,
+  val network: NetworkWatch,
   val now: () -> Long,
   val random: Random,
+  val zone: ZoneId,
 )
 
-/** Checks the channels that are due, oldest first, saving each answer as it goes; null when nothing was due. */
+/**
+ * Checks the channels that are due, oldest first, within the cool-down and today's allowance of requests; null when
+ * nothing ran.
+ */
 private suspend fun RefreshContext.run(status: MutableState<FeedStatus>): RefreshResult? {
+  val limits = settings.feedLimits()
+  if (now() < limits.coolDownUntil) {
+    status.value = FeedStatus(stopped = StopReason.Refused, pausedUntil = limits.coolDownUntil)
+    return null
+  }
+  val budget = minOf(RUN_BUDGET, limits.requestsLeft(localDay(now(), zone)))
+  val due = library.channelChecks().dueCount(now())
+  return if (due == 0 || budget <= 0) null else checkDue(status, budget, due)
+}
+
+/** Checks up to [budget] of the [due] channels, saving each answer as it goes, and keeps the limits up to date. */
+private suspend fun RefreshContext.checkDue(status: MutableState<FeedStatus>, budget: Int, due: Int): RefreshResult {
   val checks = library.channelChecks()
-  val due = checks.dueCount(now())
-  if (due == 0) return null
   val total = checks.followedCount()
   status.value = FeedStatus(running = true, checked = total - due, total = total)
   val queue =
     CheckQueue(
       next = { limit, skip -> checks.due(now(), limit + skip.size).filterNot { it in skip }.take(limit) },
-      record = { results -> library.recordChecks(results, now(), random) },
+      record = { results ->
+        library.recordChecks(results, now(), random)
+        settings.updateFeedLimits { it.afterRequests(results.size, localDay(now(), zone)) }
+      },
     )
   val result =
-    checkDueChannels(queue, source, random = random) {
+    checkDueChannels(
+      queue,
+      source,
+      budget = budget,
+      random = random,
+      network = network,
+      onWaiting = { waiting -> status.value = status.value.copy(waitingForNetwork = waiting) },
+    ) {
       status.value = status.value.copy(checked = (status.value.checked + 1).coerceAtMost(total))
     }
-  status.value = FeedStatus(stopped = (result as? RefreshResult.Stopped)?.reason)
+  val refused = (result as? RefreshResult.Stopped)?.takeIf { it.reason == StopReason.Refused }
+  if (refused != null) {
+    settings.updateFeedLimits {
+      it.afterRequests(1, localDay(now(), zone)).afterRefusal(refused.retryAfterMs, now(), random)
+    }
+  } else {
+    settings.updateFeedLimits { it.afterCleanRun() }
+  }
+  status.value =
+    FeedStatus(
+      stopped = (result as? RefreshResult.Stopped)?.reason,
+      pausedUntil = refused?.let { settings.feedLimits().coolDownUntil },
+    )
   return result
 }
 
 /**
  * Refreshes followed creators' uploads from [source] in [scope], one due channel at a time, so a refresh that is paused
  * or cut short carries on where it stopped. Opening the app checks what is due; pulling to refresh also makes due every
- * channel not checked in the last 15 minutes. After YouTube refuses, further refreshes wait an hour, even when asked
- * for.
+ * channel not checked in the last 15 minutes. After YouTube refuses, nothing is asked until the saved cool-down ends,
+ * even after a restart or a pull.
  */
 fun feedRefresher(
   scope: CoroutineScope,
   library: PlainTubeDatabase,
+  settings: DataStore<Preferences>,
   source: ChannelVideoSource,
+  network: NetworkWatch = AlwaysOnline,
   now: () -> Long = System::currentTimeMillis,
   random: Random = Random.Default,
+  zone: ZoneId = ZoneId.systemDefault(),
 ): FeedRefresher {
-  val context = RefreshContext(library, source, now, random)
+  val context = RefreshContext(library, settings, source, network, now, random, zone)
   val status = mutableStateOf(FeedStatus())
   var job: Job? = null
-  var refusedUntil = 0L
 
   suspend fun dueFromPull() = library.channelChecks().dueNow(now(), checkedBefore = now() - PULL_RECHECK_MS)
 
   fun start(pulled: Boolean): Job? {
     val running = job?.takeIf { it.isActive }
-    return when {
-      running != null -> running.also { if (pulled) scope.launch { dueFromPull() } }
-      now() < refusedUntil -> null
-      else ->
-        scope
-          .launch {
-            if (pulled) dueFromPull()
-            val result = context.run(status)
-            if ((result as? RefreshResult.Stopped)?.reason == StopReason.Refused) {
-              refusedUntil = now() + REFUSED_COOLDOWN_MS
-            }
-          }
-          .also { job = it }
+    if (running != null) {
+      if (pulled) scope.launch { dueFromPull() }
+      return running
     }
+    return scope
+      .launch {
+        if (pulled && now() >= settings.feedLimits().coolDownUntil) dueFromPull()
+        context.run(status)
+      }
+      .also { job = it }
   }
 
   fun pause() {

@@ -44,4 +44,36 @@ class ChannelChecksTest {
     val stillQuiet = nextCheck(quiet, "UCquiet", ChannelFetch.Videos(emptyList()), now, Random(1))
     assertTrue(stillQuiet.nextDueAt - now in (6.3 * day).toLong()..(7.7 * day).toLong())
   }
+
+  @Test
+  fun failuresWaitAJitteredTimeThatGrowsUpToADay() {
+    val random = Random(9)
+    assertTrue((1..200).all { retryDelay(1, random) in 0..15 * 60 * 1000L })
+    assertTrue((1..200).all { retryDelay(3, random) in 0..60 * 60 * 1000L })
+    assertTrue((1..200).all { retryDelay(30, random) in 0..day })
+    assertTrue("full jitter reaches well past half the cap", (1..200).maxOf { retryDelay(30, random) } > day / 2)
+  }
+
+  @Test
+  fun aChannelIsCalledGoneOnlyAfterThreeDaysOfNotFound() {
+    var check: ChannelCheckEntity? = null
+    var at = now
+    repeat(2) {
+      check = nextCheck(check, "UCgone", ChannelFetch.NotFound, at, Random(it))
+      at += hour
+    }
+    assertEquals("two 404s on one day count once", 1, check!!.notFoundRun)
+    at += day
+    check = nextCheck(check, "UCgone", ChannelFetch.NotFound, at, Random(3))
+    assertEquals(false, check.looksGone)
+    assertTrue("checked again the next day", check.nextDueAt - at in (0.9 * day).toLong()..(1.1 * day).toLong())
+    at += day
+    check = nextCheck(check, "UCgone", ChannelFetch.NotFound, at, Random(4))
+    assertTrue(check.looksGone)
+    assertTrue("then weekly", check.nextDueAt - at >= (6.3 * day).toLong())
+
+    val back = nextCheck(check, "UCgone", ChannelFetch.Videos(emptyList()), at + day, Random(5))
+    assertEquals(false, back.looksGone)
+    assertEquals(0, back.notFoundRun)
+  }
 }
