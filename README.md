@@ -1,1 +1,49 @@
 # PlainTube
+
+PlainTube is an Android app for watching the YouTube creators you already follow, and nothing else. You bring your subscriptions over from a Google Takeout export, sort the creators into folders, and watch their latest videos newest first.
+
+PlainTube works with YouTube. It uses YouTube API Services and is not affiliated with or endorsed by YouTube or Google.
+
+## What it is, and what it is not
+
+- **No algorithm.** Upload date is the whole ranking. There is no recommendation, no trending page and no autoplay spiral.
+- **No Shorts.** Videos YouTube serves as Shorts are left out of every feed.
+- **Your folders.** Creators live in folders you name, such as Kitchen, Code or Wind down. Play a folder, or browse its newest videos.
+- **YouTube's own player.** Videos play in the official embedded player, with its controls and its ads, never smaller than YouTube allows inside the app. It docks while you browse and pauses when you leave the app or turn the screen off. Picture-in-picture is an option on Android 12 and later, off by default.
+- **The YouTube app is one tap away.** Any video can be opened in the YouTube app, where Premium features such as background play work.
+
+These limits are PlainTube's choice, not YouTube's. The YouTube app has the full experience.
+
+## How videos are fetched
+
+PlainTube has no server and no API key. To find new videos it reads each followed creator's public channel feed (`youtube.com/feeds/videos.xml`) on the phone, only when you open the app and the lists are more than six hours old, or when you pull to refresh. It never refreshes in the background, and it fetches a few channels at a time with short pauses in between. Thumbnails load from YouTube's image server.
+
+This feed is public but not documented as part of YouTube API Services. Before the first release, YouTube will be asked for written permission to use it through the YouTube API Services compliance process. If YouTube says no, the feed will be replaced or removed.
+
+## Privacy
+
+Everything PlainTube keeps (your library, folders, playlists, history and settings) stays on your phone. There is no account, no analytics, no crash reporting and no ads SDK. Cookies are off in the player, and every video is treated as made for kids for tracking purposes. Read [PRIVACY.md](PRIVACY.md) and [TERMS.md](TERMS.md) for the details.
+
+## Building
+
+You need JDK 21 and the Android SDK (compile SDK 37). Then:
+
+```sh
+./gradlew check assembleDebug
+```
+
+`check` runs ktfmt, detekt, Android Lint with warnings as errors, and the unit and Robolectric tests. The debug APK lands in `app/build/outputs/apk/debug/`. The app runs on Android 8.0 (API 26) and later.
+
+## Releases
+
+Releases are built and signed by [F-Droid](https://f-droid.org) from this public source code, so you can check what you installed. This repository holds no signing keys and the developer does not sign release builds. Store listing text and screenshots live in `fastlane/metadata/android/`, and changes are listed in [CHANGELOG.md](CHANGELOG.md).
+
+## Contributing
+
+Issues and pull requests are welcome at [github.com/DaniAkash/plaintube](https://github.com/DaniAkash/plaintube).
+
+## License
+
+PlainTube is free software: you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, either version 3 of the License, or (at your option) any later version. See [LICENSE](LICENSE).
+
+Bundled fonts (Bricolage Grotesque, Instrument Sans, DM Mono) are under the SIL Open Font License 1.1 and the Lucide icons under the ISC license; their license texts ship in `app/src/main/assets/licenses/`.

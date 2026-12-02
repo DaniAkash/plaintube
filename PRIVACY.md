@@ -1,0 +1,62 @@
+# PlainTube privacy policy
+
+Version 1, 1 December 2026.
+
+PlainTube is an open source Android app for watching the YouTube creators you choose. This policy says what PlainTube keeps, where it keeps it, and what YouTube sees when you watch. The app asks you to agree to it before you can use it.
+
+## PlainTube uses YouTube API Services
+
+Videos play in YouTube's embedded player, which is one of the YouTube API Services. What Google and YouTube collect is covered by the [Google Privacy Policy](http://www.google.com/policies/privacy), not by this one.
+
+## What stays on your phone
+
+There is no PlainTube account and no PlainTube server. Nothing you do in the app is sent to the people who make it.
+
+PlainTube keeps these on your phone only:
+
+- The subscriptions, playlists and watch history in the Google Takeout file you choose to import. The file itself is read once and not kept.
+- The folders and playlists you make, what you watch in PlainTube and where you stopped.
+- Titles, dates, lengths and thumbnails of your creators' videos.
+- Your settings.
+
+If you turned on your phone's own backup, Android may include this data in it. That backup is run by your phone's system, not by PlainTube.
+
+## Where the video lists come from
+
+To find new videos, PlainTube reads each followed creator's public channel feed from youtube.com. It does this when you open the app and the lists are more than six hours old, or when you pull to refresh. It never does it in the background. Thumbnails load from YouTube's image server, i.ytimg.com. These requests carry no account or identifier of yours beyond what every web request carries, such as your IP address.
+
+## What YouTube sees when you watch
+
+When you play a video, YouTube's player loads from youtube.com inside the app. YouTube may:
+
+- keep similar storage in the player, such as local storage, and collect data about what you watch;
+- let third parties serve content in the player, including advertisements;
+- receive PlainTube's app ID and, on phones with Google Play services, an attestation token from Google Play services.
+
+The player keeps no cookies: PlainTube turns cookies off in it. PlainTube does not block, change or add to what YouTube shows.
+
+## Every video is treated as made for kids
+
+YouTube asks apps that embed its player to check whether each video is made for kids and, for those videos, to turn off tracking. The only documented way to check needs a YouTube Data API key, which an open source app cannot include. So PlainTube treats every video as made for kids: cookies are always off in the player, third-party and partitioned ones included, PlainTube adds nothing to it that tracks you, and nothing about what you watch leaves your phone through PlainTube. YouTube's player itself still works as described above.
+
+## No tracking
+
+PlainTube has no analytics, no crash reporting, no advertising and no tracking of any kind. It does not sell or share your data.
+
+## Video details are refreshed within 30 days
+
+PlainTube refreshes the video details it keeps at least every 30 days, and deletes any it cannot refresh unless you saved that video to a folder, a playlist or your history.
+
+## Deleting your data
+
+In the app, About and settings, Delete all PlainTube data removes everything PlainTube keeps on your phone, including anything the player stored. Uninstalling the app removes it too.
+
+Deleting PlainTube's data does not affect anything stored by YouTube or Google. To delete that, use YouTube or your Google Account.
+
+## Changes
+
+When this policy changes, its version number goes up and the app asks you to agree again before you go on.
+
+## Contact
+
+Questions or concerns: open an issue at [github.com/DaniAkash/plaintube/issues](https://github.com/DaniAkash/plaintube/issues).

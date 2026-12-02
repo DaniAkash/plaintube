@@ -1,0 +1,209 @@
+package com.daniakash.plaintube.app
+
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.platform.LocalContext
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.daniakash.plaintube.components.feedback.Snackbars
+import com.daniakash.plaintube.components.player.PlayerController
+import com.daniakash.plaintube.components.playlist.shownPlaylists
+import com.daniakash.plaintube.components.sheets.Sheets
+import com.daniakash.plaintube.components.video.AddToPlaylistSheet
+import com.daniakash.plaintube.components.video.FolderPick
+import com.daniakash.plaintube.components.video.HandoffSheet
+import com.daniakash.plaintube.components.video.PlaylistPick
+import com.daniakash.plaintube.components.video.SaveToFolderSheet
+import com.daniakash.plaintube.components.video.VideoMarks
+import com.daniakash.plaintube.components.video.VideoMenuActions
+import com.daniakash.plaintube.components.video.VideoMenuSheet
+import com.daniakash.plaintube.modules.db.FolderVideoEntity
+import com.daniakash.plaintube.modules.db.PlainTubeDatabase
+import com.daniakash.plaintube.modules.db.addToPlaylist
+import com.daniakash.plaintube.modules.db.createPlaylist
+import com.daniakash.plaintube.modules.db.removeFromPlaylist
+import com.daniakash.plaintube.modules.db.toggleWatchLater
+import com.daniakash.plaintube.modules.handoff.openInYouTube
+import com.daniakash.plaintube.modules.handoff.watchUrl
+import com.daniakash.plaintube.modules.playback.PlayRequest
+import com.daniakash.plaintube.modules.playback.recordWatch
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.launch
+
+/** What any screen can do with a video beyond playing it: its menu, and handing it to the YouTube app. */
+data class VideoActions(
+  val openMenu: (String) -> Unit,
+  val saveToFolder: (String) -> Unit,
+  val addToPlaylist: (String) -> Unit,
+  val toggleWatchLater: (String) -> Unit,
+  val handoff: (PlayRequest, Boolean) -> Unit,
+)
+
+/** Everything the video sheets need from the shell. */
+private data class SheetDeps(
+  val library: PlainTubeDatabase,
+  val controller: PlayerController,
+  val sheets: Sheets,
+  val navigator: Navigator,
+  val snackbars: Snackbars,
+  val scope: CoroutineScope,
+  val play: (PlayRequest) -> Unit,
+  val openInApp: (String) -> Unit,
+)
+
+/** Saves a video to Watch later or takes it out, and says which. */
+private fun SheetDeps.flipWatchLater(id: String) {
+  scope.launch {
+    val saved = library.toggleWatchLater(id)
+    snackbars.show(if (saved) "Saved to Watch later" else "Removed from Watch later", null)
+  }
+}
+
+/** The video menu, Save to a folder and the YouTube app handoff, as sheets over the current screen. */
+@Composable
+fun rememberVideoActions(
+  library: PlainTubeDatabase,
+  controller: PlayerController,
+  sheets: Sheets,
+  navigator: Navigator,
+  snackbars: Snackbars,
+  play: (PlayRequest) -> Unit,
+): VideoActions {
+  val context = LocalContext.current
+  val scope = rememberCoroutineScope()
+  val deps =
+    SheetDeps(library, controller, sheets, navigator, snackbars, scope, play) { id ->
+      openInYouTube(context, watchUrl(id))
+      scope.launch { library.recordWatch(id, System.currentTimeMillis()) }
+    }
+  return VideoActions(
+    openMenu = { id -> sheets.open { MenuContent(id, deps) } },
+    saveToFolder = { id -> sheets.open { SaveToFolderContent(id, deps) } },
+    addToPlaylist = { id -> sheets.open { AddToPlaylistContent(id, deps) } },
+    toggleWatchLater = deps::flipWatchLater,
+    handoff = { request, fromButton -> sheets.open { HandoffContent(request, fromButton, deps) } },
+  )
+}
+
+@Composable
+private fun ColumnScope.MenuContent(id: String, deps: SheetDeps) {
+  val row by remember(id) { deps.library.feed().observeRow(id) }.collectAsStateWithLifecycle(null)
+  val watched by remember(id) { deps.library.history().observeWatched(id) }.collectAsStateWithLifecycle(false)
+  val inWatchLater by
+    remember(id) { deps.library.playlists().observeInWatchLater(id) }.collectAsStateWithLifecycle(false)
+  val creatorId = row?.video?.creatorId
+  VideoMenuSheet(
+    title = row?.video?.title.orEmpty(),
+    creatorName = row?.creatorName,
+    marks = VideoMarks(watched, inWatchLater),
+    actions =
+      VideoMenuActions(
+        onPlayNext = {
+          deps.sheets.close()
+          if (deps.controller.queue == null) {
+            deps.play(PlayRequest(listOf(id)))
+          } else {
+            deps.snackbars.show(if (deps.controller.playNext(id)) "Plays next" else "Already in your queue", null)
+          }
+        },
+        onAddToPlaylist = { deps.sheets.open { AddToPlaylistContent(id, deps) } },
+        onSaveToFolder = { deps.sheets.open { SaveToFolderContent(id, deps) } },
+        onToggleWatchLater = {
+          deps.sheets.close()
+          deps.flipWatchLater(id)
+        },
+        onToggleWatched = {
+          deps.sheets.close()
+          deps.scope.launch {
+            if (watched) deps.library.history().forget(id) else deps.library.recordWatch(id, System.currentTimeMillis())
+          }
+        },
+        onCreator =
+          creatorId?.let { cid ->
+            {
+              deps.sheets.close()
+              deps.controller.dock()
+              deps.navigator.go(Creator(cid))
+            }
+          },
+        onOpenInYouTube = { deps.sheets.open { HandoffContent(PlayRequest(listOf(id)), fromButton = true, deps) } },
+      ),
+  )
+}
+
+@Composable
+private fun ColumnScope.SaveToFolderContent(id: String, deps: SheetDeps) {
+  val library = deps.library
+  val row by remember(id) { library.feed().observeRow(id) }.collectAsStateWithLifecycle(null)
+  val creatorId = row?.video?.creatorId
+  val folders by remember { library.folders().observeSummaries() }.collectAsStateWithLifecycle(emptyList())
+  val viaCreator by
+    remember(creatorId) { creatorId?.let { library.creators().observeFolderIds(it) } ?: flowOf(emptyList()) }
+      .collectAsStateWithLifecycle(emptyList())
+  val pinned by remember(id) { library.pins().observeFolderIds(id) }.collectAsStateWithLifecycle(emptyList())
+  val picks = folders.map { summary ->
+    val folderId = summary.folder.id
+    val via = folderId in viaCreator
+    FolderPick(folderId, summary.folder.name, checked = via || folderId in pinned, viaCreator = via)
+  }
+  SaveToFolderSheet(
+    picks,
+    onToggle = { folderId, on ->
+      deps.scope.launch {
+        if (on) library.pins().pin(FolderVideoEntity(folderId, id)) else library.pins().unpin(folderId, id)
+      }
+    },
+    onDone = deps.sheets.close,
+  )
+}
+
+@Composable
+private fun ColumnScope.AddToPlaylistContent(id: String, deps: SheetDeps) {
+  val library = deps.library
+  val row by remember(id) { library.feed().observeRow(id) }.collectAsStateWithLifecycle(null)
+  val playlists by remember { library.playlists().observeSummaries() }.collectAsStateWithLifecycle(emptyList())
+  val holding by remember(id) { library.playlists().observePlaylistIds(id) }.collectAsStateWithLifecycle(emptyList())
+  val picks =
+    shownPlaylists(playlists).map { summary ->
+      PlaylistPick(summary.playlist.id, summary.playlist.name, summary.videoCount, summary.playlist.id in holding)
+    }
+  AddToPlaylistSheet(
+    title = row?.video?.title.orEmpty(),
+    picks = picks,
+    onToggle = { playlistId, on ->
+      deps.scope.launch {
+        if (on) library.addToPlaylist(playlistId, id) else library.removeFromPlaylist(playlistId, id)
+      }
+    },
+    onCreate = { name ->
+      deps.sheets.close()
+      deps.scope.launch {
+        library.createPlaylist(name, System.currentTimeMillis(), videoIds = listOf(id))
+        deps.snackbars.show("Added to $name", null)
+      }
+    },
+    onDone = deps.sheets.close,
+  )
+}
+
+@Composable
+private fun ColumnScope.HandoffContent(request: PlayRequest, fromButton: Boolean, deps: SheetDeps) {
+  val id = request.videoIds.getOrNull(request.startIndex) ?: request.videoIds.firstOrNull() ?: return
+  val row by remember(id) { deps.library.feed().observeRow(id) }.collectAsStateWithLifecycle(null)
+  HandoffSheet(
+    videoId = id,
+    title = row?.video?.title.orEmpty(),
+    fromButton = fromButton,
+    onStay = {
+      deps.sheets.close()
+      if (!fromButton) deps.controller.play(request)
+    },
+    onOpen = {
+      deps.sheets.close()
+      deps.openInApp(id)
+    },
+  )
+}

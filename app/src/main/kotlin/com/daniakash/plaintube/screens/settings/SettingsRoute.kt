@@ -1,0 +1,142 @@
+package com.daniakash.plaintube.screens.settings
+
+import android.content.Context
+import android.content.pm.PackageManager
+import android.net.Uri
+import androidx.activity.compose.LocalActivity
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.platform.LocalContext
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.daniakash.plaintube.app.AppGraph
+import com.daniakash.plaintube.app.ImportPick
+import com.daniakash.plaintube.app.LocalStopPlayback
+import com.daniakash.plaintube.app.Navigator
+import com.daniakash.plaintube.app.Welcome
+import com.daniakash.plaintube.app.appGraph
+import com.daniakash.plaintube.components.feedback.LocalSnackbars
+import com.daniakash.plaintube.components.feedback.Snackbars
+import com.daniakash.plaintube.components.legal.LegalSheet
+import com.daniakash.plaintube.components.sheets.LocalSheets
+import com.daniakash.plaintube.modules.data.BACKUP_FILE_NAME
+import com.daniakash.plaintube.modules.data.applyBackup
+import com.daniakash.plaintube.modules.data.decodeBackup
+import com.daniakash.plaintube.modules.data.deleteAllData
+import com.daniakash.plaintube.modules.data.encodeBackup
+import com.daniakash.plaintube.modules.data.exportBackup
+import com.daniakash.plaintube.modules.pip.canOfferPip
+import com.daniakash.plaintube.modules.settings.AppSettings
+import com.daniakash.plaintube.modules.settings.appSettings
+import com.daniakash.plaintube.modules.settings.updateSettings
+import com.daniakash.plaintube.ui.format.plural
+import java.io.IOException
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+
+/** The installed version name, or empty when the system does not say. */
+fun versionName(context: Context): String =
+  try {
+    context.packageManager.getPackageInfo(context.packageName, 0).versionName.orEmpty()
+  } catch (_: PackageManager.NameNotFoundException) {
+    ""
+  }
+
+private const val JSON = "application/json"
+
+@Composable
+fun SettingsRoute(nav: Navigator) {
+  val graph = appGraph
+  val store = graph.settings
+  val context = LocalContext.current
+  val sheets = LocalSheets.current
+  val snackbars = LocalSnackbars.current
+  val stopPlayback = LocalStopPlayback.current
+  val scope = rememberCoroutineScope()
+  val settings by remember(store) { store.appSettings() }.collectAsStateWithLifecycle(null)
+  val exporter =
+    rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument(JSON)) { uri ->
+      uri?.let { scope.exportTo(context, graph, it, snackbars) }
+    }
+  val importer =
+    rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+      uri?.let { scope.importFrom(context, graph, it, snackbars) }
+    }
+  val activity = LocalActivity.current
+  val pipOffered = remember(activity) { activity != null && canOfferPip(activity) }
+  val current = settings ?: return
+  fun update(change: (AppSettings) -> AppSettings) {
+    scope.launch { store.updateSettings(change) }
+  }
+  SettingsScreen(
+    SettingsView(
+      current,
+      remember(context) { versionName(context) },
+      pictureInPicture = current.pictureInPicture.takeIf { pipOffered },
+    ),
+    SettingsActions(
+      onThemeMode = { mode -> update { it.copy(themeMode = mode) } },
+      onWallpaperColors = { on -> update { it.copy(useWallpaperColors = on) } },
+      onOpenInYouTubeApp = { on -> update { it.copy(openInYouTubeApp = on) } },
+      onPictureInPicture = { on -> update { it.copy(pictureInPicture = on) } },
+      onReimport = { nav.go(ImportPick) },
+      onOpenLegal = { doc -> sheets.open { LegalSheet(doc, onClose = sheets.close) } },
+      onExport = { exporter.launch(BACKUP_FILE_NAME) },
+      onImportBackup = { importer.launch(arrayOf(JSON, "text/plain", "application/octet-stream")) },
+      onDeleteAll = {
+        sheets.open {
+          DeleteAllSheet(
+            onKeep = sheets.close,
+            onDelete = {
+              sheets.close()
+              stopPlayback()
+              graph.feeds.pause()
+              graph.importDraft.value = null
+              scope.launch {
+                deleteAllData(graph.library, graph.settings, graph.stores, context)
+                nav.setRoot(Welcome)
+                snackbars.show("All PlainTube data deleted from this phone", null)
+              }
+            },
+          )
+        }
+      },
+    ),
+  )
+}
+
+private fun CoroutineScope.exportTo(context: Context, graph: AppGraph, uri: Uri, snackbars: Snackbars) = launch {
+  val written =
+    try {
+      val text = encodeBackup(graph.library.exportBackup(System.currentTimeMillis()))
+      withContext(Dispatchers.IO) {
+        context.contentResolver.openOutputStream(uri, "wt")?.use { it.write(text.toByteArray()) } != null
+      }
+    } catch (_: IOException) {
+      false
+    }
+  snackbars.show(if (written) "Saved $BACKUP_FILE_NAME" else "Could not save the export", null)
+}
+
+private fun CoroutineScope.importFrom(context: Context, graph: AppGraph, uri: Uri, snackbars: Snackbars) = launch {
+  val text =
+    try {
+      withContext(Dispatchers.IO) {
+        context.contentResolver.openInputStream(uri)?.use { it.readBytes().decodeToString() }
+      }
+    } catch (_: IOException) {
+      null
+    }
+  val backup = text?.let(::decodeBackup)
+  if (backup == null) {
+    snackbars.show("That file is not a PlainTube export", null)
+  } else {
+    val counts = graph.library.applyBackup(backup, System.currentTimeMillis())
+    snackbars.show("Imported ${plural(counts.folders, "folder")} and ${plural(counts.playlists, "playlist")}", null)
+  }
+}

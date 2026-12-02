@@ -1,0 +1,39 @@
+package com.daniakash.plaintube.screens.creator
+
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.daniakash.plaintube.app.appGraph
+import com.daniakash.plaintube.modules.db.CreatorEntity
+import com.daniakash.plaintube.modules.db.FolderSummary
+import com.daniakash.plaintube.modules.db.VideoEntity
+
+/** What the Creator screen can ask for. */
+data class CreatorActions(
+  val onToggleFolder: (Long, Boolean) -> Unit,
+  val onNewFolder: () -> Unit,
+  val onPlay: (VideoEntity) -> Unit,
+  val onRemove: () -> Unit,
+)
+
+/** A creator, every folder (with which ones hold them) and their videos newest first. */
+data class CreatorData(
+  val creator: CreatorEntity?,
+  val folders: List<FolderSummary>,
+  val memberOf: Set<Long>,
+  val videos: List<VideoEntity>,
+)
+
+@Composable
+fun rememberCreatorData(id: String): CreatorData? {
+  val db = appGraph.library
+  val creatorState = remember(db, id) { db.creators().observe(id) }.collectAsStateWithLifecycle(Loading)
+  val folders by remember(db) { db.folders().observeSummaries() }.collectAsStateWithLifecycle(emptyList())
+  val memberOf by remember(db, id) { db.creators().observeFolderIds(id) }.collectAsStateWithLifecycle(emptyList())
+  val videos by remember(db, id) { db.videos().observeByCreator(id) }.collectAsStateWithLifecycle(emptyList())
+  val creator = creatorState.value
+  return if (creator === Loading) null else CreatorData(creator, folders, memberOf.toSet(), videos)
+}
+
+private val Loading = CreatorEntity(id = "", name = "", url = "", color = "", addedAt = 0, source = "")

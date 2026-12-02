@@ -1,6 +1,8 @@
 plugins {
   alias(libs.plugins.android.application)
   alias(libs.plugins.kotlin.compose)
+  alias(libs.plugins.ksp)
+  alias(libs.plugins.kotlin.serialization)
 }
 
 android {
@@ -25,6 +27,8 @@ android {
 
   buildFeatures { compose = true }
 
+  testOptions { unitTests.isIncludeAndroidResources = true }
+
   compileOptions {
     sourceCompatibility = JavaVersion.VERSION_21
     targetCompatibility = JavaVersion.VERSION_21
@@ -38,6 +42,12 @@ android {
     checkReleaseBuilds = true
     lintConfig = rootProject.file("config/lint/lint.xml")
   }
+}
+
+ksp {
+  arg("room.schemaLocation", layout.projectDirectory.dir("schemas").asFile.path)
+  // Room's generated Kotlin trips the strict compiler warnings; its Java output builds clean.
+  arg("room.generateKotlin", "false")
 }
 
 kotlin {
@@ -56,7 +66,33 @@ dependencies {
   implementation(libs.compose.foundation)
   implementation(libs.compose.material3)
   implementation(libs.compose.ui.tooling.preview)
+  implementation(libs.material.color.utilities)
+  implementation(libs.room.runtime)
+  implementation(libs.room.ktx)
+  implementation(libs.room.paging)
+  implementation(libs.paging.compose)
+  ksp(libs.room.compiler)
+  implementation(libs.datastore.preferences)
+  implementation(libs.navigation3.runtime)
+  implementation(libs.navigation3.ui)
+  implementation(libs.lifecycle.runtime.compose)
+  implementation(libs.kotlinx.serialization.json)
+  implementation(libs.androidx.webkit)
+  implementation(libs.jsoup)
+  implementation(libs.okhttp)
+  implementation(libs.coil.compose)
+  implementation(libs.coil.network.okhttp)
   debugImplementation(libs.compose.ui.tooling)
 
+  debugImplementation(libs.compose.ui.test.manifest)
+
   testImplementation(libs.junit4)
+  testImplementation(libs.robolectric)
+  testImplementation(libs.androidx.test.core)
+  testImplementation(libs.androidx.test.ext.junit)
+  testImplementation(platform(libs.compose.bom))
+  testImplementation(libs.compose.ui.test.junit4)
+  testImplementation(libs.kotlinx.coroutines.test)
+  testImplementation(libs.turbine)
+  testImplementation(libs.mockwebserver3)
 }
