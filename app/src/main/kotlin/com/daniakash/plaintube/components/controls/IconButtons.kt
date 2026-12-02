@@ -12,6 +12,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
@@ -23,7 +24,10 @@ import com.daniakash.plaintube.ui.theme.shadowS1
 
 private val IconButtonShape = RoundedCornerShape(14.dp)
 
-/** A 40 dp square icon button; [bare] drops the card background, as in the top bar. */
+/** How far a disabled icon button fades: the watch view's prev and next in the prototype. */
+private const val ICON_DISABLED_ALPHA = 0.35f
+
+/** A 40 dp square icon button; [bare] drops the card background, as in the top bar. Disabled, it fades. */
 @Composable
 fun PlainIconButton(
   icon: ImageVector,
@@ -32,6 +36,7 @@ fun PlainIconButton(
   modifier: Modifier = Modifier,
   bare: Boolean = false,
   enabled: Boolean = true,
+  disabledAlpha: Float = ICON_DISABLED_ALPHA,
 ) {
   val colors = plainTubeColors
   val source = remember { MutableInteractionSource() }
@@ -42,6 +47,7 @@ fun PlainIconButton(
       modifier
         .size(40.dp)
         .scaledBy(pressScaleOf(PRESS_ICON, source))
+        .alpha(if (enabled) 1f else disabledAlpha)
         .then(card)
         .clip(IconButtonShape)
         .clickable(

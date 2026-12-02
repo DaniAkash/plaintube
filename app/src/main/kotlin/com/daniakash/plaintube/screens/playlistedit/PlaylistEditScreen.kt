@@ -198,6 +198,8 @@ private fun PlaylistItem(row: FeedRow, index: Int, count: Int, now: Long, action
   }
 }
 
+private const val MINI_DISABLED_ALPHA = 0.3f
+
 @Composable
 private fun MiniButton(
   icon: ImageVector,
@@ -205,7 +207,7 @@ private fun MiniButton(
   enabled: Boolean = true,
   onClick: () -> Unit,
 ) {
-  PlainIconButton(icon, label, onClick, Modifier.size(32.dp), enabled = enabled)
+  PlainIconButton(icon, label, onClick, Modifier.size(32.dp), enabled = enabled, disabledAlpha = MINI_DISABLED_ALPHA)
 }
 
 @Composable
