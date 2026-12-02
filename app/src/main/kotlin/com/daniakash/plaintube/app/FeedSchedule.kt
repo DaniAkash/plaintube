@@ -11,8 +11,9 @@ import kotlinx.coroutines.launch
 
 /**
  * Whenever the app comes on screen, once its first screen is drawn: refreshes stale feeds, then deletes or hides
- * YouTube data older than 30 days. Refreshing pauses when the app leaves the screen; nothing runs in the background.
- * [lifecycle] is the whole app's, so a new or rotated activity neither stops nor restarts a refresh.
+ * YouTube data older than 30 days. Both stop when the app leaves the screen; nothing runs in the background. A clean-up
+ * cut short is safe: its database work is one transaction, and the next one does whatever is left. [lifecycle] is the
+ * whole app's, so a new or rotated activity neither stops nor restarts a refresh.
  */
 fun scheduleFeeds(
   lifecycle: Lifecycle,
@@ -28,11 +29,8 @@ fun scheduleFeeds(
         Lifecycle.Event.ON_START -> starting = scope.launch {
             graph.screenDrawn.first { it }
             if (onboarded()) {
-              val refresh = graph.feeds.refreshIfStale()
-              scope.launch {
-                refresh?.join()
-                keepWithinThirtyDays(graph.library, graph.settings, graph.stores, now())
-              }
+              graph.feeds.refreshIfStale()?.join()
+              keepWithinThirtyDays(graph.library, graph.settings, graph.stores, now())
             }
           }
         Lifecycle.Event.ON_STOP -> {

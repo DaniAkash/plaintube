@@ -245,6 +245,47 @@ class FeedRefresherTest {
   }
 
   @Test
+  fun aRefusalCountsEveryRequestAlreadySent() = runTest {
+    db.creators().upsert(many(10).map { creator(it) })
+    val allSent = CompletableDeferred<Unit>()
+    val source = ChannelVideoSource { id ->
+      asked += id
+      if (asked.size == PARALLEL_CHECKS) allSent.complete(Unit)
+      if (id != asked.first()) awaitCancellation()
+      allSent.await()
+      ChannelFetch.Refused(429)
+    }
+
+    feedRefresher(this, db, store, source, now = { 1_000 }).refreshIfStale()?.join()
+
+    assertEquals(PARALLEL_CHECKS, asked.size)
+    assertEquals(asked.size, store.feedLimits().requestsToday)
+    assertEquals("the cool-down is saved with it", 1, store.feedLimits().coolDownStep)
+  }
+
+  @Test
+  fun leavingTheAppCountsEveryRequestAlreadySent() = runTest {
+    db.creators().upsert(many(10).map { creator(it) })
+    val allSent = CompletableDeferred<Unit>()
+    val source = ChannelVideoSource { id ->
+      asked += id
+      if (asked.size >= 2) {
+        if (asked.size == 1 + PARALLEL_CHECKS) allSent.complete(Unit)
+        awaitCancellation()
+      }
+      ChannelFetch.Videos(emptyList())
+    }
+    val refresher = feedRefresher(this, db, store, source, now = { 1_000 })
+    val job = refresher.refreshIfStale()!!
+    allSent.await()
+    refresher.pause()
+    job.join()
+
+    assertEquals(1 + PARALLEL_CHECKS, asked.size)
+    assertEquals(asked.size, store.feedLimits().requestsToday)
+  }
+
+  @Test
   fun youTubeAnswersFromTheNetworkBecomeChecksAndACoolDown() = runTest {
     val server = MockWebServer()
     server.start()
