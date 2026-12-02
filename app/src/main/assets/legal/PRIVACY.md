@@ -1,6 +1,6 @@
 # PlainTube privacy policy
 
-Version 3, 2 December 2026.
+Version 4, 2 December 2026.
 
 PlainTube is an open source Android app for watching the YouTube channels you choose. This policy says what PlainTube keeps, where it keeps it, and what YouTube sees when you watch. The app asks you to agree to it before you can use it.
 
@@ -15,7 +15,7 @@ There is no PlainTube account and no PlainTube server. Nothing you do in the app
 PlainTube keeps these on your phone only:
 
 - The subscriptions, playlists and watch history in the Google Takeout file you choose to import. The file itself is read once and not kept.
-- The folders and playlists you make, what you watch in PlainTube and where you stopped.
+- The folders, playlists and queue you make, what you watch in PlainTube and where you stopped.
 - Titles, dates, lengths and thumbnails of your channels' videos.
 - Your settings.
 
@@ -35,9 +35,11 @@ When you play a video, YouTube's player loads from youtube.com inside the app. Y
 
 PlainTube does not block, change or add to what YouTube shows.
 
+When you open a video, your queue or a playlist in YouTube, PlainTube passes a link with those videos' IDs to the YouTube app, or to your browser without it. YouTube then sees which videos you opened. PlainTube sends nothing else, and only does this when you tap it.
+
 ## Every video is treated as made for kids
 
-YouTube asks apps that embed its player to check whether each video is made for kids and, for those videos, to turn off tracking. The only documented way to check needs a YouTube Data API key, which an open source app cannot include. So PlainTube treats every video as made for kids: cookies are always off in the player, third-party and partitioned ones included, PlainTube adds nothing to it that tracks you, and nothing about what you watch leaves your phone through PlainTube. YouTube's player itself still works as described above.
+YouTube asks apps that embed its player to check whether each video is made for kids and, for those videos, to turn off tracking. The only documented way to check needs a YouTube Data API key, which an open source app cannot include. So PlainTube treats every video as made for kids: cookies are always off in the player, third-party and partitioned ones included, PlainTube adds nothing to it that tracks you, and nothing about what you watch leaves your phone through PlainTube unless you open videos in YouTube yourself. YouTube's player itself still works as described above.
 
 ## No tracking
 
@@ -45,7 +47,7 @@ PlainTube has no analytics, no crash reporting, no advertising and no tracking o
 
 ## Video details are refreshed within 30 days
 
-PlainTube refreshes the video details it keeps at least every 30 days, and deletes any it cannot refresh unless you saved that video to a folder, a playlist or your history.
+PlainTube refreshes the video details it keeps at least every 30 days, and deletes any it cannot refresh unless you saved that video to a folder, a playlist, the queue or your history.
 
 ## Deleting your data
 

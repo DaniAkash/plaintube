@@ -10,7 +10,8 @@ PlainTube works with YouTube. It uses YouTube API Services and is not affiliated
 - **No Shorts.** Videos YouTube serves as Shorts are left out of every feed.
 - **Your folders.** Channels live in folders you name, such as Kitchen, Code or Wind down, in the order you drag them into. Play a folder, or browse its newest videos. A channel can be hidden and brought back, and a new one added from its channel link.
 - **YouTube's own player.** Videos play in the official embedded player, with its controls and its ads, never smaller than YouTube allows inside the app. It docks while you browse and pauses when it is out of sight. On Android 12 and later, leaving the app moves the video to picture-in-picture. You can turn this off in settings.
-- **The YouTube app is one tap away.** Any video can be opened in the YouTube app, where Premium features such as background play work.
+- **A queue that stays.** Add videos from the channel's and folder's lists under the player, or from any video's menu with Play next and Play last. Drag them into order. Tapping another video adds it to the end, closing the app keeps the queue, and only Clear empties it. One tap saves it as a playlist. It moves on only while the player is on screen.
+- **The YouTube app is one tap away.** A video, the queue or a playlist opens in the YouTube app in the same order, up to 50 videos at a time. Premium features such as background play work there. The list is not saved to your YouTube account.
 
 These limits are PlainTube's choice, not YouTube's. The YouTube app has the full experience.
 
@@ -24,7 +25,7 @@ This feed is public but not documented as part of YouTube API Services.
 
 ## Privacy
 
-Everything PlainTube keeps (your library, folders, playlists, history and settings) stays on your phone. PlainTube has no account, analytics, crash reporting or ads SDK. Cookies are off in the player, and every video is treated as made for kids for tracking purposes. Read [PRIVACY.md](PRIVACY.md) and [TERMS.md](TERMS.md) for the details.
+Everything PlainTube keeps (your library, folders, playlists, queue, history and settings) stays on your phone. PlainTube has no account, analytics, crash reporting or ads SDK. Cookies are off in the player, and every video is treated as made for kids for tracking purposes. Read [PRIVACY.md](PRIVACY.md) and [TERMS.md](TERMS.md) for the details.
 
 ## Building
 
