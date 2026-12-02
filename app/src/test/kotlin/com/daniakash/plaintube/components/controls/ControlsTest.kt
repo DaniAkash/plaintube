@@ -1,11 +1,15 @@
 package com.daniakash.plaintube.components.controls
 
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
@@ -14,10 +18,12 @@ import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.assertWidthIsAtLeast
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.daniakash.plaintube.ui.icons.LucideSearch
 import com.daniakash.plaintube.ui.theme.PlainTubeTheme
@@ -82,6 +88,22 @@ class ControlsTest {
     compose.onNodeWithText("All").assertIsSelected()
     compose.onNodeWithText("Curiosity").performClick().assertIsSelected()
     compose.onNodeWithText("All").assertIsNotSelected()
+  }
+
+  @Test
+  fun chipsInAScrollingRowShowTheirWholeText() {
+    compose.setContent {
+      PlainTubeTheme {
+        Row(Modifier.horizontalScroll(rememberScrollState())) {
+          PlainChip("Curiosity", selected = false, onClick = {})
+          PlainChip("Queue", selected = true, onClick = {}, count = 12)
+        }
+      }
+    }
+
+    compose.onNodeWithText("Curiosity", useUnmergedTree = true).assertWidthIsAtLeast(1.dp)
+    compose.onNodeWithText("Queue", useUnmergedTree = true).assertWidthIsAtLeast(1.dp)
+    compose.onNodeWithText("12", useUnmergedTree = true).assertWidthIsAtLeast(1.dp)
   }
 
   @Test
