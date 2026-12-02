@@ -25,6 +25,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextDecoration
@@ -64,6 +65,19 @@ fun LibraryScreen(data: LibraryData, actions: LibraryActions, modifier: Modifier
     if (data.unsorted.isNotEmpty()) {
       item(key = "unsorted-head") { Section("Unsorted") { Key("Sort them", actions.onSort, size = KeySize.Small) } }
       creatorRows("u", data.unsorted, data, actions)
+    }
+    if (data.hidden.isNotEmpty()) {
+      item(key = "hidden-head") { Section("Hidden") }
+      items(data.hidden, key = { "h-${it.id}" }) { creator ->
+        CreatorRow(creator, data.foldersByCreator[creator.id].orEmpty(), onOpen = { actions.onCreator(creator.id) }) {
+          Key(
+            "Show",
+            onClick = { actions.onShow(creator) },
+            size = KeySize.Small,
+            modifier = Modifier.semantics { contentDescription = "Show ${creator.name} again" },
+          )
+        }
+      }
     }
     item(key = "all-head") {
       Section("All creators") {
@@ -183,9 +197,15 @@ private fun Tile(icon: ImageVector, title: String, detail: String, onClick: () -
   }
 }
 
-/** A followed creator with the folders they are in; tapping opens them. */
+/** A followed creator with the folders they are in; tapping opens them. [content] replaces the chevron. */
 @Composable
-fun CreatorRow(creator: CreatorEntity, folders: List<String>, onOpen: () -> Unit, modifier: Modifier = Modifier) {
+fun CreatorRow(
+  creator: CreatorEntity,
+  folders: List<String>,
+  onOpen: () -> Unit,
+  modifier: Modifier = Modifier,
+  content: (@Composable () -> Unit)? = null,
+) {
   val colors = plainTubeColors
   Row(
     modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onOpen).padding(vertical = 8.dp),
@@ -208,6 +228,10 @@ fun CreatorRow(creator: CreatorEntity, folders: List<String>, onOpen: () -> Unit
         overflow = TextOverflow.Ellipsis,
       )
     }
-    Icon(LucideChevronRight, contentDescription = null, tint = colors.faint, modifier = Modifier.size(20.dp))
+    if (content != null) {
+      content()
+    } else {
+      Icon(LucideChevronRight, contentDescription = null, tint = colors.faint, modifier = Modifier.size(20.dp))
+    }
   }
 }

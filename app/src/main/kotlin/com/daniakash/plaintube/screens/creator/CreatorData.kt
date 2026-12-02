@@ -19,6 +19,8 @@ data class CreatorActions(
   val onNewFolder: () -> Unit,
   val onPlay: (VideoEntity) -> Unit,
   val onRemove: () -> Unit,
+  val onHide: () -> Unit,
+  val onShow: () -> Unit,
 )
 
 /**

@@ -39,6 +39,7 @@ import com.daniakash.plaintube.components.controls.Key
 import com.daniakash.plaintube.components.controls.KeySize
 import com.daniakash.plaintube.components.controls.KeyStyle
 import com.daniakash.plaintube.components.controls.NameField
+import com.daniakash.plaintube.ui.icons.LucideBan
 import com.daniakash.plaintube.ui.icons.LucideCheck
 import com.daniakash.plaintube.ui.icons.LucideClock
 import com.daniakash.plaintube.ui.icons.LucideExternalLink
@@ -59,7 +60,7 @@ private const val VIA_CREATOR_ALPHA = 0.6f
 /** Playlist names stay short enough for a cover caption. */
 const val PLAYLIST_NAME_MAX = 40
 
-/** What the video menu offers; [onCreator] is null when the creator is unknown. */
+/** What the video menu offers; [onCreator] and [onHideChannel] are null when the channel is unknown. */
 data class VideoMenuActions(
   val onPlayNext: () -> Unit,
   val onAddToPlaylist: () -> Unit,
@@ -68,6 +69,7 @@ data class VideoMenuActions(
   val onToggleWatched: () -> Unit,
   val onCreator: (() -> Unit)?,
   val onOpenInYouTube: () -> Unit,
+  val onHideChannel: (() -> Unit)? = null,
 )
 
 /** Where a video stands: whether it is watched and whether it is saved to Watch later. */
@@ -88,6 +90,7 @@ fun ColumnScope.VideoMenuSheet(title: String, creatorName: String?, marks: Video
     )
     MenuRow(LucideCheck, if (marks.watched) "Mark as not watched" else "Mark as watched", actions.onToggleWatched)
     if (actions.onCreator != null && creatorName != null) MenuRow(LucideUser, "Go to $creatorName", actions.onCreator)
+    if (actions.onHideChannel != null) MenuRow(LucideBan, "Hide channel", actions.onHideChannel)
     MenuRow(LucideExternalLink, "Open in the YouTube app", actions.onOpenInYouTube)
   }
 }

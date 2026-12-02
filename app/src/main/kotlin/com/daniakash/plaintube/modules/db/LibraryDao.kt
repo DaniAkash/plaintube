@@ -32,11 +32,18 @@ interface LibraryDao {
 
   @Query("SELECT COUNT(*) FROM watch_history") fun observeHistoryCount(): Flow<Int>
 
+  /** Hides the channel [id] from Home, folders, search and refresh, or shows it again. */
+  @Query("UPDATE creator SET hidden = :hidden WHERE id = :id") suspend fun setHidden(id: String, hidden: Boolean)
+
+  @Query("SELECT * FROM creator WHERE hidden = 1 ORDER BY name COLLATE NOCASE")
+  fun observeHidden(): Flow<List<CreatorEntity>>
+
   @Query(
     "SELECT id FROM video WHERE isShort = 0 AND (creatorId IN " +
       "(SELECT creatorId FROM folder_creator WHERE folderId = :folderId) " +
-      "OR id IN (SELECT videoId FROM folder_video WHERE folderId = :folderId)) " +
-      "ORDER BY publishedAt IS NULL, publishedAt DESC LIMIT :limit",
+      "OR id IN (SELECT videoId FROM folder_video WHERE folderId = :folderId)) AND " +
+      NOT_HIDDEN_CREATOR +
+      " ORDER BY publishedAt IS NULL, publishedAt DESC LIMIT :limit",
   )
   suspend fun latestInFolder(folderId: Long, limit: Int): List<String>
 

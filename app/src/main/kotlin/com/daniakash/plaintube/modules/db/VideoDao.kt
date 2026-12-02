@@ -21,7 +21,7 @@ interface VideoDao {
 
   @Query(
     "SELECT video.* FROM video JOIN creator ON creator.id = video.creatorId " +
-      "WHERE creator.followed = 1 AND video.isShort = 0 AND video.publishedAt IS NOT NULL " +
+      "WHERE creator.followed = 1 AND creator.hidden = 0 AND video.isShort = 0 AND video.publishedAt IS NOT NULL " +
       "ORDER BY video.publishedAt DESC LIMIT :limit",
   )
   fun observeFeed(limit: Int): Flow<List<VideoEntity>>
@@ -40,8 +40,9 @@ interface VideoDao {
   @Query(
     "SELECT id FROM video WHERE isShort = 0 AND (creatorId IN " +
       "(SELECT creatorId FROM folder_creator WHERE folderId = :folderId) " +
-      "OR id IN (SELECT videoId FROM folder_video WHERE folderId = :folderId)) " +
-      "ORDER BY publishedAt IS NULL, publishedAt DESC",
+      "OR id IN (SELECT videoId FROM folder_video WHERE folderId = :folderId)) AND " +
+      NOT_HIDDEN_CREATOR +
+      " ORDER BY publishedAt IS NULL, publishedAt DESC",
   )
   suspend fun idsInFolder(folderId: Long): List<String>
 

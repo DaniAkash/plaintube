@@ -12,6 +12,10 @@ private const val FEED_ROW =
     "LEFT JOIN watch_history h ON h.videoId = video.id " +
     "LEFT JOIN playback_progress p ON p.videoId = video.id "
 
+/** A video whose channel is not hidden; videos with no known channel count as shown. */
+const val NOT_HIDDEN_CREATOR =
+  "(video.creatorId IS NULL OR video.creatorId NOT IN (SELECT id FROM creator WHERE hidden = 1))"
+
 private const val IN_FOLDER =
   "(video.creatorId IN (SELECT creatorId FROM folder_creator WHERE folderId = :folderId) " +
     "OR video.id IN (SELECT videoId FROM folder_video WHERE folderId = :folderId))"
@@ -21,7 +25,9 @@ private const val IN_FOLDER =
 interface FeedDao {
   @Query(
     FEED_ROW +
-      "WHERE video.isShort = 0 AND p.positionSec > 5 " +
+      "WHERE video.isShort = 0 AND p.positionSec > 5 AND " +
+      NOT_HIDDEN_CREATOR +
+      " " +
       "AND (video.durationSec IS NULL OR p.positionSec < video.durationSec - 5) " +
       "ORDER BY p.updatedAt DESC LIMIT :limit",
   )
@@ -34,7 +40,9 @@ interface FeedDao {
 
   @Query(
     FEED_ROW +
-      "WHERE video.isShort = 0 AND video.title != '' AND (:folderId IS NULL OR " +
+      "WHERE video.isShort = 0 AND video.title != '' AND " +
+      NOT_HIDDEN_CREATOR +
+      " AND (:folderId IS NULL OR " +
       IN_FOLDER +
       ") AND (:text = '' OR video.title LIKE '%' || :text || '%' OR creator.name LIKE '%' || :text || '%') " +
       "ORDER BY video.publishedAt IS NULL, video.publishedAt DESC LIMIT :limit",
@@ -46,7 +54,9 @@ interface FeedDao {
 
   @Query(
     FEED_ROW +
-      "JOIN video_fts ON video.rowid = video_fts.rowid WHERE video_fts MATCH :match AND video.isShort = 0 " +
+      "JOIN video_fts ON video.rowid = video_fts.rowid WHERE video_fts MATCH :match AND video.isShort = 0 AND " +
+      NOT_HIDDEN_CREATOR +
+      " " +
       "ORDER BY video.publishedAt IS NULL, video.publishedAt DESC LIMIT :limit",
   )
   suspend fun search(match: String, limit: Int): List<FeedRow>
@@ -77,7 +87,8 @@ interface HomeFeedDao {
   @Query(
     FEED_ROW +
       "WHERE video.isShort = 0 AND video.publishedAt IS NOT NULL AND " +
-      "((creator.followed = 1 AND video.creatorId IN (SELECT creatorId FROM folder_creator)) " +
+      NOT_HIDDEN_CREATOR +
+      " AND ((creator.followed = 1 AND video.creatorId IN (SELECT creatorId FROM folder_creator)) " +
       "OR video.id IN (SELECT videoId FROM folder_video)) " +
       "ORDER BY video.publishedAt DESC, video.id",
   )
@@ -85,7 +96,7 @@ interface HomeFeedDao {
 
   @Query(
     FEED_ROW +
-      "WHERE creator.followed = 1 AND video.isShort = 0 AND video.publishedAt IS NOT NULL " +
+      "WHERE creator.followed = 1 AND creator.hidden = 0 AND video.isShort = 0 AND video.publishedAt IS NOT NULL " +
       "AND video.creatorId NOT IN (SELECT creatorId FROM folder_creator) " +
       "ORDER BY video.publishedAt DESC, video.id",
   )
@@ -94,6 +105,8 @@ interface HomeFeedDao {
   @Query(
     FEED_ROW +
       "WHERE video.isShort = 0 AND video.publishedAt IS NOT NULL AND " +
+      NOT_HIDDEN_CREATOR +
+      " AND " +
       IN_FOLDER +
       " ORDER BY video.publishedAt DESC, video.id",
   )

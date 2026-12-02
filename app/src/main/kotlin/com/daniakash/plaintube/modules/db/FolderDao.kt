@@ -19,13 +19,16 @@ interface FolderDao {
 
   @Query(
     "SELECT folder.*, " +
-      "(SELECT COUNT(*) FROM folder_creator fc WHERE fc.folderId = folder.id) AS creatorCount, " +
-      // Videos by the folder's creators, plus pinned videos by anyone else; two indexed counts instead of a scan.
-      "(SELECT COUNT(*) FROM folder_creator fc2 JOIN video v ON v.creatorId = fc2.creatorId " +
-      "WHERE fc2.folderId = folder.id AND v.isShort = 0) + " +
+      "(SELECT COUNT(*) FROM folder_creator fc JOIN creator c ON c.id = fc.creatorId " +
+      "WHERE fc.folderId = folder.id AND c.hidden = 0) AS creatorCount, " +
+      // Videos by the folder's shown creators, plus pinned videos by anyone else not hidden; two indexed counts.
+      "(SELECT COUNT(*) FROM folder_creator fc2 JOIN creator c2 ON c2.id = fc2.creatorId " +
+      "JOIN video v ON v.creatorId = fc2.creatorId " +
+      "WHERE fc2.folderId = folder.id AND c2.hidden = 0 AND v.isShort = 0) + " +
       "(SELECT COUNT(*) FROM folder_video fv JOIN video v ON v.id = fv.videoId " +
-      "WHERE fv.folderId = folder.id AND v.isShort = 0 AND (v.creatorId IS NULL OR v.creatorId NOT IN " +
-      "(SELECT creatorId FROM folder_creator fc3 WHERE fc3.folderId = folder.id))) AS videoCount " +
+      "WHERE fv.folderId = folder.id AND v.isShort = 0 AND (v.creatorId IS NULL OR (v.creatorId NOT IN " +
+      "(SELECT creatorId FROM folder_creator fc3 WHERE fc3.folderId = folder.id) AND v.creatorId NOT IN " +
+      "(SELECT id FROM creator WHERE hidden = 1)))) AS videoCount " +
       "FROM folder ORDER BY position, id",
   )
   fun observeSummaries(): Flow<List<FolderSummary>>
@@ -46,8 +49,9 @@ interface FolderDao {
   @Query(
     "SELECT * FROM video WHERE isShort = 0 AND (creatorId IN " +
       "(SELECT creatorId FROM folder_creator WHERE folderId = :folderId) " +
-      "OR id IN (SELECT videoId FROM folder_video WHERE folderId = :folderId)) " +
-      "ORDER BY publishedAt IS NULL, publishedAt DESC",
+      "OR id IN (SELECT videoId FROM folder_video WHERE folderId = :folderId)) AND " +
+      NOT_HIDDEN_CREATOR +
+      " ORDER BY publishedAt IS NULL, publishedAt DESC",
   )
   fun observeVideos(folderId: Long): Flow<List<VideoEntity>>
 

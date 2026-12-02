@@ -7,6 +7,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.daniakash.plaintube.components.creator.hideChannel
 import com.daniakash.plaintube.components.feedback.Snackbars
 import com.daniakash.plaintube.components.player.PlayerController
 import com.daniakash.plaintube.components.playlist.shownPlaylists
@@ -130,6 +131,13 @@ private fun ColumnScope.MenuContent(id: String, deps: SheetDeps) {
             }
           },
         onOpenInYouTube = { deps.sheets.open { HandoffContent(PlayRequest(listOf(id)), fromButton = true, deps) } },
+        onHideChannel =
+          creatorId?.let { cid ->
+            {
+              deps.sheets.close()
+              hideChannel(deps.scope, deps.library, deps.snackbars, cid, row?.creatorName ?: "Channel")
+            }
+          },
       ),
   )
 }

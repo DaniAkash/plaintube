@@ -4,6 +4,7 @@ import androidx.activity.ComponentActivity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
@@ -97,5 +98,22 @@ class CreatorScreenTest {
       assertNotNull(graph.library.videos().get("a2aaaaaaaaa"))
     }
     assertEquals(emptyList<String>(), graph.membership()["Curiosity"])
+  }
+
+  @Test
+  fun hidingAChannelAndBringingItBackFromLibrary() {
+    launch()
+    compose.awaitNode(hasText("Hide") and hasRole(Role.Button))
+    compose.onNode(hasText("Hide") and hasRole(Role.Button)).performScrollTo().performClick()
+    compose.awaitNode(hasText("Alpha hidden"))
+    compose.awaitNode(hasText("Hidden from Home and folders."))
+    compose.waitUntil(5_000) { runBlocking { graph.library.creators().get("UCtest0") }?.hidden == true }
+
+    compose.onNode(hasText("Library") and hasRole(Role.Tab)).performClick()
+    compose.awaitNode(isHeading("Hidden"))
+    compose.onNode(hasContentDescription("Show Alpha again")).performScrollTo().performClick()
+    compose.awaitNode(hasText("Alpha is back"))
+    compose.waitUntil(5_000) { runBlocking { graph.library.creators().get("UCtest0") }?.hidden == false }
+    compose.waitUntil(5_000) { compose.onAllNodes(isHeading("Hidden")).fetchSemanticsNodes().isEmpty() }
   }
 }

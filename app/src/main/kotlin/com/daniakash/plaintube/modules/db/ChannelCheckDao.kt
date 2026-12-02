@@ -7,7 +7,7 @@ import kotlinx.coroutines.flow.Flow
 
 private const val DUE =
   "FROM creator LEFT JOIN channel_check c ON c.creatorId = creator.id " +
-    "WHERE creator.followed = 1 AND COALESCE(c.nextDueAt, 0) <= :now "
+    "WHERE creator.followed = 1 AND creator.hidden = 0 AND COALESCE(c.nextDueAt, 0) <= :now "
 
 /** Per-creator feed check state. A followed creator without a row has never been checked and is due now. */
 @Dao
@@ -36,7 +36,7 @@ interface ChannelCheckDao {
   )
   suspend fun dueNow(now: Long, checkedBefore: Long): Int
 
-  @Query("SELECT COUNT(*) FROM creator WHERE followed = 1") suspend fun followedCount(): Int
+  @Query("SELECT COUNT(*) FROM creator WHERE followed = 1 AND hidden = 0") suspend fun followedCount(): Int
 
   /** Which of [ids] are still creators, so answers for one deleted meanwhile are not saved. */
   @Query("SELECT id FROM creator WHERE id IN (:ids)") suspend fun existingCreators(ids: List<String>): List<String>

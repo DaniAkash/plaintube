@@ -21,9 +21,9 @@ import androidx.room.RoomDatabase
       PlaybackProgressEntity::class,
       ChannelCheckEntity::class,
     ],
-  version = 3,
+  version = 4,
   exportSchema = true,
-  autoMigrations = [AutoMigration(from = 1, to = 2, spec = SeedChannelChecks::class)],
+  autoMigrations = [AutoMigration(from = 1, to = 2, spec = SeedChannelChecks::class), AutoMigration(from = 3, to = 4)],
 )
 abstract class PlainTubeDatabase : RoomDatabase() {
   abstract fun creators(): CreatorDao
