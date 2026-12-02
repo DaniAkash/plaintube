@@ -193,7 +193,7 @@ fun ShellQueueBar(shellPlayer: ShellPlayer, slots: PlayerSlots, modifier: Modifi
     remember(library, queue.current) { library.feed().observeRow(queue.current) }.collectAsStateWithLifecycle(null)
   QueueBar(
     place = queue.place(queue.current),
-    title = row?.video?.title.orEmpty().ifBlank { UNKNOWN_TITLE },
+    title = row?.video?.title?.ifBlank { UNKNOWN_TITLE }.orEmpty(),
     slot = slots.bar,
     onPlay = controller.togglePlay,
     onOpenQueue = controller.openQueue,

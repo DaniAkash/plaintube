@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableState
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -78,6 +79,15 @@ fun PlayerLayer(
   fill: Boolean = false,
   onPlay: (() -> Unit)? = null,
 ) {
+  val fresh = remember { mutableStateOf(true) }
+  // The slots still hold where an earlier player was; this one waits until they are laid out again.
+  SideEffect {
+    if (fresh.value) {
+      slots.watch.value = null
+      slots.dock.value = null
+      fresh.value = false
+    }
+  }
   val progress = remember { Animatable(if (docked) 1f else 0f) }
   // Moves the player between the two slots when it docks or expands.
   LaunchedEffect(docked) { progress.animateTo(if (docked) 1f else 0f, if (docked) dockIn() else watchExpand()) }
