@@ -17,12 +17,16 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToKey
 import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeDown
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.daniakash.plaintube.app.AppGraph
 import com.daniakash.plaintube.app.Home
 import com.daniakash.plaintube.modules.db.CreatorEntity
 import com.daniakash.plaintube.modules.db.FolderVideoEntity
 import com.daniakash.plaintube.modules.db.VideoEntity
+import com.daniakash.plaintube.modules.feeds.ChannelGroup
+import com.daniakash.plaintube.modules.feeds.FeedRefresher
 import com.daniakash.plaintube.modules.feeds.FeedStatus
 import com.daniakash.plaintube.modules.feeds.NoFeedRefresh
 import com.daniakash.plaintube.modules.feeds.StopReason
@@ -73,8 +77,8 @@ class HomeScreenTest {
     if (::graph.isInitialized) graph.library.close()
   }
 
-  private fun launch(): List<Long> {
-    graph = testGraph(folder.root)
+  private fun launch(feeds: FeedRefresher = NoFeedRefresh): List<Long> {
+    graph = testGraph(folder.root).copy(feeds = feeds)
     graph.seedCreators("Alpha", "Beta", "Cobalt")
     runBlocking {
       graph.library
@@ -256,6 +260,29 @@ class HomeScreenTest {
       .onNode(hasScrollToKeyAction() and SemanticsMatcher.keyIsDefined(SemanticsProperties.VerticalScrollAxisRange))
       .performScrollToNode(hasText("That's everything."))
     compose.onNode(branding).assertDoesNotExist()
+  }
+
+  @Test
+  fun pullingDownChecksTheSelectedTab() {
+    val pulled = mutableListOf<ChannelGroup>()
+    val refreshNow = { group: ChannelGroup ->
+      pulled += group
+      null
+    }
+    val folders = launch(NoFeedRefresh.copy(refreshNow = refreshNow))
+    fun pullOn(tab: String) {
+      compose.awaitNode(hasText(tab) and hasRole(Role.Tab))
+      compose.onNode(hasText(tab) and hasRole(Role.Tab)).performClick()
+      compose.awaitNode(hasText(tab) and hasRole(Role.Tab) and isSelected())
+      compose
+        .onNode(hasScrollToKeyAction() and SemanticsMatcher.keyIsDefined(SemanticsProperties.VerticalScrollAxisRange))
+        .performTouchInput { swipeDown() }
+      compose.waitForIdle()
+    }
+    pullOn("Kitchen")
+    pullOn("Unsorted")
+    pullOn("All")
+    assertEquals(listOf(ChannelGroup.InFolder(folders[0]), ChannelGroup.Unsorted, ChannelGroup.Sorted), pulled)
   }
 
   @Test

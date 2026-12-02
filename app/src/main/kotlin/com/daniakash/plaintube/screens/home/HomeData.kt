@@ -17,6 +17,7 @@ import com.daniakash.plaintube.modules.db.FeedRow
 import com.daniakash.plaintube.modules.db.FolderSummary
 import com.daniakash.plaintube.modules.db.PlainTubeDatabase
 import com.daniakash.plaintube.modules.db.folderSummaries
+import com.daniakash.plaintube.modules.feeds.ChannelGroup
 import com.daniakash.plaintube.modules.feeds.FeedStatus
 import java.util.WeakHashMap
 import kotlinx.coroutines.CoroutineScope
@@ -39,6 +40,14 @@ sealed interface HomeTab {
 
   data object Unsorted : HomeTab
 }
+
+/** The channels a pull to refresh on [tab] is about. */
+fun channelGroupOf(tab: HomeTab): ChannelGroup =
+  when (tab) {
+    HomeTab.All -> ChannelGroup.Sorted
+    is HomeTab.Folder -> ChannelGroup.InFolder(tab.id)
+    HomeTab.Unsorted -> ChannelGroup.Unsorted
+  }
 
 private const val FOLDER_KEY = "folder:"
 

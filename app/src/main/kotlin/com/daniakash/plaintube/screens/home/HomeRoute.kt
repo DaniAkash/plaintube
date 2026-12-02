@@ -41,7 +41,7 @@ fun HomeRoute(nav: Navigator, now: () -> Long = System::currentTimeMillis) {
       onPlay = { card -> play(PlayRequest(listOf(card.id))) },
       onCreator = { id -> nav.go(Creator(id)) },
       onSort = { nav.go(SortCreators) },
-      onRefresh = { feeds.refreshNow() },
+      onRefresh = { feeds.refreshNow(channelGroupOf(data.tab)) },
     ),
   )
 }

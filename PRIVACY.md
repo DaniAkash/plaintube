@@ -1,6 +1,6 @@
 # PlainTube privacy policy
 
-Version 2, 2 December 2026.
+Version 3, 2 December 2026.
 
 PlainTube is an open source Android app for watching the YouTube channels you choose. This policy says what PlainTube keeps, where it keeps it, and what YouTube sees when you watch. The app asks you to agree to it before you can use it.
 
@@ -23,7 +23,7 @@ If you turned on your phone's own backup, Android may include this data in it. T
 
 ## Where the video lists come from
 
-To find new videos, PlainTube reads each followed channel's public channel feed from youtube.com, and only while the app is open. When you open the app it checks the channels that are due, from every 6 hours for channels that uploaded in the last 2 days to once a week for quiet ones; pulling to refresh also checks any channel not checked in the last 15 minutes. It checks at most 300 channels each time you open the app and makes at most 2,500 requests a day, and it pauses for at least an hour when YouTube asks it to slow down. It never does it in the background. To do this it keeps, for each channel, when its feed was last checked and when it is next due; this stays on your phone with the rest of your library. Adding a channel by its link reads that channel's public feed once, to check it exists and get its name. Thumbnails load from YouTube's image server, i.ytimg.com. These requests carry no account or identifier of yours beyond what every web request carries, such as your IP address.
+To find new videos, PlainTube reads each followed channel's public channel feed from youtube.com, and only while the app is open. When you open the app it checks the channels that are due, from every 6 hours for channels that uploaded in the last 2 days to once a week for quiet ones; pulling to refresh also checks the selected tab's channels, except any checked in the last 15 minutes and quiet ones checked in the last day. It checks at most 300 channels each time you open the app and makes at most 2,500 requests a day, and it pauses for at least an hour when YouTube asks it to slow down. It never does it in the background. To do this it keeps, for each channel, when its feed was last checked and when it is next due; this stays on your phone with the rest of your library. Adding a channel by its link reads that channel's public feed once, to check it exists and get its name. Thumbnails load from YouTube's image server, i.ytimg.com. These requests carry no account or identifier of yours beyond what every web request carries, such as your IP address.
 
 ## What YouTube sees when you watch
 

@@ -29,12 +29,19 @@ interface ChannelCheckDao {
 
   @Query("SELECT MAX(lastSuccessAt) FROM channel_check") suspend fun lastSuccessAt(): Long?
 
-  /** Makes every channel not checked since [checkedBefore] due at [now]. */
+  /**
+   * Makes channels due at [now] that a pull may check again: those in [folderId], or in any folder when that is null,
+   * or in no folder when [filed] is false. Hidden channels are left out, and so are ones checked too recently.
+   */
   @Query(
     "UPDATE channel_check SET nextDueAt = :now WHERE nextDueAt > :now " +
-      "AND (lastCheckedAt IS NULL OR lastCheckedAt < :checkedBefore)",
+      "AND (lastCheckedAt IS NULL OR lastCheckedAt < :now - CASE WHEN newestVideoAt > :now - $REGULAR_UPLOAD_MS " +
+      "THEN $PULL_RECHECK_MS ELSE $QUIET_PULL_RECHECK_MS END) " +
+      "AND creatorId IN (SELECT id FROM creator WHERE followed = 1 AND hidden = 0) " +
+      "AND (creatorId IN (SELECT creatorId FROM folder_creator WHERE :folderId IS NULL OR folderId = :folderId)) " +
+      "= :filed",
   )
-  suspend fun dueNow(now: Long, checkedBefore: Long): Int
+  suspend fun dueNow(now: Long, folderId: Long?, filed: Boolean): Int
 
   @Query("SELECT COUNT(*) FROM creator WHERE followed = 1 AND hidden = 0") suspend fun followedCount(): Int
 

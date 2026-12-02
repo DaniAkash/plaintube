@@ -68,7 +68,7 @@ private val HowItWorks =
         "of sight.",
     "New videos" to
       "PlainTube reads each channel's public feed on youtube.com while the app is open. Busy channels are checked " +
-        "every few hours, quiet ones weekly. Pull down on Home to check now.",
+        "every few hours, quiet ones weekly. Pull down on Home to check that tab's channels.",
   )
 
 private val FeatureLimit =

@@ -10,8 +10,10 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.daniakash.plaintube.modules.db.ChannelCheckEntity
 import com.daniakash.plaintube.modules.db.CheckStatus
 import com.daniakash.plaintube.modules.db.CreatorEntity
+import com.daniakash.plaintube.modules.db.FolderCreatorEntity
 import com.daniakash.plaintube.modules.db.PlainTubeDatabase
 import com.daniakash.plaintube.modules.db.VideoEntity
+import com.daniakash.plaintube.modules.db.createFolder
 import java.io.File
 import java.time.ZoneOffset
 import kotlin.random.Random
@@ -132,12 +134,52 @@ class FeedRefresherTest {
     asked.clear()
 
     now += 10 * 60 * 1000
-    refresher.refreshNow()?.join()
+    refresher.refreshNow(ChannelGroup.Unsorted)?.join()
     assertEquals(emptyList<String>(), asked)
 
     now += 6 * 60 * 1000
-    refresher.refreshNow()?.join()
+    refresher.refreshNow(ChannelGroup.Unsorted)?.join()
     assertEquals(setOf("UCalpha", "UCbeta"), asked.toSet())
+  }
+
+  @Test
+  fun aPullChecksTheSelectedTabsChannelsExceptHiddenRecentAndQuietOnes() = runTest {
+    val now = 100 * 24 * hour
+    val kitchen = db.createFolder("Kitchen", now = 1)
+    val space = db.createFolder("Space", now = 1)
+    fun checked(id: String, hoursAgo: Double, newestDaysAgo: Int?) =
+      ChannelCheckEntity(
+        id,
+        lastCheckedAt = now - (hoursAgo * hour).toLong(),
+        newestVideoAt = newestDaysAgo?.let { now - it * 24 * hour },
+        nextDueAt = now + hour,
+      )
+    val checks =
+      listOf(
+        checked("UCbread", 0.5, 13),
+        checked("UCrecent", 0.2, 1),
+        checked("UCquiet", 23.0, 14),
+        checked("UCsilent", 23.0, null),
+        checked("UCquietyesterday", 25.0, 14),
+        checked("UChidden", 30.0, 1),
+        checked("UCmoon", 0.5, 1),
+        checked("UCloose", 0.5, 1),
+        checked("UCscheduled", 72.0, 20).copy(nextDueAt = now - hour),
+      )
+    db.creators().upsert(checks.map { creator(it.creatorId).copy(hidden = it.creatorId == "UChidden") })
+    val inKitchen = listOf("UCbread", "UCrecent", "UCquiet", "UCsilent", "UCquietyesterday", "UChidden")
+    db.folders().addCreators(inKitchen.map { FolderCreatorEntity(kitchen, it) } + FolderCreatorEntity(space, "UCmoon"))
+
+    suspend fun askedBy(group: ChannelGroup): Set<String> {
+      db.channelChecks().upsert(checks)
+      asked.clear()
+      feedRefresher(this, db, store, source, now = { now }).refreshNow(group)?.join()
+      return asked.toSet()
+    }
+    assertEquals(setOf("UCscheduled", "UCbread", "UCquietyesterday"), askedBy(ChannelGroup.InFolder(kitchen)))
+    assertEquals(setOf("UCscheduled", "UCmoon"), askedBy(ChannelGroup.InFolder(space)))
+    assertEquals(setOf("UCscheduled", "UCbread", "UCquietyesterday", "UCmoon"), askedBy(ChannelGroup.Sorted))
+    assertEquals(setOf("UCscheduled", "UCloose"), askedBy(ChannelGroup.Unsorted))
   }
 
   @Test
@@ -206,7 +248,7 @@ class FeedRefresherTest {
       ChannelFetch.Refused(429, retryAfterMs = 3 * hour)
     }
     val refresher = feedRefresher(this, db, store, refused, now = { 5_000 }, random = Random(4))
-    refresher.refreshNow()?.join()
+    refresher.refreshNow(ChannelGroup.Unsorted)?.join()
     val pausedUntil = store.feedLimits().coolDownUntil
     assertTrue(
       "Retry-After is longer than the first hour, so it wins",
@@ -218,11 +260,11 @@ class FeedRefresherTest {
     // A fresh refresher on the same store is the app after a restart.
     asked.clear()
     val restarted = feedRefresher(this, db, store, source, now = { 5_000 + 2 * hour })
-    restarted.refreshNow()?.join()
+    restarted.refreshNow(ChannelGroup.Unsorted)?.join()
     assertEquals(emptyList<String>(), asked)
     assertEquals(StopReason.Refused, restarted.status.value.stopped)
 
-    feedRefresher(this, db, store, source, now = { 5_000 + 4 * hour }).refreshNow()?.join()
+    feedRefresher(this, db, store, source, now = { 5_000 + 4 * hour }).refreshNow(ChannelGroup.Unsorted)?.join()
     assertEquals(setOf("UCalpha", "UCbeta"), asked.toSet())
     assertEquals("a clean refresh starts the next cool-down from an hour", 0, store.feedLimits().coolDownStep)
   }

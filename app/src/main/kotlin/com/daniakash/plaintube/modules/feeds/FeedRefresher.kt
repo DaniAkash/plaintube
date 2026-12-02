@@ -30,6 +30,17 @@ data class FeedStatus(
   val updatedAt: Long? = null,
 )
 
+/** Which followed channels a pull to refresh is about. */
+sealed interface ChannelGroup {
+  /** Every channel in at least one folder. */
+  data object Sorted : ChannelGroup
+
+  data class InFolder(val folderId: Long) : ChannelGroup
+
+  /** The channels not in any folder yet. */
+  data object Unsorted : ChannelGroup
+}
+
 /**
  * Starts and stops feed refreshes; starting returns the refresh in progress. A refresh only ever starts from something
  * the user did (opening the app with channels due, pulling to refresh, finishing an import) and stops when the app
@@ -38,7 +49,7 @@ data class FeedStatus(
 data class FeedRefresher(
   val status: State<FeedStatus>,
   val refreshIfStale: () -> Job?,
-  val refreshNow: () -> Job?,
+  val refreshNow: (ChannelGroup) -> Job?,
   val pause: () -> Unit,
   val source: ChannelVideoSource = ChannelVideoSource { ChannelFetch.Failed("No feed source") },
 )
@@ -162,9 +173,9 @@ private suspend fun RefreshContext.checkDue(
 
 /**
  * Refreshes followed creators' uploads from [source] in [scope], one due channel at a time, so a refresh that is paused
- * or cut short carries on where it stopped. Opening the app checks what is due; pulling to refresh also makes due every
- * channel not checked in the last 15 minutes. After YouTube refuses, nothing is asked until the saved cool-down ends,
- * even after a restart or a pull.
+ * or cut short carries on where it stopped. Opening the app checks what is due; pulling to refresh also makes due the
+ * channels of one [ChannelGroup] not checked in the last 15 minutes, or in the last day when quiet. After YouTube
+ * refuses, nothing is asked until the saved cool-down ends, even after a restart or a pull.
  */
 fun feedRefresher(
   scope: CoroutineScope,
@@ -185,17 +196,20 @@ fun feedRefresher(
     if (status.value.updatedAt == null) status.value = status.value.copy(updatedAt = last)
   }
 
-  suspend fun dueFromPull() = library.channelChecks().dueNow(now(), checkedBefore = now() - PULL_RECHECK_MS)
+  suspend fun dueFromPull(group: ChannelGroup) =
+    library
+      .channelChecks()
+      .dueNow(now(), (group as? ChannelGroup.InFolder)?.folderId, filed = group != ChannelGroup.Unsorted)
 
-  fun start(pulled: Boolean): Job? {
+  fun start(pulled: ChannelGroup?): Job? {
     val running = job?.takeIf { it.isActive }
     if (running != null) {
-      if (pulled) scope.launch { dueFromPull() }
+      if (pulled != null) scope.launch { dueFromPull(pulled) }
       return running
     }
     return scope
       .launch {
-        if (pulled && now() >= settings.feedLimits().coolDownUntil) dueFromPull()
+        if (pulled != null && now() >= settings.feedLimits().coolDownUntil) dueFromPull(pulled)
         context.run(status)
       }
       .also { job = it }
@@ -209,8 +223,8 @@ fun feedRefresher(
 
   return FeedRefresher(
     status,
-    refreshIfStale = { start(pulled = false) },
-    refreshNow = { start(pulled = true) },
+    refreshIfStale = { start(pulled = null) },
+    refreshNow = { start(pulled = it) },
     ::pause,
     source,
   )
