@@ -35,7 +35,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
@@ -46,8 +45,6 @@ import androidx.paging.compose.itemKey
 import com.daniakash.plaintube.components.controls.Key
 import com.daniakash.plaintube.components.controls.KeySize
 import com.daniakash.plaintube.components.controls.KeyStyle
-import com.daniakash.plaintube.components.controls.PlainChip
-import com.daniakash.plaintube.components.folder.folderColorOf
 import com.daniakash.plaintube.ui.format.plural
 import com.daniakash.plaintube.ui.motion.LocalScrollTip
 import com.daniakash.plaintube.ui.motion.RevealOnce
@@ -66,6 +63,7 @@ import kotlinx.coroutines.launch
 fun HomeScreen(data: HomeData, now: Long, actions: HomeActions, modifier: Modifier = Modifier) {
   val tip = rememberScrollTip()
   val list = rememberLazyListState()
+  val tabs = rememberTabsRow(data)
   val scope = rememberCoroutineScope()
   val fresh = rememberNewSinceTop(data, list)
   CompositionLocalProvider(LocalScrollTip provides tip.tilt) {
@@ -81,7 +79,7 @@ fun HomeScreen(data: HomeData, now: Long, actions: HomeActions, modifier: Modifi
           state = list,
           contentPadding = PaddingValues(start = 14.dp, end = 14.dp, bottom = 28.dp),
         ) {
-          item(key = "chips") { FolderChips(data, actions.onTab) }
+          item(key = "chips") { FolderChips(data, tabs, actions.onTab) }
           if (data.tab == HomeTab.Unsorted) item(key = "unsorted") { UnsortedHeader(data.unsorted, actions.onSort) }
           pickUp(data.pickUp, now, actions)
           item(key = "newest") { Section("Newest first") }
@@ -169,32 +167,6 @@ private fun NewVideosPill(count: Int, onClick: () -> Unit, modifier: Modifier = 
         .clickable(role = Role.Button, onClickLabel = "Go to the newest videos", onClick = onClick)
         .padding(horizontal = 14.dp, vertical = 8.dp),
   )
-}
-
-/** All, then the folders in their order, then Unsorted last while any channel is not in a folder. */
-@Composable
-private fun FolderChips(data: HomeData, onTab: (HomeTab) -> Unit) {
-  val colors = plainTubeColors
-  LazyRow(
-    Modifier.fillMaxWidth().padding(top = 4.dp, bottom = 8.dp).semantics { contentDescription = "Filter by folder" },
-    horizontalArrangement = Arrangement.spacedBy(8.dp),
-  ) {
-    item(key = "all") { PlainChip("All", selected = data.tab == HomeTab.All, onClick = { onTab(HomeTab.All) }) }
-    items(data.folders, key = { it.folder.id }) { summary ->
-      val tab = HomeTab.Folder(summary.folder.id)
-      PlainChip(
-        summary.folder.name,
-        selected = data.tab == tab,
-        onClick = { onTab(tab) },
-        dot = colors.folders.getValue(folderColorOf(summary.folder.color)),
-      )
-    }
-    if (data.unsorted > 0) {
-      item(key = "unsorted") {
-        PlainChip("Unsorted", selected = data.tab == HomeTab.Unsorted, onClick = { onTab(HomeTab.Unsorted) })
-      }
-    }
-  }
 }
 
 /** The top of the Unsorted tab: how many channels wait for a folder, and the way to sort them. */

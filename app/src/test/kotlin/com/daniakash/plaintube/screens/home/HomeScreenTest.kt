@@ -7,6 +7,7 @@ import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.getBoundsInRoot
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasScrollToKeyAction
 import androidx.compose.ui.test.hasText
@@ -228,6 +229,37 @@ class HomeScreenTest {
     compose.setContent { TestApp(graph, start = Home) }
     compose.awaitNode(hasText("Kitchen") and hasRole(Role.Tab) and isSelected())
     compose.waitUntil(PAGED) { visiblePlays() == listOf("Play Bread") }
+  }
+
+  private fun openOnSavedTab(key: (List<Long>) -> String) {
+    graph = testGraph(folder.root)
+    graph.seedCreators("Alpha", "Beta")
+    val folders = graph.seedFolders(*Array(15) { "Folder ${it + 1}" })
+    graph.file(folders.last(), 0)
+    runBlocking { graph.settings.updateSettings { it.copy(homeTab = key(folders)) } }
+    compose.setContent { TestApp(graph, start = Home) }
+  }
+
+  private fun awaitWholeTab(name: String) {
+    val tab = hasText(name) and hasRole(Role.Tab) and isSelected()
+    compose.awaitNode(tab, PAGED)
+    compose.waitForIdle()
+    val shown = compose.onNode(tab).getBoundsInRoot()
+    val row = compose.onNodeWithContentDescription("Filter by folder").getBoundsInRoot()
+    assertTrue("$name is cut off: $shown in $row", shown.left >= row.left && shown.right <= row.right)
+    assertTrue("$name has no width left", compose.onNode(tab).getUnclippedBoundsInRoot().right <= row.right)
+  }
+
+  @Test
+  fun aSavedFolderTabFarAlongTheRowIsInViewOnLaunch() {
+    openOnSavedTab { "folder:${it.last()}" }
+    awaitWholeTab("Folder 15")
+  }
+
+  @Test
+  fun aSavedUnsortedTabBehindManyFoldersIsInViewOnLaunch() {
+    openOnSavedTab { "unsorted" }
+    awaitWholeTab("Unsorted")
   }
 
   @Test
