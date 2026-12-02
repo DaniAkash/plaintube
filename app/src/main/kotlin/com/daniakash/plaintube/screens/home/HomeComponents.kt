@@ -40,7 +40,6 @@ import com.daniakash.plaintube.components.video.MoreOptionsButton
 import com.daniakash.plaintube.components.video.ThumbQuality
 import com.daniakash.plaintube.components.video.VideoThumb
 import com.daniakash.plaintube.components.video.watchProgress
-import com.daniakash.plaintube.modules.db.FeedRow
 import com.daniakash.plaintube.modules.feeds.FeedStatus
 import com.daniakash.plaintube.modules.feeds.StopReason
 import com.daniakash.plaintube.ui.format.plural
@@ -133,18 +132,17 @@ fun unsortedText(count: Int): AnnotatedString = lead("${plural(count, "creator")
 
 /** A feed video at full width: its still, the creator's coin, title, and who made it when. */
 @Composable
-fun VideoCard(row: FeedRow, now: Long, onPlay: () -> Unit, onCreator: (() -> Unit)?, modifier: Modifier = Modifier) {
+fun VideoCard(card: FeedCard, now: Long, onPlay: () -> Unit, onCreator: (() -> Unit)?, modifier: Modifier = Modifier) {
   val colors = plainTubeColors
-  val video = row.video
-  val title = video.title.ifBlank { "Title loads when you are online" }
-  val name = row.creatorName.orEmpty()
+  val title = card.title.ifBlank { "Title loads when you are online" }
+  val name = card.creatorName.orEmpty()
   Column(modifier.pressTilt().fillMaxWidth()) {
     VideoThumb(
-      video.id,
+      card.id,
       ThumbQuality.High,
-      durationSec = video.durationSec,
-      progress = watchProgress(row.positionSec, video.durationSec),
-      watched = row.watchedAt != null,
+      durationSec = card.durationSec,
+      progress = watchProgress(card.positionSec, card.durationSec),
+      watched = card.watched,
       modifier =
         Modifier.scrollTip(LocalScrollTip.current).clickable(role = Role.Button, onClick = onPlay).semantics {
           contentDescription = "Play $title"
@@ -154,7 +152,7 @@ fun VideoCard(row: FeedRow, now: Long, onPlay: () -> Unit, onCreator: (() -> Uni
       if (onCreator != null) {
         CreatorCoin(
           name.ifEmpty { "?" },
-          colors.folders.getValue(folderColorOf(row.creatorColor.orEmpty())),
+          colors.folders.getValue(folderColorOf(card.creatorColor.orEmpty())),
           modifier =
             Modifier.clip(CircleShape).clickable(role = Role.Button, onClick = onCreator).semantics {
               contentDescription = name.ifEmpty { "Creator" }
@@ -169,7 +167,7 @@ fun VideoCard(row: FeedRow, now: Long, onPlay: () -> Unit, onCreator: (() -> Uni
           overflow = TextOverflow.Ellipsis,
         )
         Text(
-          listOf(name, timeAgo(video.publishedAt, now)).filter { it.isNotEmpty() }.joinToString(", "),
+          listOf(name, timeAgo(card.publishedAt, now)).filter { it.isNotEmpty() }.joinToString(", "),
           style = MaterialTheme.typography.bodySmall.copy(fontSize = SubSize),
           color = colors.muted,
           maxLines = 1,
@@ -177,24 +175,23 @@ fun VideoCard(row: FeedRow, now: Long, onPlay: () -> Unit, onCreator: (() -> Uni
           modifier = Modifier.padding(top = 3.dp),
         )
       }
-      MoreOptionsButton(video.id, Modifier.offset(x = 6.dp, y = (-4).dp))
+      MoreOptionsButton(card.id, Modifier.offset(x = 6.dp, y = (-4).dp))
     }
   }
 }
 
 /** A narrow card for the pick-up row: still with a progress bar, title, creator and age. */
 @Composable
-fun SmallVideoCard(row: FeedRow, now: Long, onPlay: () -> Unit, modifier: Modifier = Modifier) {
-  val video = row.video
-  val title = video.title.ifBlank { "Title loads when you are online" }
+fun SmallVideoCard(card: FeedCard, now: Long, onPlay: () -> Unit, modifier: Modifier = Modifier) {
+  val title = card.title.ifBlank { "Title loads when you are online" }
   Column(
     modifier.pressTilt().clickable(role = Role.Button, onClickLabel = "Play $title", onClick = onPlay),
   ) {
     VideoThumb(
-      video.id,
+      card.id,
       ThumbQuality.Medium,
-      durationSec = video.durationSec,
-      progress = watchProgress(row.positionSec, video.durationSec),
+      durationSec = card.durationSec,
+      progress = watchProgress(card.positionSec, card.durationSec),
       modifier = Modifier.scrollTip(LocalScrollTip.current),
     )
     Text(
@@ -205,7 +202,7 @@ fun SmallVideoCard(row: FeedRow, now: Long, onPlay: () -> Unit, modifier: Modifi
       modifier = Modifier.padding(top = 10.dp),
     )
     Text(
-      listOfNotNull(row.creatorName, timeAgo(video.publishedAt, now).ifEmpty { null }).joinToString(", "),
+      listOfNotNull(card.creatorName, timeAgo(card.publishedAt, now).ifEmpty { null }).joinToString(", "),
       style = MaterialTheme.typography.bodySmall,
       color = plainTubeColors.muted,
       maxLines = 1,

@@ -24,7 +24,7 @@ fun HomeRoute(nav: Navigator, now: () -> Long = System::currentTimeMillis) {
     remember { now() },
     HomeActions(
       onChip = { chip = it },
-      onPlay = { row -> play(PlayRequest(listOf(row.video.id))) },
+      onPlay = { card -> play(PlayRequest(listOf(card.id))) },
       onCreator = { id -> nav.go(Creator(id)) },
       onSort = { nav.go(SortCreators) },
       onRefresh = { feeds.refreshNow() },

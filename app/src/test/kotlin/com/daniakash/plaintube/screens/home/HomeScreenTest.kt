@@ -13,6 +13,7 @@ import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollToKey
 import androidx.compose.ui.test.performScrollToNode
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.daniakash.plaintube.app.AppGraph
@@ -187,5 +188,45 @@ class HomeScreenTest {
         assertEquals("for $it", idle, top())
       }
     compose.onNodeWithText("Updated", substring = true).assertExists()
+  }
+
+  @Test
+  fun comingBackToHomeShowsTheFeedWithoutLoadingAgain() {
+    launch()
+    compose.awaitNode(hasContentDescription("Play Rockets"), PAGED)
+    compose.onNode(hasText("Folders") and hasRole(Role.Tab)).performClick()
+    compose.waitUntil(PAGED) {
+      compose.onAllNodes(hasContentDescription("Play Rockets")).fetchSemanticsNodes().isEmpty()
+    }
+
+    compose.onNode(hasText("Home") and hasRole(Role.Tab)).performClick()
+    compose.waitForIdle()
+    compose.onNodeWithContentDescription("Play Rockets").assertExists()
+  }
+
+  @Test
+  fun newVideosWhileScrolledShowAPillAndLeaveTheReaderWhereTheyWere() {
+    graph = testGraph(folder.root)
+    graph.seedCreators("Alpha")
+    (1..12).forEach { n ->
+      val id = "v${n.toString().padStart(2, '0')}vvvvvvvv"
+      graph.seedVideo(id, "Video $n", "UCtest0", at = n * 1_000L, seconds = 60)
+    }
+    compose.setContent { TestApp(graph, start = Home) }
+    compose.awaitNode(hasContentDescription("Play Video 12"), PAGED)
+    compose
+      .onNode(hasScrollToKeyAction() and SemanticsMatcher.keyIsDefined(SemanticsProperties.VerticalScrollAxisRange))
+      .performScrollToKey("v06vvvvvvvv")
+    compose.waitForIdle()
+    fun top() = compose.onNodeWithContentDescription("Play Video 6").fetchSemanticsNode().boundsInRoot.top
+    val before = top()
+
+    graph.seedVideo("v13vvvvvvvv", "Video 13", "UCtest0", at = 13_000L, seconds = 60)
+    compose.awaitNode(hasText("1 new video \u2191"), PAGED)
+    assertEquals(before, top())
+
+    compose.onNodeWithText("1 new video \u2191").performClick()
+    compose.awaitNode(hasContentDescription("Play Video 13"), PAGED)
+    compose.waitUntil(PAGED) { compose.onAllNodes(hasText("1 new video \u2191")).fetchSemanticsNodes().isEmpty() }
   }
 }
