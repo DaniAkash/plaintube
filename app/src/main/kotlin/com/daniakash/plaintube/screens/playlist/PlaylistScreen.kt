@@ -17,7 +17,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import com.daniakash.plaintube.components.attribution.FromYouTube
 import com.daniakash.plaintube.components.controls.Key
 import com.daniakash.plaintube.components.controls.KeyStyle
 import com.daniakash.plaintube.components.playlist.playlistSubtitle
@@ -62,8 +61,7 @@ private fun Header(summary: PlaylistSummary, cover: List<String>, actions: Playl
       textAlign = TextAlign.Center,
       modifier = Modifier.fillMaxWidth(),
     )
-    FromYouTube(Modifier.padding(top = 6.dp))
-    Row(Modifier.padding(top = 6.dp, bottom = 12.dp), horizontalArrangement = Arrangement.spacedBy(9.dp)) {
+    Row(Modifier.padding(top = 12.dp, bottom = 12.dp), horizontalArrangement = Arrangement.spacedBy(9.dp)) {
       Key(
         "Play",
         actions.onPlayAll,

@@ -25,7 +25,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.daniakash.plaintube.components.attribution.FromYouTube
 import com.daniakash.plaintube.components.controls.Key
 import com.daniakash.plaintube.components.controls.KeySize
 import com.daniakash.plaintube.components.controls.KeyStyle
@@ -104,7 +103,6 @@ private fun LazyGridScope.creatorHeader(
           textAlign = TextAlign.Center,
         )
         Text(creator.id, style = MonoStyle.copy(fontSize = 11.sp), color = colors.faint)
-        FromYouTube()
         if (creator.hidden) HiddenNote(actions.onShow)
         if (gone) {
           Text(

@@ -5,7 +5,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
-import androidx.compose.ui.test.assertHasClickAction
 import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasScrollToKeyAction
@@ -207,13 +206,15 @@ class HomeScreenTest {
   }
 
   @Test
-  fun youTubeIsNamedAsTheSourceUnderTheTabs() {
+  fun theFeedEndsWithoutYouTubeBranding() {
     launch()
     compose.awaitNode(hasContentDescription("Play Rockets"), PAGED)
-    compose.onNodeWithContentDescription("Videos from YouTube. Opens YouTube.").assertHasClickAction()
+    val branding = hasText("YouTube", substring = true) or hasContentDescription("YouTube", substring = true)
+    compose.onNode(branding).assertDoesNotExist()
     compose
       .onNode(hasScrollToKeyAction() and SemanticsMatcher.keyIsDefined(SemanticsProperties.VerticalScrollAxisRange))
       .performScrollToNode(hasText("That's everything."))
+    compose.onNode(branding).assertDoesNotExist()
   }
 
   @Test

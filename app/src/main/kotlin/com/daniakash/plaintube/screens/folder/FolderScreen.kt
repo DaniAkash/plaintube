@@ -24,7 +24,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import com.daniakash.plaintube.components.attribution.FromYouTube
 import com.daniakash.plaintube.components.controls.Key
 import com.daniakash.plaintube.components.controls.KeyStyle
 import com.daniakash.plaintube.components.controls.PlainChip
@@ -102,7 +101,6 @@ private fun LazyGridScope.folderHeader(view: FolderView, actions: FolderActions,
         thumbnails = view.allVideos.take(FOLDER_MODEL_THUMBS).map { it.id },
         scroll = scroll,
       )
-      FromYouTube(Modifier.padding(top = 6.dp))
       Text(
         folderStats(view.creators.size, view.allVideos),
         style = MaterialTheme.typography.bodyMedium,

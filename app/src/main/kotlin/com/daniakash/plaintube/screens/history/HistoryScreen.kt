@@ -20,7 +20,6 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import com.daniakash.plaintube.components.attribution.FromYouTube
 import com.daniakash.plaintube.components.controls.Key
 import com.daniakash.plaintube.components.video.VideoRow
 import com.daniakash.plaintube.modules.db.FeedRow
@@ -37,7 +36,6 @@ fun HistoryScreen(
 ) {
   val colors = plainTubeColors
   LazyColumn(modifier.fillMaxSize(), contentPadding = PaddingValues(start = 14.dp, end = 14.dp, bottom = 24.dp)) {
-    item(key = "source") { FromYouTube(Modifier.padding(bottom = 4.dp)) }
     if (rows.isEmpty()) {
       item(key = "empty") { Nothing() }
     } else {

@@ -43,7 +43,6 @@ import androidx.compose.ui.unit.dp
 import androidx.paging.LoadState
 import androidx.paging.compose.LazyPagingItems
 import androidx.paging.compose.itemKey
-import com.daniakash.plaintube.components.attribution.FromYouTube
 import com.daniakash.plaintube.components.controls.Key
 import com.daniakash.plaintube.components.controls.KeySize
 import com.daniakash.plaintube.components.controls.KeyStyle
@@ -83,7 +82,6 @@ fun HomeScreen(data: HomeData, now: Long, actions: HomeActions, modifier: Modifi
           contentPadding = PaddingValues(start = 14.dp, end = 14.dp, bottom = 28.dp),
         ) {
           item(key = "chips") { FolderChips(data, actions.onTab) }
-          item(key = "source") { FromYouTube(Modifier.padding(bottom = 4.dp)) }
           if (data.tab == HomeTab.Unsorted) item(key = "unsorted") { UnsortedHeader(data.unsorted, actions.onSort) }
           pickUp(data.pickUp, now, actions)
           item(key = "newest") { Section("Newest first") }
