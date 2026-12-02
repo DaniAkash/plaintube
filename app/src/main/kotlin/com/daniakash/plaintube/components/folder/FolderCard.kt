@@ -17,7 +17,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.dropShadow
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.RoundRect
@@ -28,11 +27,9 @@ import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
-import androidx.compose.ui.graphics.shadow.Shadow
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -177,7 +174,8 @@ private fun BoxScope.FolderCards(lift: () -> Float, cards: (@Composable BoxScope
             rotationZ = rotate
             translationY = size.height * shift
           }
-          .dropShadow(CardShape, Shadow(radius = 10.dp, color = CardShadow, offset = DpOffset(0.dp, 4.dp)))
+          // Elevation, not blur: the scenes redraw these cards every frame, and blurred shadows are costly to repeat.
+          .shadow(elevation = 4.dp, shape = CardShape, ambientColor = CardShadow, spotColor = CardShadow)
           .background(CardPaper, CardShape)
           .padding(3.dp),
       ) {
