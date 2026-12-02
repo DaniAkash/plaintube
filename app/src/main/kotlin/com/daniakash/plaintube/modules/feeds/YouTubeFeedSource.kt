@@ -37,16 +37,20 @@ fun feedHttpClient(context: Context): OkHttpClient =
 fun channelFeedUrl(channelId: String, base: HttpUrl = YouTube): HttpUrl =
   base.newBuilder().addPathSegments("feeds/videos.xml").addQueryParameter("channel_id", channelId).build()
 
-/** Latest uploads from each channel's public feed on youtube.com, the only source PlainTube reads. */
-fun youTubeFeedSource(client: OkHttpClient, base: HttpUrl = YouTube): ChannelVideoSource = ChannelVideoSource { id ->
-  withContext(Dispatchers.IO) {
-    try {
-      client.newCall(Request.Builder().url(channelFeedUrl(id, base)).build()).execute().use { it.toFetch(id) }
-    } catch (e: IOException) {
-      ChannelFetch.Failed(e.message ?: e.javaClass.simpleName)
+/**
+ * Latest uploads from each channel's public feed on youtube.com, the only source PlainTube reads. [client] is first
+ * built on the IO thread by the first fetch.
+ */
+fun youTubeFeedSource(client: Lazy<OkHttpClient>, base: HttpUrl = YouTube): ChannelVideoSource =
+  ChannelVideoSource { id ->
+    withContext(Dispatchers.IO) {
+      try {
+        client.value.newCall(Request.Builder().url(channelFeedUrl(id, base)).build()).execute().use { it.toFetch(id) }
+      } catch (e: IOException) {
+        ChannelFetch.Failed(e.message ?: e.javaClass.simpleName)
+      }
     }
   }
-}
 
 private fun Response.toFetch(channelId: String): ChannelFetch =
   when {

@@ -16,7 +16,7 @@ fun DebugRoute(route: Route) {
   if (route == PlayerLab) PlayerLabScreen()
 }
 
-/** Debug builds let Chrome DevTools inspect the player page. */
+/** Debug builds let Chrome DevTools inspect the player page. It starts WebView, so it runs when the player is made. */
 fun enableDebugTools() = WebView.setWebContentsDebuggingEnabled(true)
 
 /** Debug builds log the player's size on every layout, to check the 200 dp floor through each animation frame. */

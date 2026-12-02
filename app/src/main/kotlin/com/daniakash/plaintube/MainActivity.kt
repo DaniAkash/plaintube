@@ -15,7 +15,6 @@ import com.daniakash.plaintube.app.AppShell
 import com.daniakash.plaintube.app.FeedSchedule
 import com.daniakash.plaintube.app.LocalAppGraph
 import com.daniakash.plaintube.app.RouteContent
-import com.daniakash.plaintube.app.enableDebugTools
 import com.daniakash.plaintube.app.startRoute
 import com.daniakash.plaintube.components.player.LocalEmbedPlayer
 import com.daniakash.plaintube.components.player.rememberEmbedPlayer
@@ -35,10 +34,10 @@ class MainActivity : ComponentActivity() {
   override fun onCreate(savedInstanceState: Bundle?) {
     super.onCreate(savedInstanceState)
     enableEdgeToEdge()
-    enableDebugTools()
     val store = applicationContext.settingsStore
     val library = libraryDatabase(applicationContext)
-    val http = feedHttpClient(applicationContext)
+    // OkHttp's set-up is slow on a busy phone, so the first feed fetch builds the client off the main thread.
+    val http = lazy { feedHttpClient(applicationContext) }
     val source = youTubeFeedSource(http)
     val graph =
       AppGraph(

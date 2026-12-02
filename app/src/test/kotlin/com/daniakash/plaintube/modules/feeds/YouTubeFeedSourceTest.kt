@@ -32,7 +32,7 @@ class YouTubeFeedSourceTest {
 
   @After fun stop() = server.close()
 
-  private fun source() = youTubeFeedSource(client, server.url("/"))
+  private fun source() = youTubeFeedSource(lazyOf(client), server.url("/"))
 
   private fun ok(cacheControl: String, etag: String? = null) =
     MockResponse.Builder()
@@ -106,7 +106,7 @@ class YouTubeFeedSourceTest {
   fun anUnreachableServerIsAFailureNotACrash() = runTest {
     val url = server.url("/")
     server.close()
-    val fetch = youTubeFeedSource(client, url).latest(channel)
+    val fetch = youTubeFeedSource(lazyOf(client), url).latest(channel)
     assertTrue(fetch is ChannelFetch.Failed)
   }
 

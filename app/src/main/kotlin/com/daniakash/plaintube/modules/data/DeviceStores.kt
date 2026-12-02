@@ -19,10 +19,10 @@ data class DeviceStores(
 )
 
 /** The real stores: the feed HTTP cache, Coil's thumbnail caches, and the WebView's cookies, storage and cache. */
-fun deviceStores(context: Context, feeds: OkHttpClient): DeviceStores {
+fun deviceStores(context: Context, feeds: Lazy<OkHttpClient>): DeviceStores {
   val app = context.applicationContext
   return DeviceStores(
-    clearHttpCache = { withContext(Dispatchers.IO) { feeds.cache?.evictAll() } },
+    clearHttpCache = { withContext(Dispatchers.IO) { feeds.value.cache?.evictAll() } },
     clearImages = {
       val images = SingletonImageLoader.get(app)
       images.memoryCache?.clear()

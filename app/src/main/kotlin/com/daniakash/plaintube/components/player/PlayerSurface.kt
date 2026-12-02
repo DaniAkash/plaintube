@@ -23,6 +23,7 @@ import androidx.compose.ui.unit.toSize
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
+import com.daniakash.plaintube.app.enableDebugTools
 import com.daniakash.plaintube.modules.playback.PLAYER_MIN_DP
 import com.daniakash.plaintube.modules.playback.isMostlyVisible
 import com.daniakash.plaintube.modules.playback.playerHeightDp
@@ -38,7 +39,13 @@ val LocalEmbedPlayer = staticCompositionLocalOf<Lazy<EmbedPlayer>?> { null }
 @Composable
 fun rememberEmbedPlayer(): Lazy<EmbedPlayer> {
   val context = LocalContext.current
-  val player = remember(context) { lazy { EmbedPlayer(context) } }
+  val player =
+    remember(context) {
+      lazy {
+        enableDebugTools()
+        EmbedPlayer(context)
+      }
+    }
   DisposableEffect(player) { onDispose { if (player.isInitialized()) player.value.release() } }
   LifecycleEventEffect(Lifecycle.Event.ON_STOP) { if (player.isInitialized()) player.value.onHostStarted(false) }
   LifecycleEventEffect(Lifecycle.Event.ON_START) { if (player.isInitialized()) player.value.onHostStarted(true) }

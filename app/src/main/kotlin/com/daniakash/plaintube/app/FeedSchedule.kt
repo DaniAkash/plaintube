@@ -2,6 +2,7 @@ package com.daniakash.plaintube.app
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.withFrameNanos
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import com.daniakash.plaintube.modules.data.keepWithinThirtyDays
@@ -16,9 +17,10 @@ fun FeedSchedule(graph: AppGraph, onboarded: Boolean, now: () -> Long = System::
   val scope = rememberCoroutineScope()
   LifecycleEventEffect(Lifecycle.Event.ON_START) {
     if (onboarded) {
-      val refresh = graph.feeds.refreshIfStale()
       scope.launch {
-        refresh?.join()
+        // A cold start has the first screen to draw; the refresh and its database writes wait for that frame.
+        withFrameNanos {}
+        graph.feeds.refreshIfStale()?.join()
         keepWithinThirtyDays(graph.library, graph.settings, graph.stores, now())
       }
     }
