@@ -7,7 +7,6 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.daniakash.plaintube.modules.db.CreatorEntity
 import com.daniakash.plaintube.modules.db.PlainTubeDatabase
 import com.daniakash.plaintube.modules.feeds.ChannelFetch
-import com.daniakash.plaintube.modules.feeds.ChannelVideoSource
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.junit.After
@@ -27,7 +26,7 @@ class AddChannelTest {
 
   @After fun close() = db.close()
 
-  private fun source(answer: ChannelFetch) = ChannelVideoSource { id -> answer.also { asked += id } }
+  private fun source(answer: ChannelFetch?): suspend (String) -> ChannelFetch? = { id -> answer.also { asked += id } }
 
   private fun creator(id: String, followed: Boolean = true, hidden: Boolean = false) =
     CreatorEntity(id, "Known $id", "", "Sky", 1, "takeout", followed = followed, hidden = hidden)
@@ -68,7 +67,8 @@ class AddChannelTest {
   fun aMissingOrUnreachableChannelAddsNothing() = runTest {
     assertEquals(AddChannelResult.NotFound, db.addChannel("UCgone", source(ChannelFetch.NotFound), 5))
     assertEquals(AddChannelResult.Unreachable, db.addChannel("UCgone", source(ChannelFetch.Failed("offline")), 5))
-    assertEquals(AddChannelResult.Unreachable, db.addChannel("UCgone", source(ChannelFetch.Refused(429)), 5))
+    assertEquals(AddChannelResult.Paused, db.addChannel("UCgone", source(ChannelFetch.Refused(429)), 5))
+    assertEquals(AddChannelResult.Paused, db.addChannel("UCgone", source(null), 5))
     assertEquals(null, db.creators().get("UCgone"))
   }
 }

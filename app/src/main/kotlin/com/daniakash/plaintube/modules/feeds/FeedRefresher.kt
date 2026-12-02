@@ -44,14 +44,15 @@ sealed interface ChannelGroup {
 /**
  * Starts and stops feed refreshes; starting returns the refresh in progress. A refresh only ever starts from something
  * the user did (opening the app with channels due, pulling to refresh, finishing an import) and stops when the app
- * leaves the screen; nothing runs in the background.
+ * leaves the screen; nothing runs in the background. [checkOne] asks for one channel's feed on its own, within the same
+ * cool-down and daily allowance; null means they did not allow it and nothing was asked.
  */
 data class FeedRefresher(
   val status: State<FeedStatus>,
   val refreshIfStale: () -> Job?,
   val refreshNow: (ChannelGroup) -> Job?,
   val pause: () -> Unit,
-  val source: ChannelVideoSource = ChannelVideoSource { ChannelFetch.Failed("No feed source") },
+  val checkOne: suspend (String) -> ChannelFetch? = { ChannelFetch.Failed("No feed source") },
 )
 
 /** A refresher that never fetches. */
@@ -93,6 +94,24 @@ private suspend fun RefreshContext.charge(requests: CountedSource, change: (Feed
     val count = requests.takeNew()
     settings.updateFeedLimits { change(it.afterRequests(count, localDay(now(), zone))) }
   }
+
+/**
+ * Asks for [channelId]'s feed, counted against today's allowance before it is sent; null when a cool-down or the
+ * allowance rules it out. A refusal starts the saved cool-down.
+ */
+private suspend fun RefreshContext.fetchOne(channelId: String): ChannelFetch? {
+  var allowed = false
+  settings.updateFeedLimits { limits ->
+    val day = localDay(now(), zone)
+    allowed = now() >= limits.coolDownUntil && limits.requestsLeft(day) > 0
+    if (allowed) limits.afterRequests(1, day) else limits
+  }
+  val fetch = if (allowed) source.latest(channelId) else null
+  if (fetch is ChannelFetch.Refused) {
+    withContext(NonCancellable) { settings.updateFeedLimits { it.afterRefusal(fetch.retryAfterMs, now(), random) } }
+  }
+  return fetch
+}
 
 /**
  * Checks the channels that are due, oldest first, within the cool-down and today's allowance of requests; null when
@@ -221,11 +240,20 @@ fun feedRefresher(
     if (status.value.running) status.value = FeedStatus(updatedAt = status.value.updatedAt)
   }
 
+  suspend fun checkOne(channelId: String): ChannelFetch? =
+    context.fetchOne(channelId).also { fetch ->
+      if (fetch is ChannelFetch.Refused) {
+        pause()
+        status.value =
+          status.value.copy(stopped = StopReason.Refused, pausedUntil = settings.feedLimits().coolDownUntil)
+      }
+    }
+
   return FeedRefresher(
     status,
     refreshIfStale = { start(pulled = null) },
     refreshNow = { start(pulled = it) },
     ::pause,
-    source,
+    ::checkOne,
   )
 }

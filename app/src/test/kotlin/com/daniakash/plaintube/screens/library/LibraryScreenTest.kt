@@ -14,11 +14,15 @@ import androidx.compose.ui.test.performTextInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.daniakash.plaintube.app.AppGraph
 import com.daniakash.plaintube.app.Library
+import com.daniakash.plaintube.modules.db.CreatorEntity
 import com.daniakash.plaintube.modules.db.WatchHistoryEntity
 import com.daniakash.plaintube.modules.db.toggleWatchLater
 import com.daniakash.plaintube.modules.feeds.ChannelFetch
 import com.daniakash.plaintube.modules.feeds.ChannelVideoSource
+import com.daniakash.plaintube.modules.feeds.FeedLimits
 import com.daniakash.plaintube.modules.feeds.NoFeedRefresh
+import com.daniakash.plaintube.modules.feeds.feedRefresher
+import com.daniakash.plaintube.modules.feeds.updateFeedLimits
 import com.daniakash.plaintube.testing.PHONE
 import com.daniakash.plaintube.testing.TestApp
 import com.daniakash.plaintube.testing.awaitNode
@@ -29,6 +33,9 @@ import com.daniakash.plaintube.testing.seedCreators
 import com.daniakash.plaintube.testing.seedFolders
 import com.daniakash.plaintube.testing.seedVideo
 import com.daniakash.plaintube.testing.testGraph
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.After
@@ -106,10 +113,7 @@ class LibraryScreenTest {
     graph =
       testGraph(folder.root)
         .copy(
-          feeds =
-            NoFeedRefresh.copy(
-              source = ChannelVideoSource { ChannelFetch.Videos(emptyList(), channelName = "Kite Club") },
-            ),
+          feeds = NoFeedRefresh.copy(checkOne = { ChannelFetch.Videos(emptyList(), channelName = "Kite Club") }),
         )
     graph.seedCreators("Alpha")
     compose.setContent { TestApp(graph, start = Library) }
@@ -127,5 +131,33 @@ class LibraryScreenTest {
     compose.awaitNode(hasText("Kite Club added to Unsorted"))
     compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("Kite Club") and hasText("No folder"))
     assertEquals(true, runBlocking { graph.library.creators().get(id) }?.followed)
+  }
+
+  @Test
+  fun aPauseStopsNewChannelsButNotShowingAHiddenOne() {
+    val ids = listOf("UCabcdefghijklmnopqrstuv", "UChiddenhiddenhiddenhidd")
+    val scope = CoroutineScope(Dispatchers.Main)
+    var asked = 0
+    val source = ChannelVideoSource { ChannelFetch.Videos(emptyList()).also { asked++ } }
+    graph = testGraph(folder.root).let { it.copy(feeds = feedRefresher(scope, it.library, it.settings, source)) }
+    runBlocking {
+      graph.library.creators().upsert(listOf(CreatorEntity(ids[1], "Kite Club", "", "Sky", 1, "link", hidden = true)))
+      graph.settings.updateFeedLimits { FeedLimits(coolDownUntil = Long.MAX_VALUE) }
+    }
+    compose.setContent { TestApp(graph, start = Library) }
+    compose.awaitNode(hasText("Add channel") and hasRole(Role.Button))
+    compose.onNode(hasText("Add channel") and hasRole(Role.Button)).performClick()
+    compose.awaitNode(isHeading("Add a channel"))
+
+    compose.onNodeWithContentDescription("Channel link").performTextInput(ids[0])
+    compose.onNode(hasText("Add") and hasRole(Role.Button)).performClick()
+    compose.awaitNode(hasText("Checking is paused. Try again later."))
+
+    compose.onNodeWithContentDescription("Channel link").performTextClearance()
+    compose.onNodeWithContentDescription("Channel link").performTextInput(ids[1])
+    compose.onNode(hasText("Add") and hasRole(Role.Button)).performClick()
+    compose.awaitNode(hasText("Kite Club is back"))
+    assertEquals(0, asked)
+    scope.cancel()
   }
 }

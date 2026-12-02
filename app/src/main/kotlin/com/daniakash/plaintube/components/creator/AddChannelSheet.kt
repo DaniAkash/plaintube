@@ -54,6 +54,7 @@ fun addProblem(result: AddChannelResult): String? =
     is AddChannelResult.AlreadyFollowed -> "You already follow ${result.name}."
     AddChannelResult.NotFound -> "No channel found with that ID."
     AddChannelResult.Unreachable -> "Couldn't reach YouTube. Try again."
+    AddChannelResult.Paused -> "Checking is paused. Try again later."
     is AddChannelResult.Added,
     is AddChannelResult.Shown -> null
   }
@@ -136,7 +137,7 @@ fun rememberOpenAddChannel(now: () -> Long = System::currentTimeMillis): () -> U
           busy = true
           problem = null
           scope.launch {
-            val result = graph.library.addChannel(id, graph.feeds.source, now())
+            val result = graph.library.addChannel(id, graph.feeds.checkOne, now())
             busy = false
             problem = addProblem(result)
             when (result) {

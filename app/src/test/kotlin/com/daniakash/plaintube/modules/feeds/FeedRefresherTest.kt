@@ -270,6 +270,56 @@ class FeedRefresherTest {
   }
 
   @Test
+  fun oneChannelAskedForOnItsOwnKeepsToTheSameLimits() = runTest {
+    val now = 10L * 24 * hour
+    val day = localDay(now, ZoneOffset.UTC)
+    val sentAt = mutableListOf<Int>()
+    val counting = ChannelVideoSource { id ->
+      sentAt += store.feedLimits().requestsToday
+      source.latest(id)
+    }
+    val refresher = feedRefresher(this, db, store, counting, now = { now }, zone = ZoneOffset.UTC)
+
+    assertTrue(refresher.checkOne("UCalpha") is ChannelFetch.Videos)
+    assertEquals("already counted when it is sent", listOf(1), sentAt)
+
+    store.updateFeedLimits { FeedLimits(requestDay = day, requestsToday = DAILY_REQUESTS) }
+    assertEquals(null, refresher.checkOne("UCalpha"))
+    store.updateFeedLimits { FeedLimits(coolDownUntil = now + 1) }
+    assertEquals(null, refresher.checkOne("UCalpha"))
+    assertEquals(listOf("UCalpha"), asked)
+  }
+
+  @Test
+  fun aRefusalForOneChannelStartsTheSavedPauseAndStopsARunningRefresh() = runTest {
+    seed()
+    val refreshing = CompletableDeferred<Unit>()
+    val refusesNew = ChannelVideoSource { id ->
+      if (id == "UCnew") {
+        ChannelFetch.Refused(403)
+      } else {
+        refreshing.complete(Unit)
+        awaitCancellation()
+      }
+    }
+    val refresher = feedRefresher(this, db, store, refusesNew, now = { 5_000 }, random = Random(4))
+    val running = refresher.refreshIfStale()!!
+    refreshing.await()
+
+    assertEquals(ChannelFetch.Refused(403), refresher.checkOne("UCnew"))
+    running.join()
+
+    val limits = store.feedLimits()
+    assertTrue("paused for about an hour", limits.coolDownUntil - 5_000 in hour..(1.1 * hour).toLong())
+    assertEquals(1, limits.coolDownStep)
+    val status = refresher.status.value
+    assertEquals(
+      Triple(false, StopReason.Refused, limits.coolDownUntil),
+      Triple(status.running, status.stopped, status.pausedUntil),
+    )
+  }
+
+  @Test
   fun aDayAllowsOnlySoManyRequests() = runTest {
     db.creators().upsert(many(30).map { creator(it) })
     val now = 10L * 24 * hour
