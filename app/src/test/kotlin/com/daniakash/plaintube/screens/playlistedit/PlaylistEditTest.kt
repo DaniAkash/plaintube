@@ -13,6 +13,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextClearance
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTextReplacement
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.daniakash.plaintube.app.AppGraph
 import com.daniakash.plaintube.app.Playlists
@@ -71,12 +72,13 @@ class PlaylistEditTest {
   private fun add(title: String) {
     val search = hasContentDescription("Search your library")
     scrollTo(search)
-    compose.onNode(search).performTextClearance()
-    compose.onNode(search).performTextInput(title)
+    compose.onNode(search).performTextReplacement(title)
     val button = hasContentDescription("Add to playlist") and hasRole(Role.Switch)
     compose.waitUntil(5_000) { compose.onAllNodes(button).fetchSemanticsNodes().size == 1 }
     scrollTo(button)
     compose.onNode(button).performClick()
+    // Until the row shows it was added, the next search would find this row's old button and take the video out again.
+    compose.awaitNode(hasContentDescription("Remove from playlist") and hasRole(Role.Switch))
   }
 
   @Test
