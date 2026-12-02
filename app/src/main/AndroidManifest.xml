@@ -27,6 +27,7 @@
       android:exported="true"
       android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden|density"
       android:launchMode="singleTask"
+      android:windowSoftInputMode="adjustResize"
       android:supportsPictureInPicture="true">
       <intent-filter>
         <action android:name="android.intent.action.MAIN" />

@@ -7,7 +7,9 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.exclude
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
@@ -56,6 +58,10 @@ import kotlin.math.roundToInt
 private val SNACK_ABOVE_TABS = 88.dp
 private val SNACK_ABOVE_FOOTER = 92.dp
 private val SNACK_GAP = 8.dp
+
+/** The keyboard's height less the navigation bar, which the tab bar and sheets already pad for. */
+private val KeyboardAboveNavigation
+  @Composable get() = WindowInsets.ime.exclude(WindowInsets.navigationBars)
 
 private fun topBarSlotsIn(topBars: MutableMap<Route, TopBarContent>) =
   TopBarSlots(set = { route, content -> if (content == null) topBars.remove(route) else topBars[route] = content })
@@ -109,7 +115,8 @@ fun AppShell(
     LocalTopBarSlots provides topBarSlots,
     LocalPagesCovered provides (controller?.watching == true),
   ) {
-    Box(modifier.fillMaxSize().background(plainTubeColors.bg)) {
+    // The keyboard resizes the shell instead of panning the window, so the top bar stays on screen.
+    Box(modifier.fillMaxSize().background(plainTubeColors.bg).windowInsetsPadding(KeyboardAboveNavigation)) {
       val watching = controller?.watching == true
       val docked = controller?.docked == true
       // The open watch view covers the pages, so screen readers and tests should not find them under it.
