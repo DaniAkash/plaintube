@@ -12,10 +12,11 @@ import com.daniakash.plaintube.modules.db.PlainTubeDatabase
 import com.daniakash.plaintube.modules.feeds.FeedRefresher
 import com.daniakash.plaintube.modules.feeds.NoFeedRefresh
 import com.daniakash.plaintube.modules.takeout.ImportDraft
+import kotlinx.coroutines.flow.MutableStateFlow
 
 /**
  * What screens need from outside Compose: the library, the settings store, an import in progress, feeds and the caches
- * kept beside them.
+ * kept beside them. [screenDrawn] turns true once the first screen is on the display.
  */
 data class AppGraph(
   val library: PlainTubeDatabase,
@@ -23,6 +24,7 @@ data class AppGraph(
   val importDraft: MutableState<ImportDraft?> = mutableStateOf(null),
   val feeds: FeedRefresher = NoFeedRefresh,
   val stores: DeviceStores = DeviceStores(),
+  val screenDrawn: MutableStateFlow<Boolean> = MutableStateFlow(false),
 )
 
 val LocalAppGraph = staticCompositionLocalOf<AppGraph?> { null }

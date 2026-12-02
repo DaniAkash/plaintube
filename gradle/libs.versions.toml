@@ -49,6 +49,7 @@ turbine = { module = "app.cash.turbine:turbine", version.ref = "turbine" }
 navigation3-runtime = { module = "androidx.navigation3:navigation3-runtime", version.ref = "navigation3" }
 navigation3-ui = { module = "androidx.navigation3:navigation3-ui", version.ref = "navigation3" }
 lifecycle-runtime-compose = { module = "androidx.lifecycle:lifecycle-runtime-compose", version.ref = "lifecycle" }
+lifecycle-process = { module = "androidx.lifecycle:lifecycle-process", version.ref = "lifecycle" }
 kotlinx-serialization-json = { module = "org.jetbrains.kotlinx:kotlinx-serialization-json", version.ref = "serializationJson" }
 androidx-webkit = { module = "androidx.webkit:webkit", version.ref = "webkit" }
 jsoup = { module = "org.jsoup:jsoup", version.ref = "jsoup" }
