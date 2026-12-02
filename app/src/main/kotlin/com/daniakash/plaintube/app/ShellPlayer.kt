@@ -16,6 +16,7 @@ import com.daniakash.plaintube.components.player.CantPlayPrompt
 import com.daniakash.plaintube.components.player.Dock
 import com.daniakash.plaintube.components.player.DockActions
 import com.daniakash.plaintube.components.player.EmbedPlayer
+import com.daniakash.plaintube.components.player.FullscreenEffect
 import com.daniakash.plaintube.components.player.PictureInPictureEffect
 import com.daniakash.plaintube.components.player.PlayerController
 import com.daniakash.plaintube.components.player.PlayerLayer
@@ -30,6 +31,7 @@ import com.daniakash.plaintube.modules.settings.appSettings
 import com.daniakash.plaintube.screens.watch.WatchActions
 import com.daniakash.plaintube.screens.watch.WatchLayer
 import com.daniakash.plaintube.ui.format.plural
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
 
 /** Stops whatever is playing and clears the queue; the shell provides it. */
@@ -67,6 +69,11 @@ fun rememberShellPlayer(
   val openInApp = settings?.openInYouTubeApp == true
   val embed = player?.takeIf { it.isInitialized() }?.value
   PictureInPictureEffect(controller, embed, settings?.pictureInPicture == true)
+  val current = controller.queue?.current
+  val playing by
+    remember(graph, current) { current?.let { graph.library.feed().observeRow(it) } ?: flowOf(null) }
+      .collectAsStateWithLifecycle(null)
+  FullscreenEffect(embed?.fullscreen, wide = playing?.video?.isShort != true)
   if (embed != null) {
     val context = LocalContext.current
     CantPlayPrompt(

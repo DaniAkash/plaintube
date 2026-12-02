@@ -80,6 +80,10 @@ class EmbedPlayer(private val context: Context) {
   var windowBounds by mutableStateOf<IntRect?>(null)
     internal set
 
+  /** YouTube's fullscreen view while the player's fullscreen button is on. */
+  var fullscreen by mutableStateOf<FullscreenView?>(null)
+    private set
+
   /** The WebView now hosting the player; replaced if Android kills its renderer. */
   var webView: WebView by mutableStateOf(newWebView())
     private set
@@ -174,7 +178,9 @@ class EmbedPlayer(private val context: Context) {
           queued.forEach { view.evaluateJavascript(it, null) }
           queued.clear()
         },
+        onFullscreen = { fullscreen = it },
         onGone = {
+          fullscreen = null
           (view.parent as? ViewGroup)?.removeView(view)
           view.destroy()
           pageLoaded = false
@@ -195,6 +201,7 @@ internal fun configurePlayerWebView(
   onMessage: (PlayerEvent) -> Unit,
   onResize: (widthDp: Int, heightDp: Int) -> Unit,
   onLoaded: () -> Unit,
+  onFullscreen: (FullscreenView?) -> Unit,
   onGone: () -> Unit,
 ) {
   applyPlayerWebConfig(view)
@@ -211,7 +218,7 @@ internal fun configurePlayerWebView(
     }
   }
   view.webViewClient = PlayerPageClient(applicationId, onLoaded = onLoaded, onGone = onGone)
-  view.webChromeClient = PopupCatcher(applicationId)
+  view.webChromeClient = PlayerChromeClient(applicationId, onFullscreen)
   view.addOnLayoutChangeListener { v, l, t, r, b, ol, ot, or, ob ->
     val width = r - l
     val height = b - t
@@ -256,8 +263,25 @@ private class PlayerPageClient(
   }
 }
 
-/** YouTube's logo and title open new windows; catch the address and hand it to the YouTube app or the browser. */
-private class PopupCatcher(private val applicationId: String) : WebChromeClient() {
+/**
+ * Hands YouTube's fullscreen view to the app, which shows it over the whole window. YouTube's logo and title open new
+ * windows; their address goes to the YouTube app or the browser.
+ */
+private class PlayerChromeClient(
+  private val applicationId: String,
+  private val onFullscreen: (FullscreenView?) -> Unit,
+) : WebChromeClient() {
+  override fun onShowCustomView(view: View, callback: CustomViewCallback) {
+    onFullscreen(
+      FullscreenView(view) {
+        callback.onCustomViewHidden()
+        onFullscreen(null)
+      },
+    )
+  }
+
+  override fun onHideCustomView() = onFullscreen(null)
+
   override fun onCreateWindow(view: WebView, isDialog: Boolean, isUserGesture: Boolean, resultMsg: Message): Boolean {
     if (!isUserGesture) return false
     val catcher = WebView(view.context)
