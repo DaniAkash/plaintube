@@ -84,6 +84,12 @@ class WatchTest {
 
   private fun tab(name: String) = compose.onNode(hasText(name) and hasRole(Role.Tab))
 
+  /** Folder tabs appear once the library has been asked where the video is filed. */
+  private fun openTab(name: String) {
+    compose.awaitNode(hasText(name) and hasRole(Role.Tab))
+    tab(name).performClick()
+  }
+
   /** The watch view's one scrolling column, which always holds the row of tabs. */
   private fun column() = compose.onNode(hasScrollToNodeAction() and hasAnyDescendant(hasContentDescription("Lists")))
 
@@ -134,7 +140,7 @@ class WatchTest {
     launch { Creator("UCtest0") }
     play("Rockets")
     tab("Alpha").assertIsSelected()
-    tab("Curiosity").assertExists()
+    compose.awaitNode(hasText("Curiosity") and hasRole(Role.Tab))
     tab("Queue").assertDoesNotExist()
 
     compose.awaitNode(hasContentDescription("Add to queue: Orbits"))
@@ -145,7 +151,7 @@ class WatchTest {
     compose.onNodeWithText("1 of 2", substring = true).assertExists()
     compose.awaitNode(hasText("In queue, 2 of 2"))
 
-    tab("Curiosity").performClick()
+    openTab("Curiosity")
     compose.awaitNode(hasContentDescription("Add to queue: Bread"))
     listItem(hasContentDescription("Add to queue: Bread")).performClick()
     compose.awaitNode(hasText("Plays last, 3 of 3"))
@@ -158,7 +164,7 @@ class WatchTest {
   fun aFoldersListLeavesOutHiddenChannels() {
     launch { Creator("UCtest0") }
     play("Rockets")
-    tab("Curiosity").performClick()
+    openTab("Curiosity")
     compose.awaitNode(hasText("Bread") and hasRole(Role.Button))
 
     runBlocking { graph.library.library().setHidden("UCtest1", true) }
@@ -193,10 +199,10 @@ class WatchTest {
     launch(player) { Creator("UCtest0") }
     play("Rockets")
     compose.playerPlays(player, "a1aaaaaaaaa")
-    tab("Curiosity").performClick()
+    openTab("Curiosity")
     compose.awaitNode(hasContentDescription("Add to queue: Bread"))
     listItem(hasContentDescription("Add to queue: Bread")).performClick()
-    tab("Alpha").performClick()
+    openTab("Alpha")
     compose.awaitNode(hasText("Orbits") and hasRole(Role.Button))
 
     compose.playerReports(player, PlaybackState.Ended)
@@ -215,7 +221,7 @@ class WatchTest {
   fun aChannelInNoFolderCanBeFiledFromItsTab() {
     launch { Creator("UCtest2") }
     play("Loose")
-    tab("No folder").performClick()
+    openTab("No folder")
     compose.awaitNode(hasText("Not in a folder"))
     compose.onNodeWithText("Add Gamma to a folder to see that folder's videos here.").assertExists()
     compose.onNode(hasText("Curiosity") and hasRole(Role.Tab)).performClick()
@@ -232,7 +238,7 @@ class WatchTest {
     launch { Creator("UCtest2") }
     (1..150).forEach { graph.seedVideo("g%010d".format(it), "Gem $it", "UCtest2", at = 1_000L - it, seconds = 60) }
     play("Loose")
-    tab("Gamma").performClick()
+    openTab("Gamma")
     compose.awaitNode(hasText("Gem 1") and hasRole(Role.Button))
     column().performScrollToNode(hasText("Gem 45"))
     compose.waitForIdle()
