@@ -151,6 +151,24 @@ class HomeScreenTest {
     compose.waitUntil(PAGED) { visiblePlays() == listOf("Play Rockets", "Play Bread") }
   }
 
+  @Test
+  fun aVideoKeptInAFolderByAnUnsortedChannelStaysOutOfAll() {
+    val folders = launch()
+    runBlocking {
+      graph.library.folders().pinVideo(FolderVideoEntity(folders[0], "c1ccccccccc"))
+      graph.library.folders().pinVideo(FolderVideoEntity(folders[0], "h1hhhhhhhhh"))
+    }
+    compose.awaitNode(hasContentDescription("Play Rockets"), PAGED)
+    compose.onNode(hasText("Kitchen") and hasRole(Role.Tab)).performClick()
+    compose.waitUntil(PAGED) { visiblePlays() == listOf("Play From the history", "Play Comet", "Play Bread") }
+
+    compose.onNode(hasText("Unsorted") and hasRole(Role.Tab)).performClick()
+    compose.waitUntil(PAGED) { visiblePlays() == listOf("Play Comet") }
+
+    compose.onNode(hasText("All") and hasRole(Role.Tab)).performClick()
+    compose.waitUntil(PAGED) { visiblePlays() == listOf("Play Rockets", "Play Bread") }
+  }
+
   /** The titles on the Continue watching cards, left to right. */
   private fun continueCards(): List<String> =
     compose

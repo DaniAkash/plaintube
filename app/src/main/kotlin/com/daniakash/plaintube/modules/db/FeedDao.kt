@@ -93,10 +93,8 @@ interface HomeFeedDao {
   @Query(
     FEED_ROW +
       "WHERE video.isShort = 0 AND video.publishedAt IS NOT NULL AND " +
-      NOT_HIDDEN_CREATOR +
-      " AND ((creator.followed = 1 AND video.creatorId IN (SELECT creatorId FROM folder_creator)) " +
-      "OR video.id IN (SELECT videoId FROM folder_video)) " +
-      "ORDER BY video.publishedAt DESC, video.id",
+      BY_SORTED_CREATOR +
+      " ORDER BY video.publishedAt DESC, video.id",
   )
   fun sorted(): PagingSource<Int, FeedRow>
 
