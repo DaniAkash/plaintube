@@ -14,10 +14,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
-import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
@@ -25,13 +23,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.derivedStateOf
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -41,9 +33,6 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.paging.LoadState
-import androidx.paging.compose.LazyPagingItems
-import androidx.paging.compose.itemKey
 import com.daniakash.plaintube.components.controls.Key
 import com.daniakash.plaintube.components.controls.KeySize
 import com.daniakash.plaintube.components.controls.KeyStyle
@@ -64,14 +53,14 @@ import kotlinx.coroutines.launch
 @Composable
 fun HomeScreen(data: HomeData, now: Long, actions: HomeActions, modifier: Modifier = Modifier) {
   val tip = rememberScrollTip()
-  val list = rememberLazyListState()
+  val list = data.feed.list
   val tabs = rememberTabsRow(data)
   val scope = rememberCoroutineScope()
-  val fresh = rememberNewSinceTop(data, list)
+  val toTop: () -> Unit = { scope.launch { list.animateScrollToItem(0) } }
   CompositionLocalProvider(LocalScrollTip provides tip.tilt) {
     Column(modifier.fillMaxSize()) {
       RefreshStatusLine(data.status, now)
-      FolderChips(data, tabs, actions.onTab)
+      FolderChips(data, tabs, onTab = { if (it == data.tab) toTop() else actions.onTab(it) })
       PullToRefreshBox(
         isRefreshing = false,
         onRefresh = actions.onRefresh,
@@ -85,37 +74,21 @@ fun HomeScreen(data: HomeData, now: Long, actions: HomeActions, modifier: Modifi
           // An item that is always there keeps a list at its top there when a row appears above the feed.
           item(key = "top") { Spacer(Modifier.height(4.dp)) }
           if (data.tab == HomeTab.Unsorted) item(key = "unsorted") { UnsortedHeader(data.unsorted, actions.onSort) }
-          pickUp(data.pickUp, now, actions)
+          pickUp(data.feed.pickUp, now, actions)
           item(key = "newest") { Section("Newest first") }
           feed(data, now, actions)
-          if (!data.feed.isFirstLoad()) item(key = "end") { EndOfFeed() }
+          if (data.feed.videos?.complete == true) item(key = "end") { EndOfFeed() }
         }
-        if (fresh > 0) {
+        if (data.feed.fresh > 0) {
           NewVideosPill(
-            fresh,
-            onClick = { scope.launch { list.animateScrollToItem(0) } },
+            data.feed.fresh,
+            onClick = toTop,
             modifier = Modifier.align(Alignment.TopCenter).padding(top = 8.dp),
           )
         }
       }
     }
   }
-}
-
-/**
- * How many videos arrived above the newest one the reader last had at the top of the feed, while they were scrolled
- * down. Zero while the list is at the top, where new videos simply appear.
- */
-@Composable
-private fun rememberNewSinceTop(data: HomeData, list: LazyListState): Int {
-  val feed = data.feed
-  val newest = if (feed.itemCount > 0) feed.peek(0)?.id else null
-  var seenNewest by remember(data.tab) { mutableStateOf(newest) }
-  val atTop by remember(list) { derivedStateOf { list.firstVisibleItemIndex == 0 } }
-  // The newest card depends on paging loads and the scroll position on the reader, neither of which has an event
-  // handler here; this keeps the newest card seen at the top in step with both.
-  LaunchedEffect(atTop, newest) { if (atTop || seenNewest == null) seenNewest = newest }
-  return if (atTop) 0 else feed.itemSnapshotList.items.indexOfFirst { it.id == seenNewest }.coerceAtLeast(0)
 }
 
 private fun LazyListScope.pickUp(cards: List<FeedCard>, now: Long, actions: HomeActions) {
@@ -132,17 +105,10 @@ private fun LazyListScope.pickUp(cards: List<FeedCard>, now: Long, actions: Home
   }
 }
 
-/** Nothing to show yet because the first page is still loading, as after a folder chip changes. */
-private fun LazyPagingItems<FeedCard>.isFirstLoad(): Boolean = itemCount == 0 && loadState.refresh is LoadState.Loading
-
 private fun LazyListScope.feed(data: HomeData, now: Long, actions: HomeActions) {
-  val feed = data.feed
-  if (feed.itemCount == 0 && !feed.isFirstLoad()) {
-    item(key = "empty") { EmptyFeed(data, actions.onSort) }
-    return
-  }
-  items(feed.itemCount, key = feed.itemKey { it.id }) { index ->
-    val card = feed[index] ?: return@items
+  val cards = data.feed.videos?.cards ?: return
+  if (cards.isEmpty()) item(key = "empty") { EmptyFeed(data, actions.onSort) }
+  items(cards, key = { it.id }, contentType = { VIDEO_ITEM }) { card ->
     RevealOnce(card.id, revealedCards, LocalScrollTip.current, Modifier.padding(bottom = 20.dp)) {
       VideoCard(
         card,

@@ -32,6 +32,7 @@ import com.daniakash.plaintube.modules.pip.canOfferPip
 import com.daniakash.plaintube.modules.settings.AppSettings
 import com.daniakash.plaintube.modules.settings.appSettings
 import com.daniakash.plaintube.modules.settings.updateSettings
+import com.daniakash.plaintube.screens.home.forgetHomeTabs
 import com.daniakash.plaintube.ui.format.plural
 import java.io.IOException
 import kotlinx.coroutines.CoroutineScope
@@ -99,6 +100,7 @@ fun SettingsRoute(nav: Navigator) {
               graph.importDraft.value = null
               scope.launch {
                 deleteAllData(graph.library, graph.settings, graph.stores, context)
+                forgetHomeTabs(graph.library)
                 nav.setRoot(Welcome)
                 snackbars.show("PlainTube data deleted", null)
               }

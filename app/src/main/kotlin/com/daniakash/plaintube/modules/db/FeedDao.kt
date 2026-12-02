@@ -1,6 +1,5 @@
 package com.daniakash.plaintube.modules.db
 
-import androidx.paging.PagingSource
 import androidx.room.Dao
 import androidx.room.Query
 import kotlinx.coroutines.flow.Flow
@@ -87,8 +86,8 @@ interface FeedDao {
 }
 
 /**
- * Home's feed, page by page, and its Continue watching row: every sorted channel, one folder, or the channels not in a
- * folder yet.
+ * Home's feed, from the newest video down, and its Continue watching row: every sorted channel, one folder, or the
+ * channels not in a folder yet.
  */
 @Dao
 interface HomeFeedDao {
@@ -96,17 +95,17 @@ interface HomeFeedDao {
     FEED_ROW +
       "WHERE video.isShort = 0 AND video.publishedAt IS NOT NULL AND " +
       BY_SORTED_CREATOR +
-      " ORDER BY video.publishedAt DESC, video.id",
+      " ORDER BY video.publishedAt DESC, video.id LIMIT :limit",
   )
-  fun sorted(): PagingSource<Int, FeedRow>
+  fun sorted(limit: Int): Flow<List<FeedRow>>
 
   @Query(
     FEED_ROW +
       "WHERE video.isShort = 0 AND video.publishedAt IS NOT NULL AND " +
       BY_UNSORTED_CREATOR +
-      " ORDER BY video.publishedAt DESC, video.id",
+      " ORDER BY video.publishedAt DESC, video.id LIMIT :limit",
   )
-  fun unsorted(): PagingSource<Int, FeedRow>
+  fun unsorted(limit: Int): Flow<List<FeedRow>>
 
   @Query(
     FEED_ROW +
@@ -114,9 +113,9 @@ interface HomeFeedDao {
       NOT_HIDDEN_CREATOR +
       " AND " +
       IN_FOLDER +
-      " ORDER BY video.publishedAt DESC, video.id",
+      " ORDER BY video.publishedAt DESC, video.id LIMIT :limit",
   )
-  fun inFolder(folderId: Long): PagingSource<Int, FeedRow>
+  fun inFolder(folderId: Long, limit: Int): Flow<List<FeedRow>>
 
   @Query("$FEED_ROW WHERE $STARTED AND $BY_SORTED_CREATOR $LAST_WATCHED")
   fun continueSorted(limit: Int): Flow<List<FeedRow>>
