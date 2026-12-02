@@ -2,6 +2,7 @@ package com.daniakash.plaintube.screens.sort
 
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasContentDescription
@@ -39,17 +40,17 @@ class SortCreatorsTest {
 
   @After fun close() = graph.library.close()
 
-  private fun launch(vararg creators: String) {
+  private fun launch(vararg creators: String, folders: List<String> = listOf("Curiosity", "Code")) {
     graph = testGraph(folder.root)
     graph.seedCreators(*creators)
-    graph.seedFolders("Curiosity", "Code")
+    graph.seedFolders(*folders.toTypedArray())
     compose.setContent { TestApp(graph, start = SortCreators) }
   }
 
   private fun fileInto(folder: String) =
     compose.onNode(hasText(folder) and hasRole(Role.Button)).performScrollTo().performClick()
 
-  private fun tap(key: String) = compose.onNodeWithText(key).performScrollTo().performClick()
+  private fun tap(key: String) = compose.onNodeWithText(key).performClick()
 
   private fun progress(text: String) = compose.awaitNode(hasContentDescription(text))
 
@@ -101,7 +102,18 @@ class SortCreatorsTest {
   fun aNewFolderBecomesATarget() {
     launch("Alpha")
     compose.awaitNode(isHeading("Where does Alpha go?"))
-    tap("New folder")
+    compose.onNodeWithText("New folder").performScrollTo().performClick()
     compose.awaitNode(isHeading("New folder"))
+  }
+
+  @Test
+  fun theActionsStayOnScreenWhateverTheNumberOfFolders() {
+    launch("Alpha", "Beta", folders = (1..12).map { "Folder $it" })
+    compose.awaitNode(isHeading("Where does Alpha go?"))
+    listOf("Undo", "Skip this one", "Finish later").forEach { compose.onNodeWithText(it).assertIsDisplayed() }
+    compose.onNode(hasText("Folder 12") and hasRole(Role.Button)).performScrollTo()
+    listOf("Undo", "Skip this one", "Finish later").forEach { compose.onNodeWithText(it).assertIsDisplayed() }
+    tap("Skip this one")
+    compose.awaitNode(isHeading("Where does Beta go?"))
   }
 }

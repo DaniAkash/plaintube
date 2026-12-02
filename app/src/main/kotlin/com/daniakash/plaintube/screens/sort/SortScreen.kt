@@ -77,7 +77,7 @@ data class SortActions(
 @Composable
 fun SortScreen(state: SortState, actions: SortActions, modifier: Modifier = Modifier) {
   val top = state.queue.first()
-  OnboardingPage(modifier = modifier) {
+  OnboardingPage(modifier = modifier, footer = { SortFooter(state.canUndo, actions) }) {
     Spacer(Modifier.height(6.dp))
     PageTitle("Where does ${top.name} go?", size = 26.sp)
     SortProgress(state.filed, state.total)
@@ -88,15 +88,20 @@ fun SortScreen(state: SortState, actions: SortActions, modifier: Modifier = Modi
       Modifier.padding(top = 38.dp).height(238.dp).onGloballyPositioned { actions.onCard(it.boundsInRoot().center) },
     )
     SortTargets(state.folders, state.nodding, actions)
-    FlowRow(
-      Modifier.fillMaxWidth().padding(top = 14.dp),
-      horizontalArrangement = Arrangement.SpaceBetween,
-      verticalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-      Key("Undo", onClick = actions.onUndo, style = KeyStyle.Ghost, size = KeySize.Small, enabled = state.canUndo)
-      Key("Skip this one", onClick = actions.onSkip, style = KeyStyle.Ghost, size = KeySize.Small)
-      Key("Finish later", onClick = actions.onFinishLater, style = KeyStyle.Ghost, size = KeySize.Small)
-    }
+  }
+}
+
+/** Undo, skip and finish later stay on screen however many folders there are. */
+@Composable
+private fun SortFooter(canUndo: Boolean, actions: SortActions) {
+  FlowRow(
+    Modifier.fillMaxWidth(),
+    horizontalArrangement = Arrangement.SpaceBetween,
+    verticalArrangement = Arrangement.spacedBy(8.dp),
+  ) {
+    Key("Undo", onClick = actions.onUndo, style = KeyStyle.Ghost, size = KeySize.Small, enabled = canUndo)
+    Key("Skip this one", onClick = actions.onSkip, style = KeyStyle.Ghost, size = KeySize.Small)
+    Key("Finish later", onClick = actions.onFinishLater, style = KeyStyle.Ghost, size = KeySize.Small)
   }
 }
 
