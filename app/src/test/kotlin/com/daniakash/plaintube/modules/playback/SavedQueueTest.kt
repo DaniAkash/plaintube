@@ -6,6 +6,7 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.daniakash.plaintube.modules.db.CreatorEntity
 import com.daniakash.plaintube.modules.db.PlainTubeDatabase
+import com.daniakash.plaintube.modules.db.RunningTime
 import com.daniakash.plaintube.modules.db.VideoEntity
 import com.daniakash.plaintube.modules.db.removeCreator
 import kotlinx.coroutines.flow.first
@@ -103,6 +104,17 @@ class SavedQueueTest {
     change(saved, six)
     change(saved, six.cleared())
     assertNull(restarted().queue.value)
+  }
+
+  @Test
+  fun theTimeUpNextCountsOnlyWhatFollowsAndIsKnown() = runTest {
+    fun video(id: String, seconds: Int?) = VideoEntity(id, id, durationSec = seconds, fetchedAt = 1)
+    db.videos().upsert(listOf(video("a", 10), video("b", 20), video("c", 30), video("d", 0), video("e", null)))
+    change(restarted(), PlayQueue(listOf("a", "b", "c", "d", "e")))
+
+    assertEquals(RunningTime(known = 2, seconds = 50), db.queue.observeAhead("a").first())
+    assertEquals(RunningTime(known = 0, seconds = null), db.queue.observeAhead("e").first())
+    assertEquals(RunningTime(known = 0, seconds = null), db.queue.observeAhead("gone").first())
   }
 
   @Test

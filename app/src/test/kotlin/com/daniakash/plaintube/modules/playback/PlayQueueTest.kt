@@ -118,6 +118,18 @@ class PlayQueueTest {
   }
 
   @Test
+  fun aHeldVideoKeepsItsSideWhenTheQueueMovesOn() {
+    // d was held right after b while b played; now c plays.
+    val next = queue.afterEnded()
+    val target = next.heldTo("d", target = 2, ahead = true)
+    assertEquals(listOf("a", "b", "c", "d"), (next.move("d", target) ?: next).ids)
+    assertEquals("an earlier one stays earlier", 0, next.heldTo("d", target = 0, ahead = false))
+    assertEquals("a is lifted out, so c is second", 2, next.heldTo("a", target = 1, ahead = true))
+    assertEquals(1, next.heldTo("a", target = 3, ahead = false))
+    assertEquals("never past the end", 3, next.heldTo("d", target = 9, ahead = true))
+  }
+
+  @Test
   fun removingAndClearingLeaveTheCurrentVideoPlaying() {
     val without = queue.remove("a")!!
     assertEquals(listOf("b", "c", "d"), without.ids)

@@ -140,6 +140,7 @@ fun ShellWatch(
       onPlay = { id, folderId -> queue.play(PlayRequest(listOf(id), folderId = folderId)) },
       onAdd = queue.addLast,
       onRemove = queue.remove,
+      onMove = queue.move,
       onQueueFolder = { id -> scope.launch { queue.addAll(library.videos().idsInFolder(id)) } },
       onTab = controller.showTab,
       onFile = { creatorId, folder ->

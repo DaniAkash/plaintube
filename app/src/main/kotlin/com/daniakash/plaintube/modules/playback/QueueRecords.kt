@@ -22,8 +22,8 @@ suspend fun PlainTubeDatabase.readQueue(): PlayQueue? = withTransaction {
 }
 
 /**
- * Saves [next] as the queue, or removes it when null, all or nothing. [before] is what is saved now: when only the
- * current video or the played marks differ, the order is left as it is.
+ * Saves [next] as the queue, or removes it when null, all or nothing. [before] is what is saved now: only the videos
+ * that moved, came, went or changed their played mark are written, so a change to a queue of thousands stays small.
  */
 suspend fun PlainTubeDatabase.writeQueue(next: PlayQueue?, before: PlayQueue?) = withTransaction {
   if (next == null) {
@@ -31,12 +31,14 @@ suspend fun PlainTubeDatabase.writeQueue(next: PlayQueue?, before: PlayQueue?) =
     queue.clearState()
     return@withTransaction
   }
-  if (next.ids == before?.ids) {
-    val changed = (next.played - before.played) + (before.played - next.played)
-    changed.forEach { queue.setPlayed(it, it in next.played) }
-  } else {
-    queue.clearVideos()
-    queue.insert(next.ids.mapIndexed { i, id -> QueueVideoEntity(id, position = i, played = id in next.played) })
-  }
+  if (before == null) queue.clearVideos()
+  val old = before?.records().orEmpty().associateBy { it.videoId }
+  val new = next.records()
+  (old.keys - next.ids.toSet()).forEach { queue.removeVideo(it) }
+  queue.saveVideos(new.filter { it != old[it.videoId] })
   queue.saveState(QueueEntity(currentVideoId = next.current, ended = next.ended, folderId = next.folderId))
+}
+
+private fun PlayQueue.records(): List<QueueVideoEntity> = ids.mapIndexed { i, id ->
+  QueueVideoEntity(id, position = i, played = id in played)
 }

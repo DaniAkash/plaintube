@@ -356,3 +356,15 @@ val LucideListPlus: ImageVector by lazy {
     "M21 12h-6",
   )
 }
+
+val LucideGripVertical: ImageVector by lazy {
+  lucide(
+    "GripVertical",
+    "M9 11a1 1 0 1 0 0 2a1 1 0 1 0 0 -2z",
+    "M9 4a1 1 0 1 0 0 2a1 1 0 1 0 0 -2z",
+    "M9 18a1 1 0 1 0 0 2a1 1 0 1 0 0 -2z",
+    "M15 11a1 1 0 1 0 0 2a1 1 0 1 0 0 -2z",
+    "M15 4a1 1 0 1 0 0 2a1 1 0 1 0 0 -2z",
+    "M15 18a1 1 0 1 0 0 2a1 1 0 1 0 0 -2z",
+  )
+}

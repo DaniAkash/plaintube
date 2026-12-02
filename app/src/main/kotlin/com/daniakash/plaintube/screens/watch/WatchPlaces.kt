@@ -20,13 +20,16 @@ data class ListPlace(val item: Int, val offset: Int)
 
 /**
  * What one opening of the watch view remembers, also while the player is docked: where it is scrolled to, where each
- * list was left and what it showed, and the video whose lists the tabs show. [seenAtTabs] is the last request to bring
- * the tabs up that was followed.
+ * list was left and what it showed, and the video whose lists the tabs show. [queued] holds the queue's videos read so
+ * far, by ID, and [allEarlier] whether the folded earlier ones are shown. [seenAtTabs] is the last request to bring the
+ * tabs up that was followed.
  */
 data class WatchMemory(
   val list: LazyListState = LazyListState(),
   val places: MutableMap<ListKey, ListPlace> = mutableMapOf(),
   val rows: SnapshotStateMap<ListKey, List<FeedRow>> = mutableStateMapOf(),
+  val queued: SnapshotStateMap<String, FeedRow> = mutableStateMapOf(),
+  val allEarlier: MutableState<Boolean> = mutableStateOf(false),
   val shown: MutableState<FeedRow?> = mutableStateOf(null),
   val seenAtTabs: MutableIntState = mutableIntStateOf(0),
 )

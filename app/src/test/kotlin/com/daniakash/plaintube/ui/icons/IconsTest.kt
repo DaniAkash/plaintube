@@ -47,6 +47,7 @@ class IconsTest {
       LucideExternalLink,
       LucideHistory,
       LucideListPlus,
+      LucideGripVertical,
     )
 
   @Test

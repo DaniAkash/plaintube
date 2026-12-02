@@ -35,6 +35,17 @@ fun PlayQueue.move(videoId: String, target: Int): PlayQueue? {
   return ordered(ids.toMutableList().apply { add(target, removeAt(from)) })
 }
 
+/**
+ * [target] for a [videoId] that is to stay [ahead] of the current video, or behind it, whichever video plays by now. A
+ * video can end while the user still holds another one.
+ */
+fun PlayQueue.heldTo(videoId: String, target: Int, ahead: Boolean): Int {
+  // Where the current video is once the held one is lifted out.
+  val current = if (ids.indexOf(videoId) < index) index - 1 else index
+  val side = if (ahead) target.coerceAtLeast(current + 1) else target.coerceAtMost(current)
+  return side.coerceIn(0, ids.lastIndex)
+}
+
 /** Empties the queue around the current video. */
 fun PlayQueue.cleared(): PlayQueue = copy(ids = listOf(current), index = 0, played = played.intersect(setOf(current)))
 

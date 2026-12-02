@@ -117,13 +117,13 @@ class WatchTest {
 
     compose.awaitNode(isHeading("Rockets"))
     compose.playerPlays(player, "a1aaaaaaaaa")
-    compose.onNodeWithText("1 of 3", substring = true).assertExists()
+    compose.onNodeWithText(", 1 of 3", substring = true).assertExists()
     tab("Queue").assertIsSelected()
 
     compose.onNodeWithContentDescription("Next video").performClick()
     compose.awaitNode(isHeading("Bread"))
     compose.playerPlays(player, "b1bbbbbbbbb")
-    compose.onNodeWithText("2 of 3", substring = true).assertExists()
+    compose.onNodeWithText(", 2 of 3", substring = true).assertExists()
     compose.onNodeWithContentDescription("Previous video").performClick()
     compose.awaitNode(isHeading("Rockets"))
 

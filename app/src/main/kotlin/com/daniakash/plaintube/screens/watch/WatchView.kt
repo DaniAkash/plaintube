@@ -39,7 +39,9 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -88,7 +90,10 @@ private const val STEP_TURN = 28f
 private const val STEP_DIM = 0.7f
 private val SWIPE_TO_DOCK = 48.dp
 private val TabsHeight = 55.dp
-private val QueueRowHeight = 62.dp
+private val QueueRowHeight = 61.dp
+
+/** The Queue tab without its rows: its buttons, headings and the video that plays. */
+private val QueueHeadHeight = 210.dp
 private val RowHeight = 78.dp
 
 /** What the watch view can ask for. */
@@ -102,6 +107,7 @@ data class WatchActions(
   val onPlay: (String, Long?) -> Unit,
   val onAdd: (String) -> Unit,
   val onRemove: (String) -> Unit,
+  val onMove: (String, Int) -> Unit,
   val onQueueFolder: (Long) -> Unit,
   val onClear: () -> Unit,
   val onTab: (WatchTab) -> Unit,
@@ -147,17 +153,19 @@ fun WatchView(
       },
     ) {
       Controls(queue, playing, actions)
-      WatchBody(queue, data, memory, now, actions, Modifier.weight(1f))
+      WatchBody(queue, playing, data, memory, now, actions, Modifier.weight(1f))
     }
   }
 }
 
 /** Where the tabs are in the watch view's column: after the one item with everything above them. */
 internal const val TABS_ITEM = 1
+internal const val TABS_KEY = "tabs"
 
 @Composable
 private fun WatchBody(
   queue: PlayQueue,
+  playing: Boolean,
   data: WatchData,
   memory: WatchMemory,
   now: Long,
@@ -165,13 +173,17 @@ private fun WatchBody(
   modifier: Modifier,
 ) {
   val rows = rememberTabRows(data.tab, data.source.creatorId, memory)
+  val panel = rememberQueuePanel(queue, playing, data.tab == WatchTab.Queue, memory, actions.onMove)
+  val haptics = LocalHapticFeedback.current
   val navigation = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
   BoxWithConstraints(modifier) {
-    val height = if (data.tab == WatchTab.Queue) QueueRowHeight * queue.ids.size else RowHeight * (rows?.size ?: 0)
+    val height =
+      if (data.tab == WatchTab.Queue) QueueHeadHeight + QueueRowHeight * panel.blocks.rows
+      else RowHeight * (rows?.size ?: 0)
     // A short list still reaches far enough down for its tabs to stay where another tab left them.
     val filler = (maxHeight - TabsHeight - height).coerceAtLeast(0.dp)
     LazyColumn(
-      Modifier.fillMaxSize(),
+      Modifier.fillMaxSize().dragsQueue(panel.drags) { haptics.performHapticFeedback(HapticFeedbackType.LongPress) },
       state = memory.list,
       contentPadding = PaddingValues(bottom = 22.dp + navigation),
     ) {
@@ -182,8 +194,8 @@ private fun WatchBody(
           SaveKeys(queue.current, data.inWatchLater, actions)
         }
       }
-      stickyHeader(key = "tabs") { WatchTabsBar(data, queue.ids.size, actions.onTab) }
-      tabPanel(queue, data, rows, now, actions)
+      stickyHeader(key = TABS_KEY) { WatchTabsBar(data, queue.ids.size, actions.onTab) }
+      tabPanel(queue, data, rows, panel, now, actions)
       item(key = "filler") { Spacer(Modifier.height(filler)) }
     }
   }

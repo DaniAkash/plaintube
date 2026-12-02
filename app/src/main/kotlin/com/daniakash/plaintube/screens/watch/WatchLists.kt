@@ -2,14 +2,12 @@ package com.daniakash.plaintube.screens.watch
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -23,7 +21,6 @@ import com.daniakash.plaintube.components.controls.KeySize
 import com.daniakash.plaintube.components.controls.PlainChip
 import com.daniakash.plaintube.components.feedback.EmptyNote
 import com.daniakash.plaintube.components.folder.folderColorOf
-import com.daniakash.plaintube.components.player.ClearQueueKey
 import com.daniakash.plaintube.modules.db.FeedRow
 import com.daniakash.plaintube.modules.playback.PlayQueue
 import com.daniakash.plaintube.modules.playback.WatchTab
@@ -32,18 +29,19 @@ import com.daniakash.plaintube.ui.theme.plainTubeColors
 import com.daniakash.plaintube.ui.theme.shadowS1
 
 private val HeldShape = RoundedCornerShape(16.dp)
-private val Side = Modifier.padding(horizontal = 14.dp)
+internal val Side = Modifier.padding(horizontal = 14.dp)
 
 /** The open tab's list, as items of the watch view's one scrolling column. */
 internal fun LazyListScope.tabPanel(
   queue: PlayQueue,
   data: WatchData,
   rows: List<FeedRow>?,
+  panel: QueuePanel,
   now: Long,
   actions: WatchActions,
 ) {
   when (val tab = data.tab) {
-    WatchTab.Queue -> queuePanel(queue, data, rows, actions)
+    WatchTab.Queue -> queuePanel(queue, panel, data, actions)
     WatchTab.NoFolder -> {
       heldNote(data)
       item(key = "nofolder") { NotInAFolder(data, actions, Side.padding(top = 8.dp)) }
@@ -75,33 +73,6 @@ internal fun LazyListScope.tabPanel(
         )
       }
     }
-  }
-}
-
-private fun LazyListScope.queuePanel(queue: PlayQueue, data: WatchData, rows: List<FeedRow>?, actions: WatchActions) {
-  if (!queue.isQueue) {
-    item(key = "emptyqueue") {
-      EmptyNote("Queue is empty", "Tap + on a video to add it.", Side.padding(top = 8.dp)) {
-        Key("More from ${data.source.creatorName}", onClick = { actions.onTab(WatchTab.Channel) })
-      }
-    }
-    return
-  }
-  item(key = "queuetop") {
-    Box(Side.fillMaxWidth().padding(top = 8.dp), contentAlignment = Alignment.CenterEnd) {
-      ClearQueueKey(queue.ids.size, actions.onClear)
-    }
-  }
-  val byId = rows.orEmpty().associateBy { it.video.id }
-  itemsIndexed(queue.ids, key = { _, id -> "queued $id" }) { index, id ->
-    QueueItem(
-      id,
-      byId[id],
-      QueueSpot(index + 1, earlier = index < queue.index, now = index == queue.index, played = id in queue.played),
-      onJump = { actions.onJump(id) },
-      onRemove = { actions.onRemove(id) },
-      modifier = Side,
-    )
   }
 }
 
