@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
@@ -90,6 +91,7 @@ private const val STEP_TURN = 28f
 private const val STEP_DIM = 0.7f
 private val SWIPE_TO_DOCK = 48.dp
 private val TabsHeight = 55.dp
+private val CoinSize = 36.dp
 private val QueueRowHeight = 61.dp
 
 /** The Queue tab without its rows: its buttons, headings and the video that plays. */
@@ -323,8 +325,10 @@ private fun Details(queue: PlayQueue, data: WatchData, now: Long, actions: Watch
       horizontalArrangement = Arrangement.spacedBy(10.dp),
       verticalAlignment = Alignment.CenterVertically,
     ) {
-      val name = row?.creatorName ?: UNKNOWN_CHANNEL
-      CreatorCoin(name, colors.folders.getValue(folderColorOf(row?.creatorColor.orEmpty())))
+      // Until the next video is read its channel is not unknown, just not there yet.
+      val name = if (row == null) "" else row.creatorName ?: UNKNOWN_CHANNEL
+      if (row == null) Spacer(Modifier.size(CoinSize))
+      else CreatorCoin(name, colors.folders.getValue(folderColorOf(row.creatorColor.orEmpty())), size = CoinSize)
       Column {
         Text(name, style = MaterialTheme.typography.labelLarge.copy(fontSize = 14.sp))
         Text(
