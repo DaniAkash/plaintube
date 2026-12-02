@@ -38,6 +38,7 @@ data class FeedRefresher(
   val refreshIfStale: () -> Job?,
   val refreshNow: () -> Job?,
   val pause: () -> Unit,
+  val source: ChannelVideoSource = ChannelVideoSource { ChannelFetch.Failed("No feed source") },
 )
 
 /** A refresher that never fetches. */
@@ -177,5 +178,6 @@ fun feedRefresher(
     refreshIfStale = { start(pulled = false) },
     refreshNow = { start(pulled = true) },
     ::pause,
+    source,
   )
 }

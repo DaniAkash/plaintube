@@ -5,11 +5,13 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performScrollToNode
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.daniakash.plaintube.app.AppGraph
 import com.daniakash.plaintube.app.Creator
@@ -84,7 +86,8 @@ class CreatorScreenTest {
   @Test
   fun removingACreatorKeepsWhatWasSaved() {
     launch(start = Library)
-    compose.awaitNode(hasText("Alpha") and hasRole(Role.Button))
+    compose.awaitNode(hasScrollToNodeAction())
+    compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("Alpha") and hasRole(Role.Button))
     compose.onNode(hasText("Alpha") and hasRole(Role.Button)).performClick()
     compose.awaitNode(isHeading("Alpha"))
     compose.onNodeWithText("Remove from PlainTube").performScrollTo().performClick()
@@ -110,8 +113,9 @@ class CreatorScreenTest {
     compose.waitUntil(5_000) { runBlocking { graph.library.creators().get("UCtest0") }?.hidden == true }
 
     compose.onNode(hasText("Library") and hasRole(Role.Tab)).performClick()
-    compose.awaitNode(isHeading("Hidden"))
-    compose.onNode(hasContentDescription("Show Alpha again")).performScrollTo().performClick()
+    compose.awaitNode(hasScrollToNodeAction())
+    compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasContentDescription("Show Alpha again"))
+    compose.onNode(hasContentDescription("Show Alpha again")).performClick()
     compose.awaitNode(hasText("Alpha is back"))
     compose.waitUntil(5_000) { runBlocking { graph.library.creators().get("UCtest0") }?.hidden == false }
     compose.waitUntil(5_000) { compose.onAllNodes(isHeading("Hidden")).fetchSemanticsNodes().isEmpty() }

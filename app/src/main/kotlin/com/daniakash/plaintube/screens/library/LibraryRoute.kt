@@ -10,6 +10,7 @@ import com.daniakash.plaintube.app.Navigator
 import com.daniakash.plaintube.app.PlaylistDetail
 import com.daniakash.plaintube.app.SortCreators
 import com.daniakash.plaintube.app.appGraph
+import com.daniakash.plaintube.components.creator.rememberOpenAddChannel
 import com.daniakash.plaintube.components.creator.showChannel
 import com.daniakash.plaintube.components.feedback.LocalSnackbars
 import com.daniakash.plaintube.modules.db.ensureWatchLater
@@ -20,6 +21,7 @@ fun LibraryRoute(nav: Navigator) {
   val db = appGraph.library
   val scope = rememberCoroutineScope()
   val snackbars = LocalSnackbars.current
+  val addChannel = rememberOpenAddChannel()
   val data = rememberLibraryData() ?: return
   LibraryScreen(
     data,
@@ -30,6 +32,7 @@ fun LibraryRoute(nav: Navigator) {
       onSort = { nav.go(SortCreators) },
       onCreator = { nav.go(Creator(it)) },
       onShow = { creator -> showChannel(scope, db, snackbars, creator.id, creator.name) },
+      onAddChannel = addChannel,
       extraLinks = DebugLinks.map { (label, target) -> label to { nav.go(target) } },
     ),
   )

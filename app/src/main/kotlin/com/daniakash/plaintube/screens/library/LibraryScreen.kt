@@ -44,6 +44,7 @@ import com.daniakash.plaintube.ui.icons.LucideClock
 import com.daniakash.plaintube.ui.icons.LucideDownload
 import com.daniakash.plaintube.ui.icons.LucideHistory
 import com.daniakash.plaintube.ui.icons.LucideInfo
+import com.daniakash.plaintube.ui.icons.LucidePlus
 import com.daniakash.plaintube.ui.motion.PerspectiveNote
 import com.daniakash.plaintube.ui.motion.cameraDistanceFor
 import com.daniakash.plaintube.ui.theme.displayStyle
@@ -60,6 +61,14 @@ private val LeftOut = listOf("Recommendations", "Trending", "Shorts", "Autoplay 
 @Composable
 fun LibraryScreen(data: LibraryData, actions: LibraryActions, modifier: Modifier = Modifier) {
   LazyColumn(modifier.fillMaxSize(), contentPadding = PaddingValues(start = 14.dp, end = 14.dp, bottom = 24.dp)) {
+    item(key = "add") {
+      Key(
+        "Add channel",
+        onClick = actions.onAddChannel,
+        icon = LucidePlus,
+        modifier = Modifier.fillMaxWidth().padding(top = 4.dp, bottom = 10.dp),
+      )
+    }
     item(key = "not") { NotHere(data.followed.size) }
     item(key = "saved") { Saved(data, actions) }
     if (data.unsorted.isNotEmpty()) {

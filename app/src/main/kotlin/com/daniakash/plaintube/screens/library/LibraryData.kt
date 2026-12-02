@@ -33,6 +33,7 @@ data class LibraryActions(
   val onSort: () -> Unit,
   val onCreator: (String) -> Unit,
   val onShow: (CreatorEntity) -> Unit,
+  val onAddChannel: () -> Unit = {},
   val extraLinks: List<Pair<String, () -> Unit>> = emptyList(),
 )
 

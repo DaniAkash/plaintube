@@ -3,15 +3,23 @@ package com.daniakash.plaintube.screens.library
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.test.performTextClearance
+import androidx.compose.ui.test.performTextInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.daniakash.plaintube.app.AppGraph
 import com.daniakash.plaintube.app.Library
 import com.daniakash.plaintube.modules.db.WatchHistoryEntity
 import com.daniakash.plaintube.modules.db.toggleWatchLater
+import com.daniakash.plaintube.modules.feeds.ChannelFetch
+import com.daniakash.plaintube.modules.feeds.ChannelVideoSource
+import com.daniakash.plaintube.modules.feeds.NoFeedRefresh
 import com.daniakash.plaintube.testing.PHONE
 import com.daniakash.plaintube.testing.TestApp
 import com.daniakash.plaintube.testing.awaitNode
@@ -67,10 +75,12 @@ class LibraryScreenTest {
     compose.onNodeWithText("Only 2 creators you chose, in the folders you made.").assertExists()
     compose.onNode(hasText("Watch later") and hasText("1 video")).assertExists()
     compose.onNode(hasText("History") and hasText("2 videos, kept on this phone")).assertExists()
+    val list = compose.onNode(hasScrollToNodeAction())
+    list.performScrollToNode(hasText("Sort them") and hasRole(Role.Button))
     compose.onNode(isHeading("Unsorted")).assertExists()
-    compose.onNode(hasText("Alpha") and hasText("Curiosity") and hasRole(Role.Button)).assertExists()
-    compose.onNode(hasText("Sort them") and hasRole(Role.Button)).assertExists()
+    list.performScrollToNode(hasText("Alpha") and hasText("Curiosity") and hasRole(Role.Button))
 
+    list.performScrollToNode(hasText("Watch later") and hasRole(Role.Button))
     tile("Watch later").performClick()
     compose.awaitNode(isHeading("Watch later"))
     compose.awaitNode(hasText("Rockets"))
@@ -90,5 +100,32 @@ class LibraryScreenTest {
       assertEquals(0, graph.library.library().observeHistoryCount().first())
       assertEquals(listOf("a1aaaaaaaaa"), graph.library.playlists().videoIds("WL"))
     }
+  }
+
+  @Test
+  fun addingAChannelFromItsLink() {
+    val id = "UCabcdefghijklmnopqrstuv"
+    graph =
+      testGraph(folder.root)
+        .copy(
+          feeds =
+            NoFeedRefresh.copy(
+              source = ChannelVideoSource { ChannelFetch.Videos(emptyList(), channelName = "Kite Club") },
+            ),
+        )
+    graph.seedCreators("Alpha")
+    compose.setContent { TestApp(graph, start = Library) }
+    compose.onNode(hasText("Add channel") and hasRole(Role.Button)).performClick()
+    compose.awaitNode(isHeading("Add a channel"))
+
+    compose.onNodeWithContentDescription("Channel link").performTextInput("https://www.youtube.com/@kiteclub")
+    compose.onNode(hasText("Add") and hasRole(Role.Button)).performClick()
+    compose.awaitNode(hasText("Handle links can't be added", substring = true))
+
+    compose.onNodeWithContentDescription("Channel link").performTextClearance()
+    compose.onNodeWithContentDescription("Channel link").performTextInput("https://m.youtube.com/channel/$id")
+    compose.onNode(hasText("Add") and hasRole(Role.Button)).performClick()
+    compose.awaitNode(hasText("Kite Club added to Unsorted"))
+    compose.waitUntil(5_000) { runBlocking { graph.library.creators().get(id) }?.followed == true }
   }
 }

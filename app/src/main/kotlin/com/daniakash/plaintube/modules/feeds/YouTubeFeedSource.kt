@@ -63,7 +63,14 @@ fun youTubeFeedSource(
 
 private fun Response.toFetch(channelId: String, now: Long): ChannelFetch =
   when {
-    isSuccessful -> ChannelFetch.Videos(parseChannelFeed(body.string(), channelId), fromCache = cameFromCache())
+    isSuccessful ->
+      body.string().let { xml ->
+        ChannelFetch.Videos(
+          parseChannelFeed(xml, channelId),
+          fromCache = cameFromCache(),
+          channelName = parseChannelName(xml),
+        )
+      }
     code == NOT_FOUND -> ChannelFetch.NotFound
     code == FORBIDDEN || code == TOO_MANY_REQUESTS ->
       ChannelFetch.Refused(code, retryAfterMs(header("Retry-After"), now))
