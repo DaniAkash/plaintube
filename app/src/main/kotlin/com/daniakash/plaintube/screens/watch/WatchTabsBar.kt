@@ -42,7 +42,8 @@ fun WatchTabsBar(data: WatchData, queued: Int, onTab: (WatchTab) -> Unit, modifi
       contentPadding = PaddingValues(horizontal = 14.dp),
       horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-      items(data.tabs, key = { it.toString() }) { tab ->
+      // Without keys the row stays at its start when the Queue tab comes in front, instead of hiding it to the left.
+      items(data.tabs) { tab ->
         val folder = (tab as? WatchTab.Folder)?.let { t -> data.folders.firstOrNull { it.folder.id == t.id }?.folder }
         PlainChip(
           when (tab) {

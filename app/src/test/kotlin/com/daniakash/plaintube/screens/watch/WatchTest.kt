@@ -4,6 +4,7 @@ import androidx.activity.ComponentActivity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.SemanticsNodeInteraction
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
@@ -140,7 +141,7 @@ class WatchTest {
     listItem(hasContentDescription("Add to queue: Orbits")).performClick()
     compose.awaitNode(hasText("Plays last, 2 of 2"))
     tab("Alpha").assertIsSelected()
-    tab("Queue").assertIsNotSelected()
+    tab("Queue").assertIsNotSelected().assertIsDisplayed()
     compose.onNodeWithText("1 of 2", substring = true).assertExists()
     compose.awaitNode(hasText("In queue, 2 of 2"))
 
