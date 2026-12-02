@@ -3,6 +3,7 @@ package com.daniakash.plaintube.screens.home
 import androidx.activity.ComponentActivity
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.getBoundsInRoot
@@ -20,11 +21,13 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.daniakash.plaintube.app.AppGraph
 import com.daniakash.plaintube.app.Home
 import com.daniakash.plaintube.modules.db.CreatorEntity
+import com.daniakash.plaintube.modules.db.FolderVideoEntity
 import com.daniakash.plaintube.modules.db.VideoEntity
 import com.daniakash.plaintube.modules.feeds.FeedStatus
 import com.daniakash.plaintube.modules.feeds.NoFeedRefresh
 import com.daniakash.plaintube.modules.feeds.StopReason
 import com.daniakash.plaintube.modules.playback.PlayRequest
+import com.daniakash.plaintube.modules.playback.saveProgress
 import com.daniakash.plaintube.modules.settings.updateSettings
 import com.daniakash.plaintube.testing.PHONE
 import com.daniakash.plaintube.testing.TestApp
@@ -142,6 +145,44 @@ class HomeScreenTest {
 
     compose.onNode(hasText("All") and hasRole(Role.Tab)).performClick()
     compose.waitUntil(PAGED) { visiblePlays() == listOf("Play Rockets", "Play Bread") }
+  }
+
+  /** The titles on the Continue watching cards, left to right. */
+  private fun continueCards(): List<String> =
+    compose
+      .onAllNodes(
+        SemanticsMatcher("carries a video on") {
+          it.config.getOrElseNullable(SemanticsActions.OnClick) { null }?.label?.startsWith("Play ") == true
+        },
+      )
+      .fetchSemanticsNodes()
+      .sortedBy { it.boundsInRoot.left }
+      .map { it.config[SemanticsActions.OnClick].label!!.removePrefix("Play ") }
+
+  @Test
+  fun continueWatchingFollowsTheSelectedTab() {
+    val folders = launch()
+    runBlocking {
+      graph.library.saveProgress("a1aaaaaaaaa", 30, now = 30)
+      graph.library.saveProgress("b1bbbbbbbbb", 30, now = 20)
+      graph.library.saveProgress("c1ccccccccc", 30, now = 10)
+      graph.library.folders().pinVideo(FolderVideoEntity(folders[0], "c1ccccccccc"))
+    }
+    compose.waitUntil(PAGED) { continueCards() == listOf("Rockets", "Bread") }
+
+    compose.onNode(hasText("Kitchen") and hasRole(Role.Tab)).performClick()
+    compose.waitUntil(PAGED) { continueCards() == listOf("Bread", "Comet") }
+
+    compose.onNode(hasText("Empty") and hasRole(Role.Tab)).performClick()
+    compose.waitUntil(PAGED) { continueCards().isEmpty() }
+    compose.onNodeWithText("Continue watching").assertDoesNotExist()
+
+    compose.onNode(hasText("Unsorted") and hasRole(Role.Tab)).performClick()
+    compose.waitUntil(PAGED) { continueCards() == listOf("Comet") }
+
+    runBlocking { graph.library.library().setHidden("UCtest0", true) }
+    compose.onNode(hasText("All") and hasRole(Role.Tab)).performClick()
+    compose.waitUntil(PAGED) { continueCards() == listOf("Bread") }
   }
 
   @Test

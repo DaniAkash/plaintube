@@ -100,7 +100,7 @@ fun FeedRow.toCard() =
 
 /**
  * Everything Home shows: the tab, folder tabs, how many channels are unsorted and how many sit in folders, videos to
- * pick up again, the feed and refresh status.
+ * pick up again from that tab, the feed and refresh status.
  */
 data class HomeData(
   val tab: HomeTab,
@@ -159,6 +159,14 @@ fun shownTab(chosen: HomeTab, folders: List<FolderSummary>?, unsorted: Int?): Ho
     HomeTab.Unsorted -> if (unsorted == null || unsorted > 0) chosen else HomeTab.All
   }
 
+/** The started videos the tab [tab] offers to carry on with, the last watched first. */
+private fun PlainTubeDatabase.continueWatching(tab: HomeTab): Flow<List<FeedRow>> =
+  when (tab) {
+    HomeTab.All -> homeFeed().continueSorted(CONTINUE_ROW)
+    is HomeTab.Folder -> homeFeed().continueInFolder(tab.id, CONTINUE_ROW)
+    HomeTab.Unsorted -> homeFeed().continueUnsorted(CONTINUE_ROW)
+  }
+
 /** Home's data for the tab [chosen], falling back to All when that tab is gone. */
 @Composable
 fun rememberHomeData(chosen: HomeTab): HomeData {
@@ -170,9 +178,7 @@ fun rememberHomeData(chosen: HomeTab): HomeData {
   val folders = loaded.orEmpty()
   val tab = shownTab(chosen, loaded, unsorted)
   val pickUp by
-    remember(db) {
-        db.feed().observeContinue(CONTINUE_ROW).map { rows -> rows.map { it.toCard() } }.distinctUntilChanged()
-      }
+    remember(db, tab) { db.continueWatching(tab).map { rows -> rows.map { it.toCard() } }.distinctUntilChanged() }
       .collectAsStateWithLifecycle(emptyList())
   val feed = remember(db, tab) { sharedHomePages(db)(tab) }.collectAsLazyPagingItems()
   val sorted = folders.sumOf { it.creatorCount }

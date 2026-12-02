@@ -20,19 +20,22 @@ private const val IN_FOLDER =
   "(video.creatorId IN (SELECT creatorId FROM folder_creator WHERE folderId = :folderId) " +
     "OR video.id IN (SELECT videoId FROM folder_video WHERE folderId = :folderId))"
 
-/** Videos with their creator and progress joined in: the Home feed page by page, and the lists around the player. */
+/** A followed, shown channel that sits in at least one folder. */
+private const val BY_SORTED_CREATOR =
+  "creator.followed = 1 AND creator.hidden = 0 AND video.creatorId IN (SELECT creatorId FROM folder_creator)"
+
+/** A followed, shown channel that is not in any folder yet. */
+private const val BY_UNSORTED_CREATOR =
+  "creator.followed = 1 AND creator.hidden = 0 AND video.creatorId NOT IN (SELECT creatorId FROM folder_creator)"
+
+private const val STARTED =
+  "video.isShort = 0 AND p.positionSec > 5 AND (video.durationSec IS NULL OR p.positionSec < video.durationSec - 5)"
+
+private const val LAST_WATCHED = "ORDER BY p.updatedAt DESC LIMIT :limit"
+
+/** Videos with their creator and progress joined in, for every list outside Home. */
 @Dao
 interface FeedDao {
-  @Query(
-    FEED_ROW +
-      "WHERE video.isShort = 0 AND p.positionSec > 5 AND " +
-      NOT_HIDDEN_CREATOR +
-      " " +
-      "AND (video.durationSec IS NULL OR p.positionSec < video.durationSec - 5) " +
-      "ORDER BY p.updatedAt DESC LIMIT :limit",
-  )
-  fun observeContinue(limit: Int): Flow<List<FeedRow>>
-
   @Query(
     FEED_ROW + "JOIN playlist_video pv ON pv.videoId = video.id WHERE pv.playlistId = :playlistId ORDER BY pv.position",
   )
@@ -81,7 +84,10 @@ interface FeedDao {
   fun observeByCreator(creatorId: String, limit: Int): Flow<List<FeedRow>>
 }
 
-/** Home's feed, page by page: every sorted channel, one folder, or the channels not in a folder yet. */
+/**
+ * Home's feed, page by page, and its Continue watching row: every sorted channel, one folder, or the channels not in a
+ * folder yet.
+ */
 @Dao
 interface HomeFeedDao {
   @Query(
@@ -96,9 +102,9 @@ interface HomeFeedDao {
 
   @Query(
     FEED_ROW +
-      "WHERE creator.followed = 1 AND creator.hidden = 0 AND video.isShort = 0 AND video.publishedAt IS NOT NULL " +
-      "AND video.creatorId NOT IN (SELECT creatorId FROM folder_creator) " +
-      "ORDER BY video.publishedAt DESC, video.id",
+      "WHERE video.isShort = 0 AND video.publishedAt IS NOT NULL AND " +
+      BY_UNSORTED_CREATOR +
+      " ORDER BY video.publishedAt DESC, video.id",
   )
   fun unsorted(): PagingSource<Int, FeedRow>
 
@@ -111,4 +117,13 @@ interface HomeFeedDao {
       " ORDER BY video.publishedAt DESC, video.id",
   )
   fun inFolder(folderId: Long): PagingSource<Int, FeedRow>
+
+  @Query("$FEED_ROW WHERE $STARTED AND $BY_SORTED_CREATOR $LAST_WATCHED")
+  fun continueSorted(limit: Int): Flow<List<FeedRow>>
+
+  @Query("$FEED_ROW WHERE $STARTED AND $BY_UNSORTED_CREATOR $LAST_WATCHED")
+  fun continueUnsorted(limit: Int): Flow<List<FeedRow>>
+
+  @Query("$FEED_ROW WHERE $STARTED AND $NOT_HIDDEN_CREATOR AND $IN_FOLDER $LAST_WATCHED")
+  fun continueInFolder(folderId: Long, limit: Int): Flow<List<FeedRow>>
 }

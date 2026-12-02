@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.daniakash.plaintube.modules.db.CreatorEntity
 import com.daniakash.plaintube.modules.db.PlainTubeDatabase
 import com.daniakash.plaintube.modules.db.VideoEntity
 import kotlinx.coroutines.flow.first
@@ -28,7 +29,8 @@ class WatchRecordsTest {
 
   @Test
   fun watchingWritesHistoryProgressAndTheLengthThePlayerReports() = runTest {
-    db.videos().upsert(listOf(VideoEntity("a1aaaaaaaaa", "Rockets", publishedAt = 1, fetchedAt = 1)))
+    db.creators().upsert(listOf(CreatorEntity("UCa", "Alpha", "", "Sky", 1, "takeout")))
+    db.videos().upsert(listOf(VideoEntity("a1aaaaaaaaa", "Rockets", publishedAt = 1, creatorId = "UCa", fetchedAt = 1)))
 
     db.recordWatch("a1aaaaaaaaa", now = 100)
     db.fillDuration("a1aaaaaaaaa", 600)
@@ -37,10 +39,10 @@ class WatchRecordsTest {
     assertEquals(listOf("a1aaaaaaaaa"), db.history().observe().first().map { it.videoId })
     assertEquals(600, db.videos().get("a1aaaaaaaaa")!!.durationSec)
     assertEquals(312, db.resumePoint("a1aaaaaaaaa"))
-    assertEquals(listOf("a1aaaaaaaaa"), db.feed().observeContinue(4).first().map { it.video.id })
+    assertEquals(listOf("a1aaaaaaaaa"), db.homeFeed().continueUnsorted(4).first().map { it.video.id })
 
     db.finishProgress("a1aaaaaaaaa")
     assertEquals(0, db.resumePoint("a1aaaaaaaaa"))
-    assertEquals(emptyList<String>(), db.feed().observeContinue(4).first().map { it.video.id })
+    assertEquals(emptyList<String>(), db.homeFeed().continueUnsorted(4).first().map { it.video.id })
   }
 }
