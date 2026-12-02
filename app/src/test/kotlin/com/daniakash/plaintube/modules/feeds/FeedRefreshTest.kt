@@ -93,7 +93,7 @@ class FeedRefreshTest {
     val one =
       checkDueChannels(
         queue(ids(12)),
-        source { n, id -> if (n == 2) ChannelFetch.NotFound else ChannelFetch.Videos(listOf(upload(id))) },
+        source { n, id -> if (n == 2) ChannelFetch.Failed("HTTP 503") else ChannelFetch.Videos(listOf(upload(id))) },
       )
     assertEquals(RefreshResult.Done(checked = 12), one)
 
@@ -108,6 +108,17 @@ class FeedRefreshTest {
       )
     assertEquals(StopReason.Failing, (failing as RefreshResult.Stopped).reason)
     assertTrue(asked.size < 15)
+  }
+
+  @Test
+  fun goneChannelsDoNotStopTheRest() = runTest {
+    val result =
+      checkDueChannels(
+        queue(ids(30)),
+        source { n, id -> if (n < 12) ChannelFetch.NotFound else ChannelFetch.Videos(listOf(upload(id))) },
+      )
+    assertEquals(RefreshResult.Done(checked = 30), result)
+    assertEquals(12, recorded.count { it.fetch == ChannelFetch.NotFound })
   }
 
   @Test

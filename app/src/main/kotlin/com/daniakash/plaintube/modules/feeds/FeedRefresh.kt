@@ -26,7 +26,7 @@ const val RUN_BUDGET = 300
 const val RESULTS_PER_SAVE = 20
 const val SAVE_EVERY_MS = 5_000L
 
-/** A refresh stops when this many of the last [CIRCUIT_WINDOW] answers were failures. */
+/** A refresh stops when this many of the last [CIRCUIT_WINDOW] answers were network or server failures. */
 const val CIRCUIT_FAILURES = 5
 const val CIRCUIT_WINDOW = 10
 
@@ -64,11 +64,13 @@ data class RefreshTally(
   val retryAfterMs: Long? = null,
 )
 
-/** The tally once [fetch] is in. A refusal stops at once; too many recent failures trip the circuit. */
+/**
+ * The tally once [fetch] is in. A refusal stops at once; too many recent network or server failures trip the circuit. A
+ * channel that is gone is an answer about that channel only, so it never counts as a failure here.
+ */
 fun RefreshTally.after(fetch: ChannelFetch): RefreshTally {
   if (fetch is ChannelFetch.Refused) return copy(stop = StopReason.Refused, retryAfterMs = fetch.retryAfterMs)
-  val failed = fetch is ChannelFetch.Failed || fetch == ChannelFetch.NotFound
-  val recent = (recent + failed).takeLast(CIRCUIT_WINDOW)
+  val recent = (recent + (fetch is ChannelFetch.Failed)).takeLast(CIRCUIT_WINDOW)
   val tripped = recent.count { it } >= CIRCUIT_FAILURES
   return copy(checked = checked + 1, recent = recent, stop = stop ?: StopReason.Failing.takeIf { tripped })
 }
