@@ -28,3 +28,10 @@ internal fun QueueDeps.clear() {
   player.change(queue.cleared())
   snackbars.offer("Cleared ${plural(queue.ids.size - 1, "video")}", listOf(undo(before, back = false)))
 }
+
+internal fun QueueDeps.close() {
+  val before = player.now()
+  player.close()
+  val what = if (before.queue?.isQueue == true) "Player closed. Queue kept." else "Player closed"
+  snackbars.offer(what, listOf(undo(before, back = true)))
+}

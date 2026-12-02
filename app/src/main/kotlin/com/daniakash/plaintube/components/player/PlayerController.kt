@@ -30,17 +30,20 @@ enum class PlayerPlace {
 }
 
 /** The queue and the player at one moment, for Undo to come back to. */
-data class PlayerMoment(val queue: PlayQueue?, val place: PlayerPlace, val playing: Boolean)
+data class PlayerMoment(val queue: PlayQueue?, val place: PlayerPlace, val playing: Boolean, val started: Boolean)
 
 /**
- * The player and the queue it runs through. [queue] is null while the player is closed, and [places] says where every
- * video stands in it. [start] plays a queue's current video where the user left it, [change] swaps the queue around the
- * video that plays, and [restore] brings a moment back, with the video that played then when asked to.
+ * The player and the queue it runs through. While the player is closed, [queue] is the one that is kept, if any.
+ * [started] is false until the player has been given a video, which is when YouTube is first contacted. [places] says
+ * where every video stands in the queue. [start] plays a queue's current video where the user left it, [change] swaps
+ * the queue around the video that plays, and [restore] brings a moment back, with the video that played then when asked
+ * to.
  */
 data class PlayerController(
   val queue: PlayQueue?,
   val place: PlayerPlace,
   val playing: Boolean,
+  val started: Boolean,
   val places: State<QueuePlaces?>,
   val now: () -> PlayerMoment,
   val start: (PlayQueue, PlayerPlace) -> Unit,
@@ -50,12 +53,18 @@ data class PlayerController(
   val togglePlay: () -> Unit,
   val replay: () -> Unit,
   val close: () -> Unit,
+  val forget: () -> Unit,
   val dock: () -> Unit,
   val expand: () -> Unit,
+  val openQueue: () -> Unit,
 ) {
   /** Playing in the dock above the tabs, with the app usable around it. */
   val docked: Boolean
     get() = queue != null && place == PlayerPlace.Docked
+
+  /** The player is closed and a queue waits in the slim bar above the tabs. */
+  val kept: Boolean
+    get() = queue != null && place == PlayerPlace.Closed
 
   /** The watch view is open over the app. */
   val watching: Boolean
@@ -77,23 +86,24 @@ fun rememberPlayerController(
 ): PlayerController {
   val scope = rememberCoroutineScope()
   val place = remember { mutableStateOf(PlayerPlace.Closed) }
-  val session = remember(lazyPlayer, library, saved) { PlayerSession(lazyPlayer, library, saved, place, scope) }
-  val queue = saved.queue.value.takeIf { place.value != PlayerPlace.Closed }
+  val started = remember { mutableStateOf(false) }
+  val session =
+    remember(lazyPlayer, library, saved) { PlayerSession(lazyPlayer, library, saved, place, started, scope) }
+  // The saved queue is a file away; reading it starts with the app, not with a tap.
+  LaunchedEffect(saved) { saved.whenLoaded {} }
+  val queue = session.shownQueue()
   val places =
-    remember(saved) {
-      derivedStateOf {
-        saved.queue.value.takeIf { place.value != PlayerPlace.Closed }.let { queuePlaces(it, open = true) }
-      }
-    }
+    remember(session) { derivedStateOf { queuePlaces(session.shownQueue(), open = place.value != PlayerPlace.Closed) } }
   // Only an existing player is read; the first video creates it, so YouTube is not contacted before that.
-  val player = lazyPlayer?.takeIf { queue != null || it.isInitialized() }?.value
+  val player = lazyPlayer?.takeIf { started.value || it.isInitialized() }?.value
 
-  PlayerRecords(player, library, queue, now, onEnded = session::advance)
+  PlayerRecords(player, library, queue.takeIf { started.value }, now, onEnded = session::advance)
 
   return PlayerController(
     queue = queue,
     place = place.value,
-    playing = player?.status?.playback?.isPlayingOrBuffering == true,
+    playing = started.value && player?.status?.playback?.isPlayingOrBuffering == true,
+    started = started.value,
     places = places,
     now = session::moment,
     start = session::start,
@@ -103,8 +113,10 @@ fun rememberPlayerController(
     togglePlay = session::toggle,
     replay = { saved.queue.value?.let { session.start(it.started(), place.value, from = 0) } },
     close = session::close,
-    dock = { if (place.value != PlayerPlace.Closed) place.value = PlayerPlace.Docked },
+    forget = session::forget,
+    dock = session::dock,
     expand = { if (place.value != PlayerPlace.Closed) place.value = PlayerPlace.Watching },
+    openQueue = { if (session.shownQueue() != null) place.value = PlayerPlace.Watching },
   )
 }
 

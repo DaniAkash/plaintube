@@ -44,6 +44,7 @@ import com.daniakash.plaintube.components.feedback.SnackbarLayer
 import com.daniakash.plaintube.components.feedback.snackbarsInto
 import com.daniakash.plaintube.components.player.EmbedPlayer
 import com.daniakash.plaintube.components.player.LocalEmbedPlayer
+import com.daniakash.plaintube.components.player.PlayerController
 import com.daniakash.plaintube.components.player.PlayerSlots
 import com.daniakash.plaintube.components.player.rememberIsInPipMode
 import com.daniakash.plaintube.components.sheets.LocalSheets
@@ -60,6 +61,7 @@ import kotlin.math.roundToInt
 private val SNACK_ABOVE_TABS = 88.dp
 private val SNACK_ABOVE_FOOTER = 92.dp
 private val SNACK_GAP = 8.dp
+private val SNACK_WATCHING = 16.dp
 
 /** The keyboard's height less the navigation bar, which the tab bar and sheets already pad for. */
 private val KeyboardAboveNavigation
@@ -109,7 +111,7 @@ fun AppShell(
 
   CompositionLocalProvider(
     LocalPlayQueue provides shellPlayer.play,
-    LocalStopPlayback provides { controller?.close?.invoke() },
+    LocalStopPlayback provides { controller?.forget?.invoke() },
     LocalQueuePlaces provides shellPlayer.places,
     LocalVideoMenu provides (shellPlayer.video?.openMenu ?: {}),
     LocalNavigator provides navigator,
@@ -132,13 +134,15 @@ fun AppShell(
         navigator,
         topBars,
         if (watching) Modifier.clearAndSetSemantics {} else Modifier,
-        dock = if (docked) ({ ShellDock(shellPlayer, slots) }) else null,
+        dock = {
+          if (docked) ShellDock(shellPlayer, slots) else if (controller?.kept == true) ShellQueueBar(shellPlayer, slots)
+        },
         content,
       )
       if (controller != null) ShellPlayerLayers(shellPlayer, slots, player, navigator, inPip)
       // Nothing of PlainTube's may cover the player, and in a picture-in-picture window the player is all there is.
       if (!inPip) {
-        ShellSnackbar(snack, docked, slots, immersive = isImmersive(routes.lastOrNull() ?: start)) { snack = null }
+        ShellSnackbar(snack, controller, slots, immersive = isImmersive(routes.lastOrNull() ?: start)) { snack = null }
         SheetLayer(sheet, onDismiss = sheets.close)
       }
       BackLayers(
@@ -153,18 +157,23 @@ fun AppShell(
   }
 }
 
-/** The snackbar, clear of the tabs or of the docked player. */
+/** The snackbar, clear of the tabs, of the docked player and of the queue bar. */
 @Composable
 private fun BoxScope.ShellSnackbar(
   snack: Snack?,
-  docked: Boolean,
+  controller: PlayerController?,
   slots: PlayerSlots,
   immersive: Boolean,
   onDismiss: () -> Unit,
 ) {
   val place =
-    if (docked) Modifier.aboveSlot(slots.dock, SNACK_GAP)
-    else Modifier.align(Alignment.BottomCenter).aboveTabs(immersive)
+    when {
+      controller?.docked == true -> Modifier.aboveSlot(slots.dock, SNACK_GAP)
+      controller?.watching == true ->
+        Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = SNACK_WATCHING)
+      controller?.kept == true && !immersive -> Modifier.aboveSlot(slots.bar, SNACK_GAP)
+      else -> Modifier.align(Alignment.BottomCenter).aboveTabs(immersive)
+    }
   SnackbarLayer(snack, onDismiss, place)
 }
 
@@ -195,7 +204,7 @@ private fun ShellColumn(
   navigator: Navigator,
   topBars: Map<Route, TopBarContent>,
   modifier: Modifier,
-  dock: (@Composable () -> Unit)?,
+  dock: @Composable () -> Unit,
   content: @Composable (Route) -> Unit,
 ) {
   val top = routes.lastOrNull() ?: Home
@@ -214,7 +223,7 @@ private fun ShellColumn(
       )
     }
     Pages(stack, direction, Modifier.weight(1f), content)
-    if (!immersive) dock?.invoke()
+    if (!immersive) dock()
     if (!immersive) {
       TabBar(activeTab(routes), navigator.openTab, Modifier.windowInsetsPadding(WindowInsets.navigationBars))
     }

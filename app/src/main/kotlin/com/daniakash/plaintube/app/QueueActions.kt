@@ -31,6 +31,7 @@ data class QueueActions(
   val remove: (String) -> Unit,
   val clear: () -> Unit,
   val fromStart: () -> Unit,
+  val close: () -> Unit,
 )
 
 internal data class QueueDeps(val player: PlayerController, val snackbars: Snackbars)
@@ -47,6 +48,7 @@ fun queueActions(controller: PlayerController, saved: SavedQueue, snackbars: Sna
     remove = deps::remove,
     clear = deps::clear,
     fromStart = deps::fromStart,
+    close = deps::close,
   )
 }
 

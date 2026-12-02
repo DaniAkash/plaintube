@@ -13,6 +13,7 @@ import androidx.compose.ui.test.junit4.ComposeTestRule
 import androidx.compose.ui.test.performClick
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.room.Room
+import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
 import coil3.ImageLoader
 import coil3.Uri
@@ -179,3 +180,9 @@ fun ComposeTestRule.awaitSavedQueue(graph: AppGraph, expected: (PlayQueue?) -> B
     waitForIdle()
     expected(runBlocking { graph.library.readQueue() })
   }
+
+/** Ends the app before its library closes, so that no list on screen is still reading it. */
+fun endApp(scenario: ActivityScenario<*>, graph: AppGraph) {
+  scenario.close()
+  graph.library.close()
+}

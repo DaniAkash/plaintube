@@ -22,21 +22,24 @@ import com.daniakash.plaintube.components.player.PictureInPictureEffect
 import com.daniakash.plaintube.components.player.PlayerController
 import com.daniakash.plaintube.components.player.PlayerLayer
 import com.daniakash.plaintube.components.player.PlayerSlots
+import com.daniakash.plaintube.components.player.QueueBar
 import com.daniakash.plaintube.components.player.rememberPlayerController
 import com.daniakash.plaintube.components.sheets.Sheets
+import com.daniakash.plaintube.components.video.UNKNOWN_TITLE
 import com.daniakash.plaintube.modules.handoff.openInYouTube
 import com.daniakash.plaintube.modules.handoff.watchUrl
 import com.daniakash.plaintube.modules.playback.LocalPlayQueue
 import com.daniakash.plaintube.modules.playback.PlayKind
 import com.daniakash.plaintube.modules.playback.PlayRequest
 import com.daniakash.plaintube.modules.playback.QueuePlaces
+import com.daniakash.plaintube.modules.playback.place
 import com.daniakash.plaintube.modules.settings.appSettings
 import com.daniakash.plaintube.screens.watch.WatchActions
 import com.daniakash.plaintube.screens.watch.WatchLayer
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
 
-/** Stops whatever is playing and clears the queue; the shell provides it. */
+/** Stops whatever is playing and forgets the queue; the shell provides it. */
 val LocalStopPlayback = staticCompositionLocalOf<() -> Unit> { {} }
 
 /**
@@ -161,9 +164,7 @@ fun ShellDock(shellPlayer: ShellPlayer, slots: PlayerSlots, modifier: Modifier =
   val library = appGraph.library
   val row by
     remember(library, queue.current) { library.feed().observeRow(queue.current) }.collectAsStateWithLifecycle(null)
-  val subtitle =
-    listOfNotNull(row?.creatorName, if (queue.isQueue) "${queue.index + 1} of ${queue.ids.size}" else null)
-      .joinToString(", ")
+  val subtitle = listOfNotNull(queue.place(queue.current).takeIf { queue.isQueue }, row?.creatorName).joinToString(", ")
   Dock(
     title = row?.video?.title.orEmpty(),
     subtitle = subtitle,
@@ -175,8 +176,27 @@ fun ShellDock(shellPlayer: ShellPlayer, slots: PlayerSlots, modifier: Modifier =
         onTogglePlay = controller.togglePlay,
         onNext = if (queue.hasNext) ({ controller.step(1) }) else null,
         onOpenInYouTube = { shellPlayer.video?.handoff(PlayRequest(listOf(queue.current)), true) },
-        onClose = controller.close,
+        onClose = shellPlayer.queue?.close ?: {},
+        onOpenQueue = controller.openQueue.takeIf { queue.isQueue },
       ),
+    modifier = modifier,
+  )
+}
+
+/** The bar that keeps a queue while the player is closed, for the shell to put above the tabs. */
+@Composable
+fun ShellQueueBar(shellPlayer: ShellPlayer, slots: PlayerSlots, modifier: Modifier = Modifier) {
+  val controller = shellPlayer.controller ?: return
+  val queue = controller.queue ?: return
+  val library = appGraph.library
+  val row by
+    remember(library, queue.current) { library.feed().observeRow(queue.current) }.collectAsStateWithLifecycle(null)
+  QueueBar(
+    place = queue.place(queue.current),
+    title = row?.video?.title.orEmpty().ifBlank { UNKNOWN_TITLE },
+    slot = slots.bar,
+    onPlay = controller.togglePlay,
+    onOpenQueue = controller.openQueue,
     modifier = modifier,
   )
 }
@@ -196,7 +216,13 @@ fun ShellPlayerLayers(
   val controller = shellPlayer.controller ?: return
   val queue = shellPlayer.queue ?: return
   ShellWatch(controller, shellPlayer.video, queue, slots, navigator)
-  if (controller.queue != null) {
-    PlayerLayer(player?.takeIf { it.isInitialized() }?.value, slots, controller.docked, fill = inPip)
+  if (controller.docked || controller.watching) {
+    PlayerLayer(
+      player?.takeIf { it.isInitialized() }?.value,
+      slots,
+      controller.docked,
+      fill = inPip,
+      onPlay = controller.togglePlay.takeUnless { controller.started },
+    )
   }
 }

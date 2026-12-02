@@ -10,44 +10,55 @@ import com.daniakash.plaintube.modules.playback.leaving
 import com.daniakash.plaintube.modules.playback.resumePoint
 import com.daniakash.plaintube.modules.playback.started
 import com.daniakash.plaintube.modules.playback.step
-import com.daniakash.plaintube.modules.playback.undone
 import com.daniakash.plaintube.modules.playback.withPlayed
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 
-/** What the queue's moves need: the saved queue, where the player is, and the player itself once there is one. */
+/**
+ * What the queue's moves need: the saved queue, where the player is, and the player itself once there is one. [started]
+ * turns true when the player is given a video, and false again when it closes; until then the queue is only shown.
+ */
 internal data class PlayerSession(
   val lazyPlayer: Lazy<EmbedPlayer>?,
   val library: PlainTubeDatabase,
   val saved: SavedQueue,
   val place: MutableState<PlayerPlace>,
+  val started: MutableState<Boolean>,
   val scope: CoroutineScope,
 )
 
-private val PlayerSession.player: EmbedPlayer?
+internal val PlayerSession.player: EmbedPlayer?
   get() = lazyPlayer?.takeIf { it.isInitialized() }?.value
 
 private val PlayerSession.playing: Boolean
-  get() = player?.status?.playback?.isPlayingOrBuffering == true
+  get() = started.value && player?.status?.playback?.isPlayingOrBuffering == true
 
-internal fun PlayerSession.moment() =
-  PlayerMoment(saved.queue.value.takeIf { place.value != PlayerPlace.Closed }, place.value, playing)
+/** The queue the app shows: whatever the open player has, and without it only a real queue. */
+internal fun PlayerSession.shownQueue(): PlayQueue? =
+  saved.queue.value?.takeIf { it.isQueue || place.value != PlayerPlace.Closed }
+
+internal fun PlayerSession.moment() = PlayerMoment(shownQueue(), place.value, playing, started.value)
 
 /** Starts the current video of [next] with the player at [to]: at [from] seconds, or where the user left it. */
 internal fun PlayerSession.start(next: PlayQueue, to: PlayerPlace, from: Int? = null) {
   saved.set(next.withPlayed(justPlayed()))
   place.value = to
+  started.value = true
   load(next.current, from, autoplay = true)
 }
 
 /** The video being left, when the user saw nearly all of it. */
 private fun PlayerSession.justPlayed(): String? {
   val old = saved.queue.value ?: return null
-  val status = player?.status?.takeIf { it.videoId == old.current }
-  return old.current.takeIf { it in old.leaving(status?.positionSec, status?.durationSec).played }
+  return old.current.takeIf { it in leave(old).played }
 }
 
-private fun PlayerSession.load(id: String, from: Int?, autoplay: Boolean) {
+internal fun PlayerSession.leave(queue: PlayQueue): PlayQueue {
+  val status = player?.status?.takeIf { it.videoId == queue.current }
+  return queue.leaving(status?.positionSec, status?.durationSec)
+}
+
+internal fun PlayerSession.load(id: String, from: Int?, autoplay: Boolean) {
   scope.launch {
     val target = lazyPlayer?.value ?: return@launch
     val start = from ?: library.resumePoint(id)
@@ -68,29 +79,18 @@ internal fun PlayerSession.advance(endedId: String) {
   if (next.ended) saved.set(next) else start(next, place.value, from = 0)
 }
 
-/** Plays or pauses. After the end it plays what was added since, or the last video again. */
+/**
+ * Plays or pauses. A queue that was only kept starts where it stopped; after the end it plays what was added since, or
+ * the last video again.
+ */
 internal fun PlayerSession.toggle() {
-  val current = saved.queue.value ?: return
+  val current = shownQueue() ?: return
+  if (place.value == PlayerPlace.Closed) place.value = PlayerPlace.Watching
   when {
     current.ended && current.hasNext -> step(1)
     current.ended -> start(current.started(), place.value, from = 0)
+    !started.value -> start(current.started(), place.value)
     playing -> player?.pause()
     else -> player?.play()
   }
-}
-
-/** Undo: the queue of [moment] comes back, and with [back] the video that played then, where it was. */
-internal fun PlayerSession.restore(moment: PlayerMoment, back: Boolean) {
-  val before = moment.queue ?: return close()
-  val now = saved.queue.value
-  val target = undone(before, now, back)
-  saved.set(target)
-  if (back) place.value = moment.place
-  if (target.current != now?.current) load(target.current, from = null, autoplay = moment.playing)
-}
-
-internal fun PlayerSession.close() {
-  player?.pause()
-  saved.set(null)
-  place.value = PlayerPlace.Closed
 }

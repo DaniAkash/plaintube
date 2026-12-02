@@ -18,6 +18,7 @@ import com.daniakash.plaintube.testing.TestApp
 import com.daniakash.plaintube.testing.awaitNode
 import com.daniakash.plaintube.testing.awaitSavedQueue
 import com.daniakash.plaintube.testing.currentSettings
+import com.daniakash.plaintube.testing.endApp
 import com.daniakash.plaintube.testing.hasRole
 import com.daniakash.plaintube.testing.isHeading
 import com.daniakash.plaintube.testing.seedCreators
@@ -44,7 +45,7 @@ class DeleteAllTest {
   private lateinit var graph: AppGraph
   private val cleared = mutableListOf<String>()
 
-  @After fun close() = graph.library.close()
+  @After fun close() = endApp(compose.activityRule.scenario, graph)
 
   private fun launch() {
     val stores =

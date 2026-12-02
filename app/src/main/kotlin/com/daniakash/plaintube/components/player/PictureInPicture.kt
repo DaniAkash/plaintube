@@ -49,8 +49,7 @@ fun PictureInPictureEffect(controller: PlayerController, player: EmbedPlayer?, e
   val offered = remember(activity) { canOfferPip(activity) }
   if (!offered) return
   val queue = controller.queue
-  val plan =
-    pipPlan(settingOn = enabled, playing = queue != null && controller.playing, hasNext = queue?.hasNext == true)
+  val plan = pipPlan(settingOn = enabled, playing = controller.playing, hasNext = queue?.hasNext == true)
   val latest by rememberUpdatedState(controller)
   DisposableEffect(activity) {
     val stop =

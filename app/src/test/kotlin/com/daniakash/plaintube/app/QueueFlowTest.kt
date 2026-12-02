@@ -20,6 +20,7 @@ import com.daniakash.plaintube.testing.TestApp
 import com.daniakash.plaintube.testing.awaitNode
 import com.daniakash.plaintube.testing.awaitSavedQueue
 import com.daniakash.plaintube.testing.dockPlayer
+import com.daniakash.plaintube.testing.endApp
 import com.daniakash.plaintube.testing.file
 import com.daniakash.plaintube.testing.hasRole
 import com.daniakash.plaintube.testing.isHeading
@@ -53,7 +54,7 @@ class QueueFlowTest {
   private val c = "c1ccccccccc"
   private val d = "d1ddddddddd"
 
-  @After fun close() = graph.library.close()
+  @After fun close() = endApp(compose.activityRule.scenario, graph)
 
   private fun launch() {
     graph = testGraph(folder.root)

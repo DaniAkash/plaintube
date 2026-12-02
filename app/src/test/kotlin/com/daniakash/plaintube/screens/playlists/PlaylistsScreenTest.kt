@@ -23,6 +23,7 @@ import com.daniakash.plaintube.testing.PHONE
 import com.daniakash.plaintube.testing.TestApp
 import com.daniakash.plaintube.testing.awaitNode
 import com.daniakash.plaintube.testing.dockPlayer
+import com.daniakash.plaintube.testing.endApp
 import com.daniakash.plaintube.testing.hasRole
 import com.daniakash.plaintube.testing.isHeading
 import com.daniakash.plaintube.testing.playerPlays
@@ -50,7 +51,7 @@ class PlaylistsScreenTest {
   private val plays = mutableListOf<PlayRequest>()
   private val cooking = listOf("c1ccccccccc", "c2ccccccccc", "c3ccccccccc")
 
-  @After fun close() = graph.library.close()
+  @After fun close() = endApp(compose.activityRule.scenario, graph)
 
   private fun launch() {
     graph = testGraph(folder.root)
