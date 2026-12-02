@@ -5,19 +5,24 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.LifecycleRegistry
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.daniakash.plaintube.modules.data.DeviceStores
+import com.daniakash.plaintube.modules.db.ChannelCheckEntity
 import com.daniakash.plaintube.modules.db.CreatorEntity
 import com.daniakash.plaintube.modules.db.VideoEntity
 import com.daniakash.plaintube.modules.feeds.FeedRefresher
 import com.daniakash.plaintube.modules.feeds.FeedStatus
 import com.daniakash.plaintube.testing.testGraph
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CompletableJob
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.withContext
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Rule
@@ -45,7 +50,8 @@ class FeedScheduleTest {
         running.forEach { it.cancel() }
       },
     )
-  private val graph by lazy { testGraph(folder.root).copy(feeds = feeds) }
+  private var stores = DeviceStores()
+  private val graph by lazy { testGraph(folder.root).copy(feeds = feeds, stores = stores) }
 
   @After fun close() = graph.library.close()
 
@@ -56,7 +62,19 @@ class FeedScheduleTest {
     }
 
   private var onboarded = true
-  private val now = 100L * 24 * 60 * 60 * 1000
+  private var now = 100L * 24 * HOUR_MS
+
+  /**
+   * Runs the test's coroutines, waiting for the database and settings threads, until [expected] is all that happened.
+   */
+  private fun TestScope.awaitEvents(vararg expected: String) {
+    repeat(WAITS) {
+      runCurrent()
+      if (events == expected.toList()) return
+      Thread.sleep(WAIT_MS)
+    }
+    assertEquals(expected.toList(), events)
+  }
 
   private suspend fun seedOldVideo() {
     graph.library
@@ -98,13 +116,11 @@ class FeedScheduleTest {
       assertEquals(emptyList<String>(), events)
 
       graph.screenDrawn.value = true
-      runCurrent()
-      assertEquals(listOf("start"), events)
+      awaitEvents("clean up", "start")
 
       move(Lifecycle.State.CREATED)
       move(Lifecycle.State.STARTED)
-      runCurrent()
-      assertEquals(listOf("start", "pause", "start"), events)
+      awaitEvents("clean up", "start", "pause", "clean up", "start")
     }
 
   @Test
@@ -130,38 +146,83 @@ class FeedScheduleTest {
     }
 
   @Test
-  fun oldVideosAreDeletedOnceTheRefreshIsDone() =
+  fun oldVideosTheRefreshDidNotRenewAreDeletedOnceItIsDone() =
     runTest(StandardTestDispatcher()) {
       seedOldVideo()
       graph.screenDrawn.value = true
       schedule()
       move(Lifecycle.State.STARTED)
-      runCurrent()
-      assertEquals(listOf("start"), events)
+      awaitEvents("clean up", "start")
       assertEquals(listOf("old00000001"), feed())
 
       running.single().complete()
+      awaitEvents("clean up", "start", "clean up")
       awaitEmptyFeed()
-      assertEquals(listOf("start", "clean up"), events)
     }
 
   @Test
-  fun leavingDuringARefreshCleansNothingUpAndTheNextVisitCleansUpOnce() =
+  fun aVisitTooShortToFinishItsRefreshStillDeletesWhatTheRefreshWouldNotRenew() =
+    runTest(StandardTestDispatcher()) {
+      seedOldVideo()
+      graph.library
+        .channelChecks()
+        .upsert(listOf(ChannelCheckEntity("UCa", lastCheckedAt = now - HOUR_MS, nextDueAt = now + HOUR_MS)))
+      graph.screenDrawn.value = true
+      schedule()
+      move(Lifecycle.State.STARTED)
+      awaitEvents("clean up", "start")
+      assertEquals(emptyList<String>(), feed())
+    }
+
+  @Test
+  fun afterADayOfShortVisitsTheNextOneDeletesOldVideosBeforeItsRefresh() =
     runTest(StandardTestDispatcher()) {
       seedOldVideo()
       graph.screenDrawn.value = true
       schedule()
       move(Lifecycle.State.STARTED)
-      runCurrent()
+      awaitEvents("clean up", "start")
       move(Lifecycle.State.CREATED)
-      runCurrent()
-      assertEquals(listOf("start", "pause"), events)
+      now += 23 * HOUR_MS
+      move(Lifecycle.State.STARTED)
+      awaitEvents("clean up", "start", "pause", "clean up", "start")
       assertEquals(listOf("old00000001"), feed())
 
+      move(Lifecycle.State.CREATED)
+      now += 2 * HOUR_MS
       move(Lifecycle.State.STARTED)
-      runCurrent()
-      running.last().complete()
-      awaitEmptyFeed()
-      assertEquals(listOf("start", "pause", "start", "clean up"), events)
+      awaitEvents("clean up", "start", "pause", "clean up", "start", "pause", "clean up", "start")
+      assertEquals(emptyList<String>(), feed())
+    }
+
+  @Test
+  fun leavingDuringTheFirstCleanUpStopsItAndTheNextVisitWaitsForItToEnd() =
+    runTest(StandardTestDispatcher()) {
+      val clearing = CompletableDeferred<Unit>()
+      stores =
+        DeviceStores(
+          clearHttpCache = {
+            events += "clearing"
+            withContext(NonCancellable) {
+              clearing.await()
+              events += "cleared"
+            }
+          },
+        )
+      graph.screenDrawn.value = true
+      schedule()
+      move(Lifecycle.State.STARTED)
+      awaitEvents("clean up", "clearing")
+
+      move(Lifecycle.State.CREATED)
+      move(Lifecycle.State.STARTED)
+      awaitEvents("clean up", "clearing", "pause")
+
+      clearing.complete(Unit)
+      awaitEvents("clean up", "clearing", "pause", "cleared", "clean up", "clearing", "cleared", "start")
     }
 }
+
+private const val HOUR_MS = 60L * 60 * 1000
+private const val WAITS = 500
+private const val WAIT_MS = 10L

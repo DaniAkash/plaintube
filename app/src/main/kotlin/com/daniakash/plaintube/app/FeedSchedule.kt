@@ -2,18 +2,22 @@ package com.daniakash.plaintube.app
 
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
+import com.daniakash.plaintube.modules.data.cleanUpOverdue
 import com.daniakash.plaintube.modules.data.keepWithinThirtyDays
 import com.daniakash.plaintube.modules.settings.appSettings
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 
 /**
- * Whenever the app comes on screen, once its first screen is drawn: refreshes stale feeds, then deletes or hides
- * YouTube data older than 30 days. Both stop when the app leaves the screen; nothing runs in the background. A clean-up
- * cut short is safe: its database work is one transaction, and the next one does whatever is left. [lifecycle] is the
- * whole app's, so a new or rotated activity neither stops nor restarts a refresh.
+ * Whenever the app comes on screen, once its first screen is drawn: deletes or hides YouTube data already older than 30
+ * days, refreshes stale feeds, then cleans up again what the refresh did not renew. All of it stops when the app leaves
+ * the screen; nothing runs in the background. A clean-up cut short is safe: its database work is one transaction, and
+ * the next one does whatever is left. [lifecycle] is the whole app's, so a new or rotated activity neither stops nor
+ * restarts a refresh.
  */
 fun scheduleFeeds(
   lifecycle: Lifecycle,
@@ -23,14 +27,17 @@ fun scheduleFeeds(
   onboarded: suspend () -> Boolean = { graph.settings.appSettings().first().onboarded },
 ) {
   var starting: Job? = null
+  // A clean-up that leaving the app cancelled may still be finishing a step when the next visit starts its own.
+  val cleaning = Mutex()
   lifecycle.addObserver(
     LifecycleEventObserver { _, event ->
       when (event) {
         Lifecycle.Event.ON_START -> starting = scope.launch {
             graph.screenDrawn.first { it }
             if (onboarded()) {
+              cleaning.withLock { cleanUpOverdue(graph.library, graph.settings, graph.stores, now()) }
               graph.feeds.refreshIfStale()?.join()
-              keepWithinThirtyDays(graph.library, graph.settings, graph.stores, now())
+              cleaning.withLock { keepWithinThirtyDays(graph.library, graph.settings, graph.stores, now()) }
             }
           }
         Lifecycle.Event.ON_STOP -> {
