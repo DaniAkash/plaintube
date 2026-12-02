@@ -1,6 +1,7 @@
 package com.daniakash.plaintube.screens.home
 
 import androidx.activity.ComponentActivity
+import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsActions
@@ -544,31 +545,108 @@ class HomeScreenTest {
     )
   }
 
+  /** Home on a feed of 12 videos, with a refresh status the test sets. The clock only moves when told to. */
+  private fun launchWithStatus(status: MutableState<FeedStatus>, refreshNow: () -> Unit = {}) {
+    graph =
+      testGraph(folder.root)
+        .copy(
+          feeds =
+            NoFeedRefresh.copy(
+              status = status,
+              refreshNow = {
+                refreshNow()
+                null
+              },
+            ),
+        )
+    graph.seedCreators("Alpha")
+    graph.file(graph.seedFolders("Space").single(), 0)
+    seedVideos(12)
+    compose.setContent { TestApp(graph, start = Home) }
+    compose.awaitNode(hasContentDescription("Play Video 12"), FEED)
+    compose.waitForIdle()
+    compose.mainClock.autoAdvance = false
+    pass(2_000)
+  }
+
+  private fun pass(millis: Long) {
+    compose.waitForIdle()
+    compose.mainClock.advanceTimeBy(millis)
+    compose.waitForIdle()
+  }
+
   @Test
   fun refreshStatusNeverMovesTheFeed() {
     val status = mutableStateOf(FeedStatus(updatedAt = 1))
-    graph = testGraph(folder.root).copy(feeds = NoFeedRefresh.copy(status = status))
-    graph.seedCreators("Alpha")
-    graph.file(graph.seedFolders("Space").single(), 0)
-    graph.seedVideo("a1aaaaaaaaa", "Rockets", "UCtest0", at = 300, seconds = 100)
-    compose.setContent { TestApp(graph, start = Home) }
-    compose.awaitNode(hasContentDescription("Play Rockets"), FEED)
-    fun top() = compose.onNodeWithContentDescription("Play Rockets").fetchSemanticsNode().boundsInRoot.top
-    val idle = top()
+    launchWithStatus(status)
+    fun checkNothingMoves(video: String) {
+      val idle = topOf(video)
+      listOf(
+          FeedStatus(running = true, checked = 0, total = 1000),
+          FeedStatus(running = true, checked = 640, total = 1000, waitingForNetwork = true),
+          FeedStatus(stopped = StopReason.Refused),
+          FeedStatus(stopped = StopReason.Failing),
+          FeedStatus(updatedAt = 2),
+        )
+        .forEach {
+          status.value = it
+          listOf(50L, 100L, 500L, 3_500L).forEach { millis ->
+            pass(millis)
+            assertEquals("for $it", idle, topOf(video))
+          }
+        }
+    }
+    checkNothingMoves("Video 12")
+    compose.onNode(feedList).performScrollToKey(videoId(6))
+    pass(2_000)
+    checkNothingMoves("Video 6")
+  }
 
-    listOf(
-        FeedStatus(running = true, checked = 0, total = 1000),
-        FeedStatus(running = true, checked = 640, total = 1000, waitingForNetwork = true),
-        FeedStatus(stopped = StopReason.Refused),
-        FeedStatus(stopped = StopReason.Failing),
-        FeedStatus(updatedAt = 2),
-      )
-      .forEach {
-        status.value = it
-        compose.waitForIdle()
-        assertEquals("for $it", idle, top())
-      }
-    compose.onNodeWithText("Updated", substring = true).assertExists()
+  @Test
+  fun statusTextHidesByItselfUnlessItExplainsWhyNothingIsNew() {
+    val status = mutableStateOf(FeedStatus(updatedAt = 1))
+    launchWithStatus(status)
+    pass(500)
+    compose.onNodeWithText("Updated", substring = true).assertDoesNotExist()
+
+    status.value = FeedStatus(running = true, checked = 1, total = 10, updatedAt = 1)
+    pass(1_000)
+    compose.onNodeWithText("Checking for new videos \u00b7 1 of 10").assertIsDisplayed()
+    status.value = status.value.copy(checked = 2)
+    pass(2_500)
+    compose.onNodeWithText("Checking", substring = true).assertDoesNotExist()
+    compose.onNodeWithContentDescription("Checking for new videos").assertIsDisplayed()
+
+    status.value = status.value.copy(waitingForNetwork = true)
+    pass(20_000)
+    compose.onNodeWithText("Waiting for a connection \u00b7 2 of 10").assertIsDisplayed()
+
+    status.value = FeedStatus(updatedAt = System.currentTimeMillis())
+    pass(1_000)
+    compose.onNodeWithText("Updated just now").assertIsDisplayed()
+    compose.onNodeWithContentDescription("Checking for new videos").assertDoesNotExist()
+    pass(2_500)
+    compose.onNodeWithText("Updated", substring = true).assertDoesNotExist()
+
+    status.value = FeedStatus(stopped = StopReason.Failing)
+    pass(20_000)
+    compose.onNodeWithText("Couldn't reach YouTube. Pull down to try again.").assertIsDisplayed()
+    status.value = FeedStatus(stopped = StopReason.Refused)
+    pass(20_000)
+    compose.onNodeWithText("Paused at YouTube's request").assertIsDisplayed()
+  }
+
+  @Test
+  fun aPullWithNothingToCheckSaysWhenTheLastCheckWas() {
+    val status = mutableStateOf(FeedStatus(updatedAt = System.currentTimeMillis() - 5 * 60_000L))
+    var pulls = 0
+    launchWithStatus(status, refreshNow = { pulls++ })
+    compose.onNode(feedList).performTouchInput { swipeDown() }
+    pass(1_000)
+    assertEquals(1, pulls)
+    compose.onNodeWithText("Updated 5 min ago").assertIsDisplayed()
+    pass(3_500)
+    compose.onNodeWithText("Updated", substring = true).assertDoesNotExist()
   }
 
   @Test

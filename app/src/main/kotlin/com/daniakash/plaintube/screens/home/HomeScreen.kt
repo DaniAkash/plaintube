@@ -23,7 +23,11 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -46,8 +50,8 @@ import kotlinx.coroutines.launch
 
 /**
  * Newest uploads from followed creators, nothing else: tabs to narrow it, a nudge to sort, videos to pick up again, and
- * the whole feed by upload date. The tabs stay on screen while the feed scrolls. A fixed status line on top says how
- * checking for new videos is going; pull down to check now.
+ * the whole feed by upload date. The tabs stay on screen while the feed scrolls. Pull down to check for new videos now;
+ * a status over the top of the feed says how that is going.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -56,14 +60,17 @@ fun HomeScreen(data: HomeData, now: Long, actions: HomeActions, modifier: Modifi
   val list = data.feed.list
   val tabs = rememberTabsRow(data)
   val scope = rememberCoroutineScope()
+  var asked by remember { mutableIntStateOf(0) }
   val toTop: () -> Unit = { scope.launch { list.animateScrollToItem(0) } }
   CompositionLocalProvider(LocalScrollTip provides tip.tilt) {
     Column(modifier.fillMaxSize()) {
-      RefreshStatusLine(data.status, now)
       FolderChips(data, tabs, onTab = { if (it == data.tab) toTop() else actions.onTab(it) })
       PullToRefreshBox(
         isRefreshing = false,
-        onRefresh = actions.onRefresh,
+        onRefresh = {
+          asked++
+          actions.onRefresh()
+        },
         modifier = Modifier.weight(1f).fillMaxWidth(),
       ) {
         LazyColumn(
@@ -72,18 +79,19 @@ fun HomeScreen(data: HomeData, now: Long, actions: HomeActions, modifier: Modifi
           contentPadding = PaddingValues(start = 14.dp, end = 14.dp, bottom = 28.dp),
         ) {
           // An item that is always there keeps a list at its top there when a row appears above the feed.
-          item(key = "top") { Spacer(Modifier.height(4.dp)) }
+          item(key = "top") { Spacer(Modifier.height(6.dp)) }
           if (data.tab == HomeTab.Unsorted) item(key = "unsorted") { UnsortedHeader(data.unsorted, actions.onSort) }
           pickUp(data.feed.pickUp, now, actions)
           item(key = "newest") { Section("Newest first") }
           feed(data, now, actions)
           if (data.feed.videos?.complete == true) item(key = "end") { EndOfFeed() }
         }
+        RefreshStatusLine(data.status, now, asked)
         if (data.feed.fresh > 0) {
           NewVideosPill(
             data.feed.fresh,
             onClick = toTop,
-            modifier = Modifier.align(Alignment.TopCenter).padding(top = 8.dp),
+            modifier = Modifier.align(Alignment.TopCenter).padding(top = 28.dp),
           )
         }
       }
@@ -143,7 +151,7 @@ private fun NewVideosPill(count: Int, onClick: () -> Unit, modifier: Modifier = 
 @Composable
 private fun UnsortedHeader(count: Int, onSort: () -> Unit) {
   Row(
-    Modifier.fillMaxWidth().padding(top = 6.dp, bottom = 6.dp),
+    Modifier.fillMaxWidth().padding(top = 18.dp, bottom = 6.dp),
     horizontalArrangement = Arrangement.spacedBy(10.dp),
     verticalAlignment = Alignment.CenterVertically,
   ) {
