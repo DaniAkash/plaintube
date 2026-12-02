@@ -25,9 +25,11 @@ import com.daniakash.plaintube.testing.awaitNode
 import com.daniakash.plaintube.testing.dockPlayer
 import com.daniakash.plaintube.testing.hasRole
 import com.daniakash.plaintube.testing.isHeading
+import com.daniakash.plaintube.testing.playerPlays
 import com.daniakash.plaintube.testing.seedCreators
 import com.daniakash.plaintube.testing.seedVideo
 import com.daniakash.plaintube.testing.testGraph
+import com.daniakash.plaintube.testing.testPlayer
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.After
@@ -64,9 +66,11 @@ class PlaylistsScreenTest {
         warnings = emptyList(),
       )
     runBlocking { graph.library.applyImport(ImportDraft(summary, emptySet()), now = 1) }
-    compose.setContent { TestApp(graph, start = Playlists, onPlay = { plays += it }) }
+    compose.setContent { TestApp(graph, start = Playlists, player = player, onPlay = { plays += it }) }
     compose.awaitNode(isHeading("All playlists"))
   }
+
+  private val player by lazy { testPlayer(compose.activity) }
 
   private fun watched(): List<String> = runBlocking { graph.library.history().observe().first().map { it.videoId } }
 
@@ -98,6 +102,7 @@ class PlaylistsScreenTest {
     assertEquals("Things to cook", plays[1].label)
     assertEquals(cooking.toSet(), plays[2].videoIds.toSet())
     assertEquals("Things to cook, shuffled", plays[2].label)
+    compose.playerPlays(player, plays[2].videoIds.first())
     compose.waitUntil(5_000) { plays[2].videoIds.first() in watched() }
   }
 
@@ -124,6 +129,7 @@ class PlaylistsScreenTest {
     compose.onNode(hasText("Play") and hasRole(Role.Button)).performClick()
     compose.waitUntil(5_000) { plays.isNotEmpty() }
     assertEquals(cooking, plays.single().videoIds)
+    compose.playerPlays(player, cooking.first())
     compose.waitUntil(5_000) { cooking.first() in watched() }
     compose.dockPlayer()
 

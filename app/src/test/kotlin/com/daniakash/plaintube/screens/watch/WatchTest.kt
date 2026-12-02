@@ -21,6 +21,7 @@ import com.daniakash.plaintube.app.AppGraph
 import com.daniakash.plaintube.app.Creator
 import com.daniakash.plaintube.app.FolderDetail
 import com.daniakash.plaintube.app.Route
+import com.daniakash.plaintube.components.player.EmbedPlayer
 import com.daniakash.plaintube.modules.playback.PlayRequest
 import com.daniakash.plaintube.testing.PHONE
 import com.daniakash.plaintube.testing.TestApp
@@ -28,10 +29,12 @@ import com.daniakash.plaintube.testing.awaitNode
 import com.daniakash.plaintube.testing.file
 import com.daniakash.plaintube.testing.hasRole
 import com.daniakash.plaintube.testing.isHeading
+import com.daniakash.plaintube.testing.playerPlays
 import com.daniakash.plaintube.testing.seedCreators
 import com.daniakash.plaintube.testing.seedFolders
 import com.daniakash.plaintube.testing.seedVideo
 import com.daniakash.plaintube.testing.testGraph
+import com.daniakash.plaintube.testing.testPlayer
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.After
@@ -54,7 +57,7 @@ class WatchTest {
 
   @After fun close() = graph.library.close()
 
-  private fun launch(start: (Long) -> Route) {
+  private fun launch(player: Lazy<EmbedPlayer>? = null, start: (Long) -> Route) {
     graph = testGraph(folder.root)
     graph.seedCreators("Alpha", "Beta")
     val (curiosity) = graph.seedFolders("Curiosity")
@@ -62,23 +65,27 @@ class WatchTest {
     graph.seedVideo("a1aaaaaaaaa", "Rockets", "UCtest0", at = 300, seconds = 100)
     graph.seedVideo("b1bbbbbbbbb", "Bread", "UCtest1", at = 200, seconds = 100)
     graph.seedVideo("a2aaaaaaaaa", "Orbits", "UCtest0", at = 100, seconds = 100)
-    compose.setContent { TestApp(graph, start = start(curiosity), onPlay = { plays += it }) }
+    compose.setContent { TestApp(graph, start = start(curiosity), player = player, onPlay = { plays += it }) }
   }
+
+  private val player by lazy { testPlayer(compose.activity) }
 
   private fun history(): List<String> = runBlocking { graph.library.history().observe().first().map { it.videoId } }
 
   @Test
   fun aFolderQueuePlaysInOrderAndStepsWithinIt() {
-    launch { FolderDetail(it) }
+    launch(player) { FolderDetail(it) }
     compose.awaitNode(hasText("Play all") and hasClickAction())
     compose.onNodeWithText("Play all").performClick()
 
     compose.awaitNode(isHeading("Rockets"))
+    compose.playerPlays(player, "a1aaaaaaaaa")
     compose.onNodeWithText("1 of 3", substring = true).assertExists()
     compose.onNode(isHeading("Next in Curiosity")).assertExists()
 
     compose.onNodeWithContentDescription("Next video").performClick()
     compose.awaitNode(isHeading("Bread"))
+    compose.playerPlays(player, "b1bbbbbbbbb")
     compose.onNodeWithText("2 of 3", substring = true).assertExists()
     compose.onNodeWithContentDescription("Previous video").performClick()
     compose.awaitNode(isHeading("Rockets"))
@@ -86,6 +93,7 @@ class WatchTest {
     compose.onNode(hasText("Orbits") and hasRole(Role.Button)).performScrollTo().performClick()
     compose.awaitNode(isHeading("Orbits"))
     compose.onNodeWithContentDescription("Next video").assertIsNotEnabled()
+    compose.playerPlays(player, "a2aaaaaaaaa")
     compose.waitUntil(5_000) { history().toSet() == setOf("a1aaaaaaaaa", "b1bbbbbbbbb", "a2aaaaaaaaa") }
     assertEquals("a2aaaaaaaaa", history().first())
   }

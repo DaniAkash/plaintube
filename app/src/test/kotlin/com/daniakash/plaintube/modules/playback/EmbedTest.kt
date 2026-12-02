@@ -67,7 +67,14 @@ class EmbedTest {
         )
         .fold(PlayerStatus(videoId = "jNQXAC9IVRw")) { s, e -> s.after(e) }
     assertEquals(
-      PlayerStatus("jNQXAC9IVRw", ready = true, PlaybackState.Unstarted, durationSec = 19, errorCode = 150),
+      PlayerStatus(
+        "jNQXAC9IVRw",
+        ready = true,
+        PlaybackState.Unstarted,
+        durationSec = 19,
+        errorCode = 150,
+        hasPlayed = true,
+      ),
       status,
     )
   }

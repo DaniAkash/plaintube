@@ -22,6 +22,8 @@ import com.daniakash.plaintube.app.AppShell
 import com.daniakash.plaintube.app.LocalAppGraph
 import com.daniakash.plaintube.app.Route
 import com.daniakash.plaintube.app.RouteContent
+import com.daniakash.plaintube.components.player.EmbedPlayer
+import com.daniakash.plaintube.components.player.LocalEmbedPlayer
 import com.daniakash.plaintube.modules.db.PlainTubeDatabase
 import com.daniakash.plaintube.modules.db.createFolder
 import com.daniakash.plaintube.modules.playback.LocalPlayQueue
@@ -55,10 +57,14 @@ private val Offline =
 
 /** The real shell and screens, starting at [start]. Thumbnails stay blank instead of reaching YouTube. */
 @Composable
-fun TestApp(graph: AppGraph, start: Route, onPlay: (PlayRequest) -> Unit = {}) {
+fun TestApp(graph: AppGraph, start: Route, player: Lazy<EmbedPlayer>? = null, onPlay: (PlayRequest) -> Unit = {}) {
   setSingletonImageLoaderFactory { context -> ImageLoader.Builder(context).components { add(Offline) }.build() }
   PlainTubeTheme(darkTheme = false, useWallpaperColors = false) {
-    CompositionLocalProvider(LocalAppGraph provides graph, LocalPlayQueue provides onPlay) {
+    CompositionLocalProvider(
+      LocalAppGraph provides graph,
+      LocalPlayQueue provides onPlay,
+      LocalEmbedPlayer provides player,
+    ) {
       AppShell(start = start, dark = false, onToggleTheme = {}) { RouteContent(it) }
     }
   }

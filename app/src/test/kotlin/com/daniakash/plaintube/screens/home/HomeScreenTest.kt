@@ -39,18 +39,22 @@ import com.daniakash.plaintube.modules.feeds.FeedStatus
 import com.daniakash.plaintube.modules.feeds.NoFeedRefresh
 import com.daniakash.plaintube.modules.feeds.StopReason
 import com.daniakash.plaintube.modules.playback.PlayRequest
+import com.daniakash.plaintube.modules.playback.PlaybackState
 import com.daniakash.plaintube.modules.playback.saveProgress
 import com.daniakash.plaintube.modules.settings.updateSettings
 import com.daniakash.plaintube.testing.PHONE
 import com.daniakash.plaintube.testing.TestApp
 import com.daniakash.plaintube.testing.awaitNode
 import com.daniakash.plaintube.testing.currentSettings
+import com.daniakash.plaintube.testing.dockPlayer
 import com.daniakash.plaintube.testing.file
 import com.daniakash.plaintube.testing.hasRole
+import com.daniakash.plaintube.testing.playerReports
 import com.daniakash.plaintube.testing.seedCreators
 import com.daniakash.plaintube.testing.seedFolders
 import com.daniakash.plaintube.testing.seedVideo
 import com.daniakash.plaintube.testing.testGraph
+import com.daniakash.plaintube.testing.testPlayer
 import java.util.Collections
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
@@ -80,6 +84,10 @@ class HomeScreenTest {
     if (::graph.isInitialized) graph.library.close()
   }
 
+  private val player by lazy { testPlayer(compose.activity) }
+
+  private fun watched(): List<String> = runBlocking { graph.library.history().observe().first().map { it.videoId } }
+
   private fun launch(feeds: FeedRefresher = NoFeedRefresh): List<Long> {
     graph = testGraph(folder.root).copy(feeds = feeds)
     graph.seedCreators("Alpha", "Beta", "Cobalt")
@@ -100,7 +108,7 @@ class HomeScreenTest {
     val folders = graph.seedFolders("Kitchen", "Empty", "Space")
     graph.file(folders[0], 1)
     graph.file(folders[2], 0)
-    compose.setContent { TestApp(graph, start = Home, onPlay = { plays += it }) }
+    compose.setContent { TestApp(graph, start = Home, player = player, onPlay = { plays += it }) }
     return folders
   }
 
@@ -129,14 +137,32 @@ class HomeScreenTest {
   }
 
   @Test
-  fun playingAVideoMarksItWatched() {
+  fun aVideoIsWatchedOnceItPlaysAndNotWhenItIsOnlyOpened() {
     launch()
     compose.awaitNode(hasContentDescription("Play Rockets"), FEED)
     compose.onNodeWithContentDescription("Play Rockets").performClick()
     assertEquals(listOf("a1aaaaaaaaa"), plays.single().videoIds)
-    compose.waitUntil(FEED) {
-      runBlocking { graph.library.history().observe().first() }.map { it.videoId } == listOf("a1aaaaaaaaa")
-    }
+    compose.waitUntil(FEED) { player.isInitialized() && player.value.status.videoId == "a1aaaaaaaaa" }
+    compose.playerReports(player, PlaybackState.Buffering)
+    compose.waitForIdle()
+    assertEquals(emptyList<String>(), watched())
+
+    compose.playerReports(player, PlaybackState.Playing)
+    compose.waitUntil(FEED) { watched() == listOf("a1aaaaaaaaa") }
+  }
+
+  @Test
+  fun closingAVideoBeforeItPlaysLeavesNoTrace() {
+    launch()
+    compose.awaitNode(hasContentDescription("Play Rockets"), FEED)
+    compose.onNodeWithContentDescription("Play Rockets").performClick()
+    compose.dockPlayer()
+    compose.onNodeWithContentDescription("Close player").performClick()
+    compose.awaitNode(hasContentDescription("Play Rockets"), FEED)
+    compose.waitForIdle()
+
+    assertEquals(emptyList<String>(), watched())
+    compose.onNodeWithText("Watched").assertDoesNotExist()
   }
 
   @Test

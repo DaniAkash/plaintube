@@ -54,9 +54,9 @@ data class PlayerController(
 
 /**
  * Runs the queue on the activity's player ([lazyPlayer] is null where there is no WebView, as in tests): loads each
- * video where the user left it, records it in the history, saves progress and reported lengths, and moves on when a
- * video ends. The next video only starts by itself while the player is mostly on screen; [EmbedPlayer] holds it until
- * then.
+ * video where the user left it, records it in the history once it plays, saves progress and reported lengths, and moves
+ * on when a video ends. The next video only starts by itself while the player is mostly on screen; [EmbedPlayer] holds
+ * it until then.
  */
 @Composable
 fun rememberPlayerController(
@@ -74,7 +74,6 @@ fun rememberPlayerController(
       queue.value = next
       val id = next.current
       scope.launch {
-        library.recordWatch(id, now())
         val player = lazyPlayer?.value ?: return@launch
         val start = from ?: library.resumePoint(id)
         // Two quick plays race here; only the video still current may reach the player.
@@ -165,6 +164,10 @@ private fun PlayerRecords(
       library.finishProgress(id)
       ended(id)
     }
+  }
+  LaunchedEffect(status.load, status.hasPlayed) {
+    val id = status.videoId
+    if (id != null && status.hasPlayed) library.recordWatch(id, now())
   }
   LaunchedEffect(status.videoId, status.durationSec) {
     val id = status.videoId ?: return@LaunchedEffect
