@@ -34,7 +34,7 @@ import com.daniakash.plaintube.components.video.LocalVideoMenu
 import com.daniakash.plaintube.components.video.UNKNOWN_TITLE
 import com.daniakash.plaintube.modules.db.FolderCreatorEntity
 import com.daniakash.plaintube.modules.handoff.openInYouTube
-import com.daniakash.plaintube.modules.handoff.watchUrl
+import com.daniakash.plaintube.modules.handoff.youTubeUrl
 import com.daniakash.plaintube.modules.playback.LocalPlayQueue
 import com.daniakash.plaintube.modules.playback.PlayKind
 import com.daniakash.plaintube.modules.playback.PlayRequest
@@ -101,7 +101,9 @@ fun rememberShellPlayer(
       videoId = embed.status.videoId,
       errorCode = embed.status.errorCode,
       sheets = sheets,
-      onOpenInYouTube = { id -> openInYouTube(context, watchUrl(id)) },
+      onOpenInYouTube = { id ->
+        youTubeUrl(listOf(id))?.let { openInYouTube(context, it) } ?: snackbars.show(CANNOT_OPEN, null)
+      },
       onClear = embed::clearError,
     )
   }

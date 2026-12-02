@@ -40,6 +40,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
@@ -58,12 +59,12 @@ class VideoMenuTest {
 
   @After fun close() = endApp(compose.activityRule.scenario, graph)
 
-  private fun launch(openInApp: Boolean = false) {
+  private fun launch(openInApp: Boolean = false, videoId: String = "a1aaaaaaaaa") {
     graph = testGraph(folder.root)
     graph.seedCreators("Alpha", "Beta")
     val (curiosity) = graph.seedFolders("Curiosity", "Code")
     graph.file(curiosity, 0)
-    graph.seedVideo("a1aaaaaaaaa", "Rockets", "UCtest0", at = 300, seconds = 100)
+    graph.seedVideo(videoId, "Rockets", "UCtest0", at = 300, seconds = 100)
     if (openInApp) runBlocking { graph.settings.updateSettings { it.copy(openInYouTubeApp = true) } }
     compose.setContent { TestApp(graph, start = Creator("UCtest0"), onPlay = { plays += it }) }
     compose.awaitNode(hasContentDescription("More options"))
@@ -203,6 +204,19 @@ class VideoMenuTest {
     assertEquals(YOUTUBE_PACKAGE, started.`package`)
     assertEquals("https://www.youtube.com/watch?v=a1aaaaaaaaa", started.dataString)
     compose.waitUntil(5_000) { watched() == listOf("a1aaaaaaaaa") }
+  }
+
+  @Test
+  fun aVideoWithABrokenIdIsNotHandedOver() {
+    launch(videoId = "a1aaaaaaa&x=1")
+    openMenu()
+    item("Open in YouTube").performClick()
+    compose.awaitNode(isHeading("Open in YouTube"))
+    item("Open YouTube").performClick()
+
+    compose.awaitNode(hasText("This video can't be opened in YouTube"))
+    assertNull(shadowOf(ApplicationProvider.getApplicationContext<Application>()).nextStartedActivity)
+    assertEquals(emptyList<String>(), watched())
   }
 
   @Test

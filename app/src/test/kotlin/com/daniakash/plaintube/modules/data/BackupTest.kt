@@ -85,6 +85,19 @@ class BackupTest {
   }
 
   @Test
+  fun whatCannotBeAVideoIsLeftOutOfAnImport() = runTest {
+    val text =
+      """{"app":"plaintube","exported":"x","creators":[],
+        "folders":[{"name":"Code","color":"Sky","creators":[],"videos":["a1aaaaaaaaa","a&list=PL12"]}],
+        "playlists":[{"name":"Mix","videos":["b1bbbbbbbbb&x=1","b2bbbbbbbbb","","a1aaaaaaaaa"]}]}"""
+    val after = database()
+    after.applyBackup(decodeBackup(text)!!, now = 5)
+    assertEquals(listOf("a1aaaaaaaaa"), after.library().folderVideos().map { it.videoId })
+    val mix = after.playlists().all().single { it.name == "Mix" }
+    assertEquals(listOf("b2bbbbbbbbb", "a1aaaaaaaaa"), after.playlists().videoIds(mix.id))
+  }
+
+  @Test
   fun onlyPlainTubeExportsAreRead() {
     assertNull(decodeBackup("""{"app":"something-else","exported":"x","creators":[],"folders":[],"playlists":[]}"""))
     assertNull(decodeBackup("not json"))

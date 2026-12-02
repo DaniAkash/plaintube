@@ -38,6 +38,8 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
 
+internal const val CANNOT_OPEN = "This video can't be opened in YouTube"
+
 /** What any screen can do with a video beyond playing it: its menu, and handing it to the YouTube app. */
 data class VideoActions(
   val openMenu: (String) -> Unit,
@@ -95,11 +97,16 @@ fun rememberVideoActions(
   val nextParts = rememberSaveable { HashMap<Int, Int>() }
   val deps =
     SheetDeps(library, controller, queue, sheets, navigator, snackbars, scope, play, settings, nextParts) { ids ->
-      controller.handOver()
       sheets.close()
-      youTubeUrl(ids)?.let { openInYouTube(context, it) }
-      // YouTube starts the first video at once; whether the others are ever watched, PlainTube cannot know.
-      ids.firstOrNull()?.let { scope.launch { library.recordWatch(it, System.currentTimeMillis()) } }
+      val url = youTubeUrl(ids)
+      if (url == null) {
+        snackbars.show(CANNOT_OPEN, null)
+      } else {
+        controller.handOver()
+        openInYouTube(context, url)
+        // YouTube starts the first video at once; whether the others are ever watched, PlainTube cannot know.
+        scope.launch { library.recordWatch(ids.first(), System.currentTimeMillis()) }
+      }
     }
   return VideoActions(
     openMenu = { id -> sheets.open { MenuContent(id, deps) } },

@@ -27,6 +27,13 @@ class ListLinkTest {
   }
 
   @Test
+  fun oneVideoThatCannotBeAVideoHasNoPage() {
+    listOf("", "short", "twelveletter", "with space0", "$zoo&list=x", "a&list=PL12").forEach {
+      assertNull(it, youTubeUrl(listOf(it)))
+    }
+  }
+
+  @Test
   fun onlyWellFormedIdsGoIntoAList() {
     val bad = listOf("", "short", "aaaaaaaaaaa", "with space0", "a,b&c=d0000", "twelveletter", "$zoo&list=x")
     assertEquals(listOf(zoo, second), linkable(listOf(zoo) + bad + second))
