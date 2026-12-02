@@ -11,9 +11,6 @@ import com.daniakash.plaintube.modules.db.REGULAR_CHECK_MS
 import com.daniakash.plaintube.modules.db.REGULAR_UPLOAD_MS
 import kotlin.random.Random
 
-/** A pull to refresh checks again only channels not checked within this long, the time YouTube caches a feed. */
-const val PULL_RECHECK_MS = 15L * 60 * 1000
-
 /** After this many 404s on different days a channel counts as gone and is only checked weekly. */
 const val NOT_FOUND_RUNS = 3
 

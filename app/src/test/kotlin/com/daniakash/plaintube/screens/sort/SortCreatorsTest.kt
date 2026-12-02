@@ -2,6 +2,7 @@ package com.daniakash.plaintube.screens.sort
 
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasContentDescription
@@ -39,17 +40,17 @@ class SortCreatorsTest {
 
   @After fun close() = graph.library.close()
 
-  private fun launch(vararg creators: String) {
+  private fun launch(vararg creators: String, folders: List<String> = listOf("Curiosity", "Code")) {
     graph = testGraph(folder.root)
     graph.seedCreators(*creators)
-    graph.seedFolders("Curiosity", "Code")
+    graph.seedFolders(*folders.toTypedArray())
     compose.setContent { TestApp(graph, start = SortCreators) }
   }
 
   private fun fileInto(folder: String) =
     compose.onNode(hasText(folder) and hasRole(Role.Button)).performScrollTo().performClick()
 
-  private fun tap(key: String) = compose.onNodeWithText(key).performScrollTo().performClick()
+  private fun tap(key: String) = compose.onNodeWithText(key).performClick()
 
   private fun progress(text: String) = compose.awaitNode(hasContentDescription(text))
 
@@ -57,14 +58,14 @@ class SortCreatorsTest {
   fun fileSkipUndoAndFinishLater() {
     launch("Alpha", "Beta", "Cobalt", "Delta")
     compose.awaitNode(isHeading("Where does Alpha go?"))
-    progress("0 of 4 filed")
+    progress("0 of 4 sorted")
     compose.onNodeWithText("Undo").assertIsNotEnabled()
 
     fileInto("Curiosity")
     compose.awaitNode(isHeading("Where does Beta go?"))
-    progress("1 of 4 filed")
+    progress("1 of 4 sorted")
 
-    tap("Skip this one")
+    tap("Skip")
     compose.awaitNode(isHeading("Where does Cobalt go?"))
 
     fileInto("Code")
@@ -77,13 +78,11 @@ class SortCreatorsTest {
     assertEquals(mapOf("Curiosity" to listOf("Alpha"), "Code" to emptyList<String>()), graph.membership())
 
     tap("Finish later")
-    compose.awaitNode(isHeading("That is enough for now"))
-    compose
-      .onNodeWithText("3 creators stayed unsorted. Find them in Library when you want to file them.")
-      .assertExists()
+    compose.awaitNode(isHeading("Done for now"))
+    compose.onNodeWithText("3 channels are still unsorted. They wait in the Unsorted tab.").assertExists()
     assertEquals(mapOf("Curiosity" to listOf("Alpha"), "Code" to emptyList<String>()), graph.membership())
 
-    compose.onNodeWithText("Open my library").performClick()
+    compose.onNodeWithText("Done").performClick()
     compose.waitUntil(5_000) { graph.currentSettings().onboarded }
     compose.awaitNode(hasText("Home") and hasRole(Role.Tab))
   }
@@ -93,7 +92,7 @@ class SortCreatorsTest {
     launch("Alpha")
     compose.awaitNode(isHeading("Where does Alpha go?"))
     fileInto("Code")
-    compose.awaitNode(isHeading("Everyone has a folder"))
+    compose.awaitNode(isHeading("Every channel has a folder"))
     assertTrue(graph.membership().getValue("Code") == listOf("Alpha"))
   }
 
@@ -101,7 +100,18 @@ class SortCreatorsTest {
   fun aNewFolderBecomesATarget() {
     launch("Alpha")
     compose.awaitNode(isHeading("Where does Alpha go?"))
-    tap("New folder")
+    compose.onNodeWithText("New folder").performScrollTo().performClick()
     compose.awaitNode(isHeading("New folder"))
+  }
+
+  @Test
+  fun theActionsStayOnScreenWhateverTheNumberOfFolders() {
+    launch("Alpha", "Beta", folders = (1..12).map { "Folder $it" })
+    compose.awaitNode(isHeading("Where does Alpha go?"))
+    listOf("Undo", "Skip", "Finish later").forEach { compose.onNodeWithText(it).assertIsDisplayed() }
+    compose.onNode(hasText("Folder 12") and hasRole(Role.Button)).performScrollTo()
+    listOf("Undo", "Skip", "Finish later").forEach { compose.onNodeWithText(it).assertIsDisplayed() }
+    tap("Skip")
+    compose.awaitNode(isHeading("Where does Beta go?"))
   }
 }

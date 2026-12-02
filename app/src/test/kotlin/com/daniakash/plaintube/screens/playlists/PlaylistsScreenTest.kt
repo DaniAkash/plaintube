@@ -65,17 +65,17 @@ class PlaylistsScreenTest {
       )
     runBlocking { graph.library.applyImport(ImportDraft(summary, emptySet()), now = 1) }
     compose.setContent { TestApp(graph, start = Playlists, onPlay = { plays += it }) }
-    compose.awaitNode(isHeading("Your playlists"))
+    compose.awaitNode(isHeading("All playlists"))
   }
 
   private fun watched(): List<String> = runBlocking { graph.library.history().observe().first().map { it.videoId } }
 
-  private fun row(name: String) = compose.onNode(hasText(name) and hasText("Takeout") and hasRole(Role.Button))
+  private fun row(name: String) = compose.onNode(hasText(name) and hasText("Imported") and hasRole(Role.Button))
 
   @Test
   fun takeoutPlaylistsShowUpNextToWatchLater() {
     launch()
-    compose.onNode(hasText("Watch later") and hasText("Yours") and hasRole(Role.Button)).assertExists()
+    compose.onNode(hasText("Watch later") and hasRole(Role.Button)).assertExists()
     row("Things to cook").assertExists()
     compose.onNode(hasText("3 videos, 30 min") and hasText("Things to cook")).assertExists()
   }
@@ -85,11 +85,11 @@ class PlaylistsScreenTest {
     launch()
     row("Things to cook").performScrollTo().performClick()
     compose.awaitNode(isHeading("Things to cook"))
-    compose.onNodeWithText("3 videos, 30 min, imported from Takeout").assertExists()
+    compose.onNodeWithText("3 videos, 30 min").assertExists()
 
     compose.onNode(hasText("Dish 1") and hasRole(Role.Button)).performScrollTo().performClick()
     compose.dockPlayer()
-    compose.onNode(hasText("Play in order") and hasRole(Role.Button)).performScrollTo().performClick()
+    compose.onNode(hasText("Play") and hasRole(Role.Button)).performScrollTo().performClick()
     compose.dockPlayer()
     compose.onNode(hasText("Shuffle") and hasRole(Role.Button)).performScrollTo().performClick()
 
@@ -108,12 +108,9 @@ class PlaylistsScreenTest {
     compose.awaitNode(hasText("This playlist is empty"))
     assertEquals(emptyList<PlayRequest>(), plays)
 
-    compose
-      .onNode(hasText("Watch later") and hasText("Yours") and hasRole(Role.Button))
-      .performScrollTo()
-      .performClick()
+    compose.onNode(hasText("Watch later") and hasRole(Role.Button)).performScrollTo().performClick()
     compose.awaitNode(isHeading("Watch later"))
-    compose.onNodeWithText("Nothing here yet").assertExists()
+    compose.onNodeWithText("No videos yet").assertExists()
   }
 
   @Test

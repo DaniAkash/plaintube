@@ -18,17 +18,24 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.daniakash.plaintube.components.attribution.DevelopedWithYouTube
+import com.daniakash.plaintube.components.attribution.YOUTUBE_HOME
+import com.daniakash.plaintube.components.controls.Key
+import com.daniakash.plaintube.components.controls.KeySize
 import com.daniakash.plaintube.components.controls.SwitchRow
 import com.daniakash.plaintube.components.legal.LegalLinks
 import com.daniakash.plaintube.components.legal.LinkTile
+import com.daniakash.plaintube.modules.handoff.openInYouTube
 import com.daniakash.plaintube.modules.legal.LegalDoc
 import com.daniakash.plaintube.modules.settings.AppSettings
 import com.daniakash.plaintube.modules.settings.ThemeMode
+import com.daniakash.plaintube.screens.library.shortDate
 import com.daniakash.plaintube.ui.icons.BrandMark
 import com.daniakash.plaintube.ui.icons.LucideDownload
+import com.daniakash.plaintube.ui.icons.LucideExternalLink
 import com.daniakash.plaintube.ui.icons.LucideFileText
 import com.daniakash.plaintube.ui.icons.LucideRotateCcw
 import com.daniakash.plaintube.ui.icons.LucideTrash
@@ -54,93 +61,66 @@ data class SettingsActions(
   val onDeleteAll: () -> Unit,
 )
 
-private val HowItPlays =
+private val HowItWorks =
   listOf(
-    "In YouTube's own player" to
-      "Videos play in the official embedded player, with its controls, never smaller than YouTube allows " +
-        "inside the app. A picture-in-picture window is sized by Android.",
-    "Ads play as normal" to "PlainTube never blocks, skips or hides them. Creators still get paid.",
-    "Only while you can see it" to
-      "Leave the app or turn the screen off and the video pauses. Nothing plays in the background.",
-    "Premium stays in the YouTube app" to
-      "Open any video in the YouTube app with one tap. If you have Premium, its features, such as background play, " +
-        "work there.",
-    "Nothing is downloaded" to "No video is saved and no sound is pulled out of a video.",
-    "You start what plays" to
-      "Nothing starts on its own. A queue you start moves on only while the player is on screen, and nothing related " +
-        "is ever added to it.",
-    "Our limits, not YouTube's" to
-      "No Shorts and no recommendations is PlainTube's choice. The YouTube app has the full experience.",
+    "Playback" to
+      "Videos play in YouTube's embedded player, with its controls and ads. Playback pauses when the video is out " +
+        "of sight.",
+    "New videos" to
+      "PlainTube reads each channel's public feed on youtube.com while the app is open. Busy channels are checked " +
+        "every few hours, quiet ones weekly. Pull down on Home to check that tab's channels.",
   )
 
-private val HowItChecks =
+private val FeatureLimit =
   listOf(
-    "Only while the app is open" to
-      "Opening the app checks the creators that are due. Pull down on Home to check now. Nothing runs in the " +
-        "background.",
-    "Busy creators more often" to
-      "Creators who uploaded in the last 2 days are checked every 6 hours, then daily, every 3 days, and weekly " +
-        "for quiet ones.",
-    "Picks up where it stopped" to
-      "Leaving the app pauses checking. Next time it carries on with the creators not checked yet.",
-    "Light on YouTube" to
-      "Three creators at a time with short pauses, at most 300 each time you open the app and 2,500 requests a day.",
-    "Slows down when asked" to
-      "If YouTube asks PlainTube to slow down, checking pauses for at least an hour, longer if YouTube asks, even " +
-        "after a restart.",
+    "Shorts and recommendations" to
+      "PlainTube leaves them out so you see only the channels you follow. This limit is PlainTube's choice, not " +
+        "YouTube's.",
   )
 
-/**
- * About and settings: the look, what PlainTube is, how it plays videos and checks for new ones, playback, your data and
- * the legal texts.
- */
+/** About and settings: the look, what PlainTube is and how it works, playback, your data and the legal texts. */
 @Composable
 fun SettingsScreen(view: SettingsView, actions: SettingsActions, modifier: Modifier = Modifier) {
   val settings = view.settings
+  val context = LocalContext.current
   Column(modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 14.dp)) {
     Appearance(settings, actions)
     SettingsSection("About")
     About(view.version)
-    SettingsNote(
-      "F-Droid builds every release from the public source code, so you can check what you installed.",
-      Modifier.padding(top = 12.dp),
+    SettingsSection("How PlainTube works")
+    PointList(HowItWorks)
+    PointList(FeatureLimit)
+    Key(
+      "Open YouTube",
+      onClick = { openInYouTube(context, YOUTUBE_HOME) },
+      size = KeySize.Small,
+      icon = LucideExternalLink,
+      modifier = Modifier.padding(top = 10.dp),
     )
-    SettingsSection("How PlainTube plays videos")
-    PointList(HowItPlays)
-    SettingsSection("How PlainTube checks for new videos")
-    PointList(HowItChecks)
     SettingsSection("Playback")
     SwitchRow(
       "Open videos in the YouTube app",
       checked = settings.openInYouTubeApp,
       onCheckedChange = actions.onOpenInYouTubeApp,
-      detail = "Handy if you have Premium. Premium features work in YouTube's app.",
+      detail = "For Premium features like background play.",
     )
     view.pictureInPicture?.let { on -> PictureInPictureRow(on, actions.onPictureInPicture) }
     SettingsSection("Your data")
-    SettingsNote(
-      "Titles, thumbnails and lengths from YouTube are refreshed at least every 30 days, and anything older is " +
-        "deleted.",
-    )
-    LinkTile(
-      LucideDownload,
-      "Export folders and playlists",
-      "A plain JSON file you can keep or move.",
-      actions.onExport,
-    )
+    LinkTile(LucideDownload, "Export folders and playlists", "Saves a JSON file.", actions.onExport)
     LinkTile(
       LucideRotateCcw,
       "Import a backup",
       "Brings back folders and playlists from an export.",
       actions.onImportBackup,
     )
-    LinkTile(LucideFileText, "Import a newer Takeout", "Adds what is new, keeps your folders.", actions.onReimport)
     LinkTile(
-      LucideTrash,
-      "Delete all PlainTube data",
-      "Clears this phone. Nothing on YouTube changes.",
-      actions.onDeleteAll,
+      LucideFileText,
+      "Import from Takeout again",
+      listOfNotNull("Keeps your folders.", settings.lastImportAt?.let { "Last import ${shortDate(it)}." })
+        .joinToString(" "),
+      actions.onReimport,
     )
+    LinkTile(LucideTrash, "Delete all PlainTube data", null, actions.onDeleteAll)
     SettingsSection("Legal")
     LegalLinks(onOpen = actions.onOpenLegal)
     Spacer(Modifier.height(28.dp))
@@ -150,19 +130,14 @@ fun SettingsScreen(view: SettingsView, actions: SettingsActions, modifier: Modif
 @Composable
 private fun Appearance(settings: AppSettings, actions: SettingsActions) {
   SettingsSection("Appearance", Modifier.padding(top = 0.dp))
-  SettingsNote(
-    "On Android 12 and later, the app picks up your wallpaper colours through Material You. Phones without it get " +
-      "the default colours.",
-  )
   if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
     SwitchRow(
       "Use wallpaper colours",
       checked = settings.useWallpaperColors,
       onCheckedChange = actions.onWallpaperColors,
-      detail = "Off uses PlainTube's own colours.",
     )
   }
-  ControlLabel("Light or dark")
+  ControlLabel("Theme")
   Segmented(
     listOf(ThemeMode.System to "System", ThemeMode.Light to "Light", ThemeMode.Dark to "Dark"),
     selected = settings.themeMode,
@@ -191,16 +166,10 @@ private fun About(version: String) {
     }
     FactRow("Where to get it", "F-Droid")
     FactRow("License", "GPL-3.0-or-later")
-    FactRow("Trackers", "None")
-    FactRow("Analytics", "None")
+    FactRow("Tracking", "None")
     FactRow("Account", "Not needed")
     FactRow("Permissions", "Network")
-    FactRow("YouTube", "Works with YouTube. Not affiliated with or endorsed by YouTube.")
-    DevelopedWithYouTube(Modifier.padding(top = 12.dp))
-    LeadNote(
-      "One F-Droid anti-feature, and we think that is fair",
-      "Non-Free Network Services: the videos themselves come from YouTube. Everything else runs on your phone.",
-      Modifier.padding(top = 10.dp),
-    )
+    SettingsNote("PlainTube is not affiliated with or endorsed by YouTube.", Modifier.padding(top = 10.dp))
+    DevelopedWithYouTube(Modifier.padding(top = 6.dp))
   }
 }

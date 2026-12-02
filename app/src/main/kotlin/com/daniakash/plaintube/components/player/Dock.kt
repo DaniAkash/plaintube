@@ -122,7 +122,7 @@ private fun DockBar(title: String, subtitle: String, playing: Boolean, actions: 
   ) {
     Column(
       Modifier.weight(1f).clickable(role = Role.Button, onClick = actions.onExpand).semantics {
-        contentDescription = "Open the full player"
+        contentDescription = "Expand player"
       },
     ) {
       Text(
@@ -147,8 +147,8 @@ private fun DockBar(title: String, subtitle: String, playing: Boolean, actions: 
     )
     val next = actions.onNext
     if (next != null) PlainIconButton(LucideSkipForward, "Next video", next, bare = true)
-    else PlainIconButton(LucideExternalLink, "Open in the YouTube app", actions.onOpenInYouTube, bare = true)
-    PlainIconButton(LucideChevronUp, "Expand the player", actions.onExpand, bare = true)
-    PlainIconButton(LucideX, "Stop and close", actions.onClose, bare = true)
+    else PlainIconButton(LucideExternalLink, "Open in YouTube", actions.onOpenInYouTube, bare = true)
+    PlainIconButton(LucideChevronUp, "Expand player", actions.onExpand, bare = true)
+    PlainIconButton(LucideX, "Close player", actions.onClose, bare = true)
   }
 }

@@ -1,12 +1,16 @@
 package com.daniakash.plaintube.modules.db
 
+import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.ForeignKey
 import androidx.room.Fts4
 import androidx.room.Index
 import androidx.room.PrimaryKey
 
-/** A YouTube channel. [followed] is false for channels known only from watch history. */
+/**
+ * A YouTube channel. [followed] is false for channels known only from watch history. A [hidden] channel stays followed
+ * but is left out of Home, folders, search and refresh until the user shows it again.
+ */
 @Entity(tableName = "creator")
 data class CreatorEntity(
   @PrimaryKey val id: String,
@@ -16,6 +20,7 @@ data class CreatorEntity(
   val addedAt: Long,
   val source: String,
   val followed: Boolean = true,
+  @ColumnInfo(defaultValue = "0") val hidden: Boolean = false,
 )
 
 /** One video. Thumbnails derive from the ID; [publishedAt] is null for history-only videos. */

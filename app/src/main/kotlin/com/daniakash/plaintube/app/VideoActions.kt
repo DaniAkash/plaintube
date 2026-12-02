@@ -7,6 +7,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.daniakash.plaintube.components.creator.hideChannel
 import com.daniakash.plaintube.components.feedback.Snackbars
 import com.daniakash.plaintube.components.player.PlayerController
 import com.daniakash.plaintube.components.playlist.shownPlaylists
@@ -62,7 +63,7 @@ private fun SheetDeps.flipWatchLater(id: String) {
   }
 }
 
-/** The video menu, Save to a folder and the YouTube app handoff, as sheets over the current screen. */
+/** The video menu, Save to folder and the YouTube app handoff, as sheets over the current screen. */
 @Composable
 fun rememberVideoActions(
   library: PlainTubeDatabase,
@@ -106,7 +107,7 @@ private fun ColumnScope.MenuContent(id: String, deps: SheetDeps) {
           if (deps.controller.queue == null) {
             deps.play(PlayRequest(listOf(id)))
           } else {
-            deps.snackbars.show(if (deps.controller.playNext(id)) "Plays next" else "Already in your queue", null)
+            deps.snackbars.show(if (deps.controller.playNext(id)) "Plays next" else "Already queued", null)
           }
         },
         onAddToPlaylist = { deps.sheets.open { AddToPlaylistContent(id, deps) } },
@@ -130,6 +131,13 @@ private fun ColumnScope.MenuContent(id: String, deps: SheetDeps) {
             }
           },
         onOpenInYouTube = { deps.sheets.open { HandoffContent(PlayRequest(listOf(id)), fromButton = true, deps) } },
+        onHideChannel =
+          creatorId?.let { cid ->
+            {
+              deps.sheets.close()
+              hideChannel(deps.scope, deps.library, deps.snackbars, cid, row?.creatorName ?: "Channel")
+            }
+          },
       ),
   )
 }

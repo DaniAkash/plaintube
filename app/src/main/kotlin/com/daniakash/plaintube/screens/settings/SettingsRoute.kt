@@ -32,6 +32,7 @@ import com.daniakash.plaintube.modules.pip.canOfferPip
 import com.daniakash.plaintube.modules.settings.AppSettings
 import com.daniakash.plaintube.modules.settings.appSettings
 import com.daniakash.plaintube.modules.settings.updateSettings
+import com.daniakash.plaintube.screens.home.forgetHomeTabs
 import com.daniakash.plaintube.ui.format.plural
 import java.io.IOException
 import kotlinx.coroutines.CoroutineScope
@@ -99,8 +100,9 @@ fun SettingsRoute(nav: Navigator) {
               graph.importDraft.value = null
               scope.launch {
                 deleteAllData(graph.library, graph.settings, graph.stores, context)
+                forgetHomeTabs(graph.library)
                 nav.setRoot(Welcome)
-                snackbars.show("All PlainTube data deleted from this phone", null)
+                snackbars.show("PlainTube data deleted", null)
               }
             },
           )
@@ -120,7 +122,7 @@ private fun CoroutineScope.exportTo(context: Context, graph: AppGraph, uri: Uri,
     } catch (_: IOException) {
       false
     }
-  snackbars.show(if (written) "Saved $BACKUP_FILE_NAME" else "Could not save the export", null)
+  snackbars.show(if (written) "Saved $BACKUP_FILE_NAME" else "Couldn't save the export", null)
 }
 
 private fun CoroutineScope.importFrom(context: Context, graph: AppGraph, uri: Uri, snackbars: Snackbars) = launch {
@@ -134,7 +136,7 @@ private fun CoroutineScope.importFrom(context: Context, graph: AppGraph, uri: Ur
     }
   val backup = text?.let(::decodeBackup)
   if (backup == null) {
-    snackbars.show("That file is not a PlainTube export", null)
+    snackbars.show("Not a PlainTube export", null)
   } else {
     val counts = graph.library.applyBackup(backup, System.currentTimeMillis())
     snackbars.show("Imported ${plural(counts.folders, "folder")} and ${plural(counts.playlists, "playlist")}", null)

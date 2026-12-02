@@ -56,8 +56,8 @@ fun loggedFiles(files: List<TakeoutFile>, t: Float, length: Float): List<Takeout
 fun secondsSince(startedAt: Long, now: Long): Float = (now - startedAt).coerceAtLeast(0L) / MS_PER_SECOND.toFloat()
 
 /**
- * Opening the export: the Takeout box unpacks its files and creators while a log names each file. Skip the animation
- * jumps to the end and moves on; with animations off the screen starts at the end.
+ * Opening the export: the Takeout box unpacks its files and creators while a log names each file. Skip jumps to the end
+ * and moves on; with animations off the screen starts at the end.
  */
 @Composable
 fun ImportUnpackScreen(summary: TakeoutSummary, onNext: () -> Unit, modifier: Modifier = Modifier) {
@@ -80,7 +80,7 @@ fun ImportUnpackScreen(summary: TakeoutSummary, onNext: () -> Unit, modifier: Mo
     scrollable = false,
     footer = {
       Key(
-        if (done) "See what we found" else "Skip the animation",
+        if (done) "Continue" else "Skip",
         onClick = {
           scope.launch { timeline.snapTo(length) }
           onNext()
@@ -96,7 +96,7 @@ fun ImportUnpackScreen(summary: TakeoutSummary, onNext: () -> Unit, modifier: Mo
       time = { timeline.value },
       modifier = Modifier.weight(1f).fillMaxWidth().heightIn(min = 120.dp),
     )
-    PageTitle(if (done) plural(summary.creators.size, "creator") + " found" else "Opening your export", size = 27.sp)
+    PageTitle(if (done) plural(summary.creators.size, "channel") + " found" else "Opening your export", size = 27.sp)
     Column(
       Modifier.padding(top = 6.dp).heightIn(min = 62.dp).semantics { liveRegion = LiveRegionMode.Polite },
       verticalArrangement = Arrangement.spacedBy(2.dp),

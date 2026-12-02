@@ -35,13 +35,12 @@ private val GuideSteps =
       "Open Google Takeout",
       "Go to [takeout.google.com](https://takeout.google.com) on the account you watch with.",
     ),
-    Step("Pick only YouTube", "Choose Deselect all, then tick YouTube and YouTube Music."),
+    Step("Select only YouTube", "Choose Deselect all, then tick YouTube and YouTube Music."),
     Step(
-      "Leave your uploads out",
-      "Under All YouTube data included, keep history, playlists and subscriptions. Untick videos, or the file can " +
-        "get huge.",
+      "Skip your own videos",
+      "Under All YouTube data included, untick videos. Keep history, playlists and subscriptions.",
     ),
-    Step("Export once, as a .zip", "Google emails you a download link. Save the file to this phone."),
+    Step("Export as .zip", "Download the file to this phone."),
   )
 
 private val TreeLines =
@@ -62,15 +61,14 @@ fun ImportGuideScreen(onBack: () -> Unit, onHaveFile: () -> Unit, modifier: Modi
     onBack = onBack,
     footer = { Key("I have my file", onClick = onHaveFile, style = KeyStyle.Primary, size = KeySize.Wide) },
   ) {
-    PageTitle("First, ask Google for your data")
+    PageTitle("Export your subscriptions")
     PageSub(
-      "It takes a minute to request. Google emails you a link when the file is ready, which can take a few minutes " +
-        "or a few days.",
+      "Google emails you a link when the file is ready. That can take minutes or days.",
     )
     Steps(GuideSteps)
     ExportTree()
     Note(
-      "File names change with your Google language. We read what is inside them, so that is fine.",
+      "File names may be in your language. PlainTube reads them either way.",
       Modifier.padding(top = 10.dp),
     )
   }

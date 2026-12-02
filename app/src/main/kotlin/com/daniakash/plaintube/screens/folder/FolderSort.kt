@@ -23,9 +23,9 @@ fun folderVideos(videos: List<VideoEntity>, sort: FolderSort, creatorId: String?
   }
 }
 
-/** "6 creators, 90 videos, 21 hr 4 min"; the time is left out until lengths are known. */
+/** "6 channels, 90 videos, 21 hr 4 min"; the time is left out until lengths are known. */
 fun folderStats(creators: Int, videos: List<VideoEntity>): String {
   val seconds = videos.sumOf { it.durationSec ?: 0 }
-  val parts = listOf(plural(creators, "creator"), plural(videos.size, "video"))
+  val parts = listOf(plural(creators, "channel"), plural(videos.size, "video"))
   return (if (seconds > 0) parts + totalTime(seconds) else parts).joinToString(", ")
 }

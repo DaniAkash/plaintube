@@ -36,12 +36,8 @@ private val TileIconShape = RoundedCornerShape(15.dp)
 fun LegalLinks(onOpen: (LegalDoc) -> Unit, modifier: Modifier = Modifier) {
   val context = LocalContext.current
   Column(modifier.fillMaxWidth()) {
-    LinkTile(LucideScale, "PlainTube privacy policy", "What is stored, where, and what YouTube sees") {
-      onOpen(LegalDoc.Privacy)
-    }
-    LinkTile(LucideScale, "PlainTube terms of use", "Using PlainTube means agreeing to YouTube's Terms") {
-      onOpen(LegalDoc.Terms)
-    }
+    LinkTile(LucideScale, "PlainTube privacy policy", null) { onOpen(LegalDoc.Privacy) }
+    LinkTile(LucideScale, "PlainTube terms of use", null) { onOpen(LegalDoc.Terms) }
     LinkTile(LucideExternalLink, "YouTube Terms of Service", "youtube.com/t/terms") {
       openInBrowser(context, YOUTUBE_TERMS_URL)
     }
@@ -51,9 +47,9 @@ fun LegalLinks(onOpen: (LegalDoc) -> Unit, modifier: Modifier = Modifier) {
   }
 }
 
-/** A tappable row with a soft icon tile, a title and a detail line. */
+/** A tappable row with a soft icon tile, a title and an optional detail line. */
 @Composable
-fun LinkTile(icon: ImageVector, title: String, detail: String, onClick: () -> Unit) {
+fun LinkTile(icon: ImageVector, title: String, detail: String?, onClick: () -> Unit) {
   val colors = plainTubeColors
   Row(
     Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onClick).padding(vertical = 10.dp),
@@ -65,13 +61,15 @@ fun LinkTile(icon: ImageVector, title: String, detail: String, onClick: () -> Un
     }
     Column(Modifier.weight(1f)) {
       Text(title, style = MaterialTheme.typography.labelLarge, color = colors.text)
-      Text(
-        detail,
-        style = MaterialTheme.typography.bodySmall,
-        color = colors.muted,
-        maxLines = 1,
-        overflow = TextOverflow.Ellipsis,
-      )
+      if (detail != null) {
+        Text(
+          detail,
+          style = MaterialTheme.typography.bodySmall,
+          color = colors.muted,
+          maxLines = 1,
+          overflow = TextOverflow.Ellipsis,
+        )
+      }
     }
   }
 }

@@ -128,12 +128,6 @@ private fun LazyGridScope.folderHeader(view: FolderView, actions: FolderActions,
 private fun EmptyFolder(onEdit: () -> Unit) {
   Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) {
     Text("This folder is empty", style = MaterialTheme.typography.titleSmall, color = plainTubeColors.text)
-    Text(
-      "Add a creator and their videos show up here.",
-      style = MaterialTheme.typography.bodyMedium,
-      color = plainTubeColors.muted,
-      modifier = Modifier.padding(top = 4.dp, bottom = 14.dp),
-    )
-    Key("Add creators", onClick = onEdit)
+    Key("Add channels", onClick = onEdit, modifier = Modifier.padding(top = 14.dp))
   }
 }

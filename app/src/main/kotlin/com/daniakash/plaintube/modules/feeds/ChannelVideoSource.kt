@@ -11,8 +11,9 @@ data class FeedVideo(
 
 /** What asking for one channel's latest uploads gave. */
 sealed interface ChannelFetch {
-  /** The uploads; [fromCache] when nothing new came over the network. */
-  data class Videos(val videos: List<FeedVideo>, val fromCache: Boolean = false) : ChannelFetch
+  /** The uploads; [fromCache] when nothing new came over the network. [channelName] is the feed's title. */
+  data class Videos(val videos: List<FeedVideo>, val fromCache: Boolean = false, val channelName: String? = null) :
+    ChannelFetch
 
   /** The channel is gone or never existed. */
   data object NotFound : ChannelFetch

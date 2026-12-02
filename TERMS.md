@@ -1,6 +1,6 @@
 # PlainTube terms of use
 
-Version 1, 1 December 2026.
+Version 2, 2 December 2026.
 
 ## YouTube's Terms apply
 
@@ -8,11 +8,11 @@ PlainTube uses YouTube API Services. By using PlainTube, you agree to be bound b
 
 ## Not affiliated with YouTube
 
-PlainTube works with YouTube. It is not made, endorsed or sponsored by YouTube or Google.
+PlainTube works with YouTube. It is not affiliated with or endorsed by YouTube or Google.
 
 ## Your privacy
 
-The PlainTube privacy policy says what the app keeps on your phone and what YouTube sees. You agree to it when you start using the app.
+The [PlainTube privacy policy](https://github.com/DaniAkash/plaintube/blob/main/PRIVACY.md) says what the app keeps on your phone and what YouTube sees. You agree to it when you start using the app.
 
 ## Free software, no warranty
 

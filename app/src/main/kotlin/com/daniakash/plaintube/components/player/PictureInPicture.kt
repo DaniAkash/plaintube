@@ -39,8 +39,8 @@ fun rememberIsInPipMode(onLeave: () -> Unit): Boolean {
 }
 
 /**
- * With the setting on, Android 12 or later moves a playing video into a small window when the user leaves the app, with
- * play or pause and next buttons. A paused video, or the setting off, leaves the app the usual way: paused.
+ * With the setting on (the default), Android 12 or later moves a playing video into a small window the moment the user
+ * leaves the app, with play or pause and next buttons. A paused video, or the setting off, leaves the app paused.
  */
 @Composable
 fun PictureInPictureEffect(controller: PlayerController, player: EmbedPlayer?, enabled: Boolean) {
@@ -61,9 +61,10 @@ fun PictureInPictureEffect(controller: PlayerController, player: EmbedPlayer?, e
       )
     onDispose { stop() }
   }
-  // Android reads these when the user leaves, so they follow playback and where the player sits on screen.
+  // Android reads these when the user leaves, so they follow playback and where the video sits: the window grows out of
+  // the player, or out of the whole screen in fullscreen.
   LaunchedEffect(activity, plan, player) {
-    snapshotFlow { player?.windowBounds }
+    snapshotFlow { player?.fullscreen?.bounds?.value ?: player?.windowBounds }
       .collect { bounds -> activity.setPictureInPictureParams(playerPipParams(activity, plan, bounds)) }
   }
 }

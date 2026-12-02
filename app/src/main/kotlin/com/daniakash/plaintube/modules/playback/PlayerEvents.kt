@@ -60,7 +60,7 @@ private const val NO_CLIENT_IDENTITY = 153
 /** Why YouTube's player stopped, in words; every error leads to the same "can't play here" sheet. */
 fun playerErrorReason(code: Int): String =
   when (code) {
-    INVALID_PARAMETER -> "The link to this video isn't valid."
+    INVALID_PARAMETER -> "This video link isn't valid."
     HTML5_ERROR -> "YouTube's player couldn't play this video here."
     NOT_FOUND -> "This video was removed or made private."
     EMBED_BLOCKED,

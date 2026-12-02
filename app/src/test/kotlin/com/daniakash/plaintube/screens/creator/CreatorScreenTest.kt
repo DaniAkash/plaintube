@@ -4,11 +4,15 @@ import androidx.activity.ComponentActivity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performScrollToNode
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.daniakash.plaintube.app.AppGraph
 import com.daniakash.plaintube.app.Creator
@@ -83,12 +87,13 @@ class CreatorScreenTest {
   @Test
   fun removingACreatorKeepsWhatWasSaved() {
     launch(start = Library)
-    compose.awaitNode(hasText("Alpha") and hasRole(Role.Button))
+    compose.awaitNode(hasScrollToNodeAction())
+    compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("Alpha") and hasRole(Role.Button))
     compose.onNode(hasText("Alpha") and hasRole(Role.Button)).performClick()
     compose.awaitNode(isHeading("Alpha"))
-    compose.onNodeWithText("Remove from PlainTube").performScrollTo().performClick()
+    compose.onNodeWithText("Remove").performScrollTo().performClick()
     compose.awaitNode(isHeading("Remove Alpha?"))
-    compose.onNode(hasText("Remove") and hasRole(Role.Button)).performClick()
+    compose.onAllNodes(hasText("Remove") and hasRole(Role.Button)).onLast().performClick()
 
     compose.awaitNode(hasText("Alpha removed"))
     compose.waitUntil(5_000) { runBlocking { graph.library.creators().get("UCtest0") } == null }
@@ -97,5 +102,23 @@ class CreatorScreenTest {
       assertNotNull(graph.library.videos().get("a2aaaaaaaaa"))
     }
     assertEquals(emptyList<String>(), graph.membership()["Curiosity"])
+  }
+
+  @Test
+  fun hidingAChannelAndBringingItBackFromLibrary() {
+    launch()
+    compose.awaitNode(hasText("Hide") and hasRole(Role.Button))
+    compose.onNode(hasText("Hide") and hasRole(Role.Button)).performScrollTo().performClick()
+    compose.awaitNode(hasText("Alpha hidden"))
+    compose.awaitNode(hasText("Hidden from Home and folders."))
+    compose.waitUntil(5_000) { runBlocking { graph.library.creators().get("UCtest0") }?.hidden == true }
+
+    compose.onNode(hasText("Library") and hasRole(Role.Tab)).performClick()
+    compose.awaitNode(hasScrollToNodeAction())
+    compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasContentDescription("Show Alpha again"))
+    compose.onNode(hasContentDescription("Show Alpha again")).performClick()
+    compose.awaitNode(hasText("Alpha is back"))
+    compose.waitUntil(5_000) { runBlocking { graph.library.creators().get("UCtest0") }?.hidden == false }
+    compose.waitUntil(5_000) { compose.onAllNodes(isHeading("Hidden")).fetchSemanticsNodes().isEmpty() }
   }
 }

@@ -56,16 +56,16 @@ class ImportPreviewTest {
   @Test
   fun previewListsAThousandCreatorsAndAddsTheOnesLeftOn() {
     launch(1000)
-    compose.onNodeWithText("Add 1000 creators").assertIsEnabled()
+    compose.onNodeWithText("Add 1000 channels").assertIsEnabled()
     compose.onNodeWithText("1000").assertExists()
 
     val last = syntheticTitle(998).trim()
     compose.onNode(SemanticsMatcher.keyIsDefined(SemanticsActions.ScrollToIndex)).performScrollToNode(hasText(last))
     compose.onNode(hasText(last) and hasRole(Role.Switch)).performClick()
     compose.onNode(hasText(last) and hasRole(Role.Switch)).assertIsOff()
-    compose.onNodeWithText("Add 999 creators").performClick()
+    compose.onNodeWithText("Add 999 channels").performClick()
 
-    compose.awaitNode(isHeading("Name a few folders"))
+    compose.awaitNode(isHeading("Make a few folders"))
     val followed = runBlocking { graph.library.creators().observeFollowed().first() }
     assertEquals(999, followed.size)
     assertEquals(null, followed.firstOrNull { it.id == syntheticChannelIds(1000)[998] })
@@ -77,9 +77,9 @@ class ImportPreviewTest {
     launch(48)
     val ids = syntheticChannelIds(48)
     graph.importDraft.value = graph.importDraft.value!!.copy(picked = setOf(ids[0]))
-    compose.onNodeWithText("Add 1 creator").assertIsEnabled()
+    compose.onNodeWithText("Add 1 channel").assertIsEnabled()
     graph.importDraft.value = graph.importDraft.value!!.copy(picked = emptySet())
-    compose.onNodeWithText("Add 0 creators").assertIsNotEnabled()
+    compose.onNodeWithText("Add 0 channels").assertIsNotEnabled()
   }
 
   @Test

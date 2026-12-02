@@ -39,7 +39,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-private const val UNREADABLE = "That file could not be read. Pick it again, or download it from Takeout again."
+private const val UNREADABLE = "PlainTube couldn't read this file. Choose it again or download a new export."
 
 @Composable
 fun ImportGuideRoute(nav: Navigator) {

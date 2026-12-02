@@ -95,6 +95,57 @@ class RetentionTest {
   }
 
   @Test
+  fun anOverdueCleanUpLeavesWhatTheNextRefreshShouldRenewForADayOnly() = runTest {
+    val channel = { id: String, hidden: Boolean ->
+      CreatorEntity(id, id, "https://www.youtube.com/channel/$id", "Sky", 1, "takeout", hidden = hidden)
+    }
+    db.creators().upsert(listOf(channel("UCa", false), channel("UClater", false), channel("UChidden", true)))
+    val stale = now - 31 * day
+    db
+      .channelChecks()
+      .upsert(
+        listOf(
+          ChannelCheckEntity("UCa", lastSuccessAt = stale, nextDueAt = now - day),
+          ChannelCheckEntity("UClater", lastSuccessAt = stale, nextDueAt = now + day / 2),
+          ChannelCheckEntity("UChidden", lastSuccessAt = stale, nextDueAt = now - day),
+        ),
+      )
+    db
+      .videos()
+      .upsert((1..16).map { video("due${it.toString().padStart(8, '0')}", 31).copy(publishedAt = it.toLong()) })
+    db
+      .videos()
+      .upsert(
+        listOf(
+          video("later000001", 31).copy(creatorId = "UClater"),
+          video("hidden00001", 31).copy(creatorId = "UChidden"),
+          video("saved000001", 31).copy(creatorId = "UChidden"),
+        ),
+      )
+    db.toggleWatchLater("saved000001")
+    val store = settings()
+
+    val first = cleanUpOverdue(db, store, stores, now)
+
+    assertEquals("the oldest is past what the feed lists", 3 to 1, first.deleted to first.hidden)
+    assertEquals("Title due00000002", db.videos().get("due00000002")!!.title)
+    assertEquals(0, cleanUpOverdue(db, store, stores, now + day / 4).deleted)
+    assertEquals(15, cleanUpOverdue(db, store, stores, now + day).deleted)
+  }
+
+  @Test
+  fun aFinishedCleanUpGivesTheNextVisitsADayAgain() = runTest {
+    db.creators().upsert(listOf(CreatorEntity("UCa", "A", "https://www.youtube.com/channel/UCa", "Sky", 1, "takeout")))
+    val store = settings()
+    cleanUpOverdue(db, store, stores, now)
+    keepWithinThirtyDays(db, store, stores, now)
+    db.videos().upsert(listOf(video("stale000001", 31)))
+
+    assertEquals(0, cleanUpOverdue(db, store, stores, now + 2 * day).deleted)
+    assertEquals(1, cleanUpOverdue(db, store, stores, now + 3 * day).deleted)
+  }
+
+  @Test
   fun cachesAreEmptiedAtLeastEveryThirtyDays() = runTest {
     val store = settings()
     assertEquals(true, keepWithinThirtyDays(db, store, stores, now).cachesCleared)

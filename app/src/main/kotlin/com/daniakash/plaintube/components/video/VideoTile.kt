@@ -25,7 +25,7 @@ private val ThumbShape = RoundedCornerShape(14.dp)
 @Composable
 fun VideoTile(video: VideoEntity, creatorName: String?, now: Long, onPlay: () -> Unit, modifier: Modifier = Modifier) {
   val colors = plainTubeColors
-  val title = video.title.ifBlank { "Title loads when you are online" }
+  val title = video.title.ifBlank { "Title not loaded yet" }
   Column(
     modifier.pressTilt().clickable(role = Role.Button, onClickLabel = "Play $title", onClick = onPlay),
   ) {

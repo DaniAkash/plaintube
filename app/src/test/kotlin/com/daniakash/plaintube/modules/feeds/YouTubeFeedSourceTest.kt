@@ -55,6 +55,7 @@ class YouTubeFeedSourceTest {
     assertEquals("/feeds/videos.xml", request.url.encodedPath)
     assertEquals(channel, request.url.queryParameter("channel_id"))
     assertFalse(fetch.fromCache)
+    assertEquals("Synthetic Workshop", fetch.channelName)
     assertEquals(listOf("synthVid001", "synthShort1", "synthVid_03"), fetch.videos.map { it.id })
     val (kite, short, unicode) = fetch.videos
     assertEquals("Building a kite from scrap & string", kite.title)

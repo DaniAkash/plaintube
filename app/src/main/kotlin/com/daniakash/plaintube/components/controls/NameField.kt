@@ -45,6 +45,7 @@ fun NameField(
   modifier: Modifier = Modifier,
   maxLength: Int = FOLDER_NAME_MAX,
   onDone: () -> Unit = {},
+  keyboard: KeyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
 ) {
   val colors = plainTubeColors
   val source = remember { MutableInteractionSource() }
@@ -59,7 +60,7 @@ fun NameField(
     singleLine = true,
     cursorBrush = SolidColor(colors.primary),
     interactionSource = source,
-    keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Done),
+    keyboardOptions = keyboard.copy(imeAction = ImeAction.Done),
     keyboardActions = KeyboardActions(onDone = { onDone() }),
     decorationBox = { inner ->
       Box(

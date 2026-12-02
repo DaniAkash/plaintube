@@ -5,35 +5,53 @@ import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.paging.Pager
-import androidx.paging.PagingConfig
-import androidx.paging.PagingData
-import androidx.paging.cachedIn
-import androidx.paging.compose.LazyPagingItems
-import androidx.paging.compose.collectAsLazyPagingItems
-import androidx.paging.map
 import com.daniakash.plaintube.app.appGraph
 import com.daniakash.plaintube.modules.db.FeedRow
 import com.daniakash.plaintube.modules.db.FolderSummary
-import com.daniakash.plaintube.modules.db.PlainTubeDatabase
 import com.daniakash.plaintube.modules.db.folderSummaries
+import com.daniakash.plaintube.modules.feeds.ChannelGroup
 import com.daniakash.plaintube.modules.feeds.FeedStatus
-import java.util.WeakHashMap
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.cancel
-import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.map
 
-private const val PAGE = 30
-private const val CONTINUE_ROW = 4
+/** Home's tabs: every sorted channel, one folder, or the channels not in any folder yet. */
+sealed interface HomeTab {
+  data object All : HomeTab
 
-/** What Home can ask for. A null chip means every followed creator. */
+  data class Folder(val id: Long) : HomeTab
+
+  data object Unsorted : HomeTab
+}
+
+/** The channels a pull to refresh on [tab] is about. */
+fun channelGroupOf(tab: HomeTab): ChannelGroup =
+  when (tab) {
+    HomeTab.All -> ChannelGroup.Sorted
+    is HomeTab.Folder -> ChannelGroup.InFolder(tab.id)
+    HomeTab.Unsorted -> ChannelGroup.Unsorted
+  }
+
+private const val FOLDER_KEY = "folder:"
+
+/** [tab] as a short string that can be saved: "all", "unsorted" or "folder:<id>". */
+fun homeTabKey(tab: HomeTab): String =
+  when (tab) {
+    HomeTab.All -> "all"
+    is HomeTab.Folder -> FOLDER_KEY + tab.id
+    HomeTab.Unsorted -> "unsorted"
+  }
+
+/** The tab a saved [key] stands for; anything unknown is All. */
+fun homeTabOf(key: String?): HomeTab =
+  when {
+    key == "unsorted" -> HomeTab.Unsorted
+    key?.startsWith(FOLDER_KEY) == true ->
+      key.removePrefix(FOLDER_KEY).toLongOrNull()?.let(HomeTab::Folder) ?: HomeTab.All
+    else -> HomeTab.All
+  }
+
+/** What Home can ask for. */
 data class HomeActions(
-  val onChip: (Long?) -> Unit,
+  val onTab: (HomeTab) -> Unit,
   val onPlay: (FeedCard) -> Unit,
   val onCreator: (String) -> Unit,
   val onSort: () -> Unit,
@@ -70,62 +88,40 @@ fun FeedRow.toCard() =
     positionSec = positionSec,
   )
 
-/** Everything Home shows: folder chips, the unsorted count, videos to pick up again, the feed and refresh status. */
+/**
+ * Everything Home shows: the tab, folder tabs, how many channels are unsorted and how many sit in folders, that tab's
+ * feed and refresh status.
+ */
 data class HomeData(
-  val folderId: Long?,
+  val tab: HomeTab,
   val folders: List<FolderSummary>,
   val unsorted: Int,
-  val pickUp: List<FeedCard>,
-  val feed: LazyPagingItems<FeedCard>,
+  val sorted: Int,
+  val feed: TabFeed,
   val status: FeedStatus,
 )
 
 /**
- * Home's feed pages for one folder chip at a time, loaded and kept outside composition. Coming back to Home, or Home
- * being drawn again for any reason, shows the pages already loaded instead of starting from an empty list.
+ * The tab to show for [chosen]: All when the chosen folder is gone, or when nothing is unsorted any more. While the
+ * folders or the unsorted count are still loading (null), the choice stands.
  */
-fun homePages(scope: CoroutineScope, db: PlainTubeDatabase): (Long?) -> Flow<PagingData<FeedCard>> {
-  var current: Pair<Long?, Flow<PagingData<FeedCard>>>? = null
-  var pagesScope: CoroutineScope? = null
-  return { folderId ->
-    current?.takeIf { it.first == folderId }?.second
-      ?: run {
-        pagesScope?.cancel()
-        val next = CoroutineScope(scope.coroutineContext + SupervisorJob(scope.coroutineContext[Job]))
-        pagesScope = next
-        Pager(PagingConfig(pageSize = PAGE, enablePlaceholders = false)) {
-            if (folderId == null) db.feed().all() else db.feed().inFolder(folderId)
-          }
-          .flow
-          .map { pages -> pages.map { it.toCard() } }
-          .cachedIn(next)
-          .also { current = folderId to it }
-      }
-  }
-}
-
-private val pagesByLibrary = WeakHashMap<PlainTubeDatabase, (Long?) -> Flow<PagingData<FeedCard>>>()
-
-/** The one set of Home pages for [db], made on first use. */
-private fun sharedHomePages(db: PlainTubeDatabase): (Long?) -> Flow<PagingData<FeedCard>> =
-  synchronized(pagesByLibrary) {
-    pagesByLibrary.getOrPut(db) { homePages(CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate), db) }
+fun shownTab(chosen: HomeTab, folders: List<FolderSummary>?, unsorted: Int?): HomeTab =
+  when (chosen) {
+    HomeTab.All -> chosen
+    is HomeTab.Folder -> if (folders == null || folders.any { it.folder.id == chosen.id }) chosen else HomeTab.All
+    HomeTab.Unsorted -> if (unsorted == null || unsorted > 0) chosen else HomeTab.All
   }
 
-/** Home's data for the folder chip [chosen], or every followed creator when it is null or the folder is gone. */
+/** Home's data for the tab [chosen], falling back to All when that tab is gone. */
 @Composable
-fun rememberHomeData(chosen: Long?): HomeData {
+fun rememberHomeData(chosen: HomeTab): HomeData {
   val graph = appGraph
   val db = graph.library
-  val folders by remember(db) { db.folderSummaries() }.collectAsStateWithLifecycle(emptyList())
+  val loaded by remember(db) { db.folderSummaries() }.collectAsStateWithLifecycle(null)
   val unsorted by
-    remember(db) { db.creators().observeUnsortedCount().distinctUntilChanged() }.collectAsStateWithLifecycle(0)
-  val folderId = chosen?.takeIf { id -> folders.any { it.folder.id == id } }
-  val pickUp by
-    remember(db) {
-        db.feed().observeContinue(CONTINUE_ROW).map { rows -> rows.map { it.toCard() } }.distinctUntilChanged()
-      }
-      .collectAsStateWithLifecycle(emptyList())
-  val feed = remember(db, folderId) { sharedHomePages(db)(folderId) }.collectAsLazyPagingItems()
-  return HomeData(folderId, folders, unsorted, pickUp, feed, graph.feeds.status.value)
+    remember(db) { db.creators().observeUnsortedCount().distinctUntilChanged() }.collectAsStateWithLifecycle(null)
+  val folders = loaded.orEmpty()
+  val tab = shownTab(chosen, loaded, unsorted)
+  val sorted = folders.sumOf { it.creatorCount }
+  return HomeData(tab, folders, unsorted ?: 0, sorted, rememberTabFeed(db, tab), graph.feeds.status.value)
 }

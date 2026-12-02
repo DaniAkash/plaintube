@@ -96,12 +96,12 @@ class VideoMenuTest {
     openMenu()
     listOf(
         "Play next",
-        "Add to a playlist",
-        "Save to a folder",
+        "Add to playlist",
+        "Save to folder",
         "Watch later",
         "Mark as watched",
         "Go to Alpha",
-        "Open in the YouTube app",
+        "Open in YouTube",
       )
       .forEach { item(it).assertExists() }
     item("Mark as watched").performClick()
@@ -131,8 +131,8 @@ class VideoMenuTest {
     launch()
     runBlocking { graph.library.createPlaylist("Mix", now = 1) }
     openMenu()
-    item("Add to a playlist").performClick()
-    compose.awaitNode(isHeading("Add to a playlist"))
+    item("Add to playlist").performClick()
+    compose.awaitNode(isHeading("Add to playlist"))
     compose.awaitNode(hasText("Mix") and hasRole(Role.Checkbox))
     compose.onNode(hasText("Mix") and hasRole(Role.Checkbox)).assertIsOff().performClick()
     compose.waitUntil(5_000) { playlist("Mix") == listOf("a1aaaaaaaaa") }
@@ -144,7 +144,7 @@ class VideoMenuTest {
     compose.waitUntil(5_000) { playlist("Road trip") == listOf("a1aaaaaaaaa") }
 
     openMenu()
-    item("Add to a playlist").performClick()
+    item("Add to playlist").performClick()
     compose.awaitNode(hasText("Mix") and hasRole(Role.Checkbox) and isOn())
     compose.onNode(hasText("Mix") and hasRole(Role.Checkbox)).performClick()
     compose.waitUntil(5_000) { playlist("Mix").isEmpty() }
@@ -154,13 +154,13 @@ class VideoMenuTest {
   fun aVideoCanBeKeptInAFolderItsCreatorIsNotIn() {
     launch()
     openMenu()
-    item("Save to a folder").performClick()
-    compose.awaitNode(isHeading("Save to a folder"))
+    item("Save to folder").performClick()
+    compose.awaitNode(isHeading("Save to folder"))
     compose.awaitNode(hasText("Curiosity") and hasRole(Role.Checkbox) and isOn())
 
     val viaCreator = compose.onNode(hasText("Curiosity") and hasRole(Role.Checkbox))
     viaCreator.assertIsOn().assertIsNotEnabled()
-    compose.onNodeWithText("Via creator").assertExists()
+    compose.onNodeWithText("Via channel").assertExists()
     val code = compose.onNode(hasText("Code") and hasRole(Role.Checkbox))
     code.assertIsOff().assertIsEnabled().performClick()
     compose.waitUntil(5_000) { runBlocking { graph.library.pins().observeFolderIds("a1aaaaaaaaa").first() }.size == 1 }
@@ -181,11 +181,11 @@ class VideoMenuTest {
   fun openInTheYouTubeAppHandsTheVideoOver() {
     launch()
     openMenu()
-    item("Open in the YouTube app").performClick()
-    compose.awaitNode(isHeading("Open in the YouTube app"))
-    compose.onNodeWithText("PlainTube hands this video to the YouTube app.", substring = true).assertExists()
-    item("Stay here").assertExists()
-    item("Open the YouTube app").performClick()
+    item("Open in YouTube").performClick()
+    compose.awaitNode(isHeading("Open in YouTube"))
+    compose.onNodeWithText("This video opens in the YouTube app.", substring = true).assertExists()
+    item("Cancel").assertExists()
+    item("Open YouTube").performClick()
 
     val started = shadowOf(ApplicationProvider.getApplicationContext<Application>()).nextStartedActivity
     assertEquals(YOUTUBE_PACKAGE, started.`package`)
@@ -197,8 +197,8 @@ class VideoMenuTest {
   fun withTheSettingOnPlayingAsksFirstAndCanStillPlayHere() {
     launch(openInApp = true)
     compose.onNode(hasText("Rockets") and hasRole(Role.Button)).performScrollTo().performClick()
-    compose.awaitNode(isHeading("Open in the YouTube app"))
-    compose.onNodeWithText("You chose to open videos in the YouTube app.", substring = true).assertExists()
+    compose.awaitNode(isHeading("Open in YouTube"))
+    compose.onNodeWithText("Your setting opens videos in the YouTube app.", substring = true).assertExists()
 
     item("Play here instead").performClick()
     compose.awaitNode(hasContentDescription("Dock the player"))

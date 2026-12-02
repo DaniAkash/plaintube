@@ -1,6 +1,12 @@
 package com.daniakash.plaintube.screens.home
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.FiniteAnimationSpec
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.snap
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -12,26 +18,25 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.progressSemantics
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.AnnotatedString
-import androidx.compose.ui.text.SpanStyle
-import androidx.compose.ui.text.buildAnnotatedString
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.daniakash.plaintube.components.creator.CreatorCoin
@@ -44,11 +49,13 @@ import com.daniakash.plaintube.modules.feeds.FeedStatus
 import com.daniakash.plaintube.modules.feeds.StopReason
 import com.daniakash.plaintube.ui.format.plural
 import com.daniakash.plaintube.ui.format.timeAgo
+import com.daniakash.plaintube.ui.motion.LocalReduceMotion
 import com.daniakash.plaintube.ui.motion.LocalScrollTip
 import com.daniakash.plaintube.ui.motion.pressTilt
 import com.daniakash.plaintube.ui.motion.scrollTip
 import com.daniakash.plaintube.ui.theme.plainTubeColors
 import com.daniakash.plaintube.ui.theme.shadowS1
+import kotlinx.coroutines.delay
 
 private val EmptyShape = RoundedCornerShape(20.dp)
 private val TitleSize = 15.sp
@@ -76,11 +83,11 @@ fun sinceText(at: Long, now: Long): String {
 /** The one line Home shows about checking for new videos. */
 fun statusLine(status: FeedStatus, now: Long): StatusLine {
   val progress = if (status.total > 0) status.checked.toFloat() / status.total else 0f
-  val count = "${status.checked} of ${status.total} up to date"
+  val count = "${status.checked} of ${status.total}"
   return when {
     status.running && status.waitingForNetwork -> StatusLine("Waiting for a connection \u00b7 $count", progress)
     status.running -> StatusLine("Checking for new videos \u00b7 $count", progress)
-    status.stopped == StopReason.Refused -> StatusLine("Paused, YouTube asked to slow down", null, error = true)
+    status.stopped == StopReason.Refused -> StatusLine("Paused at YouTube's request", null, error = true)
     status.stopped == StopReason.Failing ->
       StatusLine("Couldn't reach YouTube. Pull down to try again.", null, error = true)
     status.updatedAt != null -> StatusLine("Updated ${sinceText(status.updatedAt, now)}", null)
@@ -88,53 +95,75 @@ fun statusLine(status: FeedStatus, now: Long): StatusLine {
   }
 }
 
-private val StatusHeight = 26.dp
 private val TrackHeight = 2.dp
+private const val STATUS_TEXT_MS = 3_000L
+private const val STATUS_FADE_MS = 220
 
 /**
- * The refresh status under the top bar: a thin progress track and one line of text. It always takes the same height, so
- * nothing below it moves when a refresh starts, progresses or ends.
+ * Whether the refresh status text shows now: for a moment when a check starts, when it ends and when the reader asked
+ * for one ([asked] counts that), and for as long as it explains why nothing new is coming.
  */
 @Composable
-fun RefreshStatusLine(status: FeedStatus, now: Long, modifier: Modifier = Modifier) {
+private fun rememberStatusTextShown(status: FeedStatus, asked: Int): Boolean {
+  val explains = if (status.running) status.waitingForNetwork else status.stopped != null
+  var brief by remember { mutableStateOf(false) }
+  var opened by remember { mutableStateOf(false) }
+  // A check starts and ends on its own, with no event handler here. What Home opens on is not news, so it is skipped.
+  LaunchedEffect(status.running, explains, asked) {
+    if (opened) {
+      brief = true
+      delay(STATUS_TEXT_MS)
+      brief = false
+    }
+    opened = true
+  }
+  return brief || explains
+}
+
+/**
+ * The refresh status, drawn over the top edge of the feed so that nothing ever moves for it: a thin progress line while
+ * a check runs, and a line of text that fades in and out over the gap above the first heading.
+ */
+@Composable
+fun RefreshStatusLine(status: FeedStatus, now: Long, asked: Int, modifier: Modifier = Modifier) {
   val colors = plainTubeColors
   val line = statusLine(status, now)
   val progress by animateFloatAsState(line.progress ?: 0f, label = "refresh progress")
-  Column(modifier.fillMaxWidth().height(StatusHeight).padding(horizontal = 14.dp)) {
-    Box(
-      Modifier.fillMaxWidth()
-        .height(TrackHeight)
-        .clip(CircleShape)
-        .background(if (line.progress != null) colors.primarySoft else Color.Transparent),
-    ) {
-      if (line.progress != null) {
+  val fade: FiniteAnimationSpec<Float> = if (LocalReduceMotion.current) snap() else tween(STATUS_FADE_MS)
+  Box(modifier.fillMaxWidth()) {
+    AnimatedVisibility(rememberStatusTextShown(status, asked), enter = fadeIn(fade), exit = fadeOut(fade)) {
+      Text(
+        line.text,
+        style = MaterialTheme.typography.bodySmall,
+        color = if (line.error) colors.errFg else colors.muted,
+        maxLines = 1,
+        overflow = TextOverflow.Ellipsis,
+        modifier =
+          Modifier.fillMaxWidth()
+            .background(colors.bg)
+            .padding(horizontal = 14.dp, vertical = 2.dp)
+            .padding(top = TrackHeight),
+      )
+    }
+    if (line.progress != null) {
+      Box(
+        Modifier.fillMaxWidth()
+          .height(TrackHeight)
+          .background(colors.primarySoft)
+          .progressSemantics(line.progress)
+          .semantics { contentDescription = "Checking for new videos" },
+      ) {
         Box(Modifier.fillMaxWidth(progress).fillMaxHeight().background(colors.primary, CircleShape))
       }
     }
-    Text(
-      line.text,
-      style = MaterialTheme.typography.bodySmall,
-      color = if (line.error) colors.errFg else colors.muted,
-      maxLines = 1,
-      overflow = TextOverflow.Ellipsis,
-      modifier = Modifier.padding(top = 5.dp),
-    )
   }
 }
-
-private fun lead(bold: String, rest: String) = buildAnnotatedString {
-  withStyle(SpanStyle(fontWeight = FontWeight.SemiBold)) { append(bold) }
-  append(" ")
-  append(rest)
-}
-
-fun unsortedText(count: Int): AnnotatedString = lead("${plural(count, "creator")} still unsorted.", "File them now?")
 
 /** A feed video at full width: its still, the creator's coin, title, and who made it when. */
 @Composable
 fun VideoCard(card: FeedCard, now: Long, onPlay: () -> Unit, onCreator: (() -> Unit)?, modifier: Modifier = Modifier) {
   val colors = plainTubeColors
-  val title = card.title.ifBlank { "Title loads when you are online" }
+  val title = card.title.ifBlank { "Title not loaded yet" }
   val name = card.creatorName.orEmpty()
   Column(modifier.pressTilt().fillMaxWidth()) {
     VideoThumb(
@@ -155,7 +184,7 @@ fun VideoCard(card: FeedCard, now: Long, onPlay: () -> Unit, onCreator: (() -> U
           colors.folders.getValue(folderColorOf(card.creatorColor.orEmpty())),
           modifier =
             Modifier.clip(CircleShape).clickable(role = Role.Button, onClick = onCreator).semantics {
-              contentDescription = name.ifEmpty { "Creator" }
+              contentDescription = name.ifEmpty { "Channel" }
             },
         )
       }
@@ -183,7 +212,7 @@ fun VideoCard(card: FeedCard, now: Long, onPlay: () -> Unit, onCreator: (() -> U
 /** A narrow card for the pick-up row: still with a progress bar, title, creator and age. */
 @Composable
 fun SmallVideoCard(card: FeedCard, now: Long, onPlay: () -> Unit, modifier: Modifier = Modifier) {
-  val title = card.title.ifBlank { "Title loads when you are online" }
+  val title = card.title.ifBlank { "Title not loaded yet" }
   Column(
     modifier.pressTilt().clickable(role = Role.Button, onClickLabel = "Play $title", onClick = onPlay),
   ) {
@@ -213,7 +242,12 @@ fun SmallVideoCard(card: FeedCard, now: Long, onPlay: () -> Unit, modifier: Modi
 
 /** A quiet card that explains an empty list. */
 @Composable
-fun EmptyNote(title: String, body: String, modifier: Modifier = Modifier) {
+fun EmptyNote(
+  title: String,
+  body: String,
+  modifier: Modifier = Modifier,
+  content: (@Composable () -> Unit)? = null,
+) {
   val colors = plainTubeColors
   Column(
     modifier
@@ -231,5 +265,6 @@ fun EmptyNote(title: String, body: String, modifier: Modifier = Modifier) {
       textAlign = TextAlign.Center,
       modifier = Modifier.padding(top = 4.dp),
     )
+    if (content != null) Box(Modifier.padding(top = 14.dp)) { content() }
   }
 }

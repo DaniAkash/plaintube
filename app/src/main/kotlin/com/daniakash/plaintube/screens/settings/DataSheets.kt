@@ -30,16 +30,16 @@ fun ColumnScope.DeleteAllSheet(onKeep: () -> Unit, onDelete: () -> Unit) {
     modifier = Modifier.semantics { heading() },
   )
   Text(
-    "This removes your folders, playlists, watch history and saved video details from this phone straight away. It " +
-      "does not change anything stored by YouTube. To delete your YouTube history, use the YouTube app.",
+    "Removes your folders, playlists, history and saved video details from this phone. Your YouTube data is not " +
+      "affected.",
     style = MaterialTheme.typography.bodyMedium,
     color = colors.muted,
     modifier = Modifier.padding(top = 4.dp),
   )
   Row(Modifier.fillMaxWidth().padding(top = 14.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-    Key("Keep it", onClick = onKeep, modifier = Modifier.weight(1f))
+    Key("Cancel", onClick = onKeep, modifier = Modifier.weight(1f))
     Key(
-      "Delete everything",
+      "Delete",
       onClick = onDelete,
       style = KeyStyle.Primary,
       icon = LucideTrash,

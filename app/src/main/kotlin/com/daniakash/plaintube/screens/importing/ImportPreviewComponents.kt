@@ -61,7 +61,7 @@ private const val TILE_TILT = 5f
 @Composable
 fun CountTiles(summary: TakeoutSummary) {
   Row(Modifier.padding(top = 14.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-    Tile(summary.creators.size, if (summary.creators.size == 1) "creator" else "creators", Modifier.weight(1f))
+    Tile(summary.creators.size, if (summary.creators.size == 1) "channel" else "channels", Modifier.weight(1f))
     Tile(summary.playlists.size, if (summary.playlists.size == 1) "playlist" else "playlists", Modifier.weight(1f))
     Tile(summary.history.size, "watched", Modifier.weight(1f))
   }
@@ -119,7 +119,7 @@ fun PlaylistRow(list: TakeoutPlaylist) {
     Column(Modifier.weight(1f)) {
       Text(list.title, style = MaterialTheme.typography.labelLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
       Text(
-        plural(list.videoIds.size, "video") + if (list.watchLater) ", your Watch later" else "",
+        plural(list.videoIds.size, "video") + if (list.watchLater) ", Watch later" else "",
         style = MaterialTheme.typography.bodySmall,
         color = colors.muted,
       )
@@ -203,16 +203,16 @@ fun EmptyNote(text: String) {
   )
 }
 
-/** Left out on purpose, with a count per reason; nothing when nothing was left out. */
+/** What was not imported, with a count per reason; nothing when nothing was left out. */
 @Composable
 fun LeftOutBox(left: LeftOut) {
   val colors = plainTubeColors
   val reasons =
     listOf(
-        left.shorts to "Shorts in your history",
-        left.ads to "ads counted as watched",
-        left.removed to "videos YouTube has removed",
-        left.outside to "views from channels you do not subscribe to",
+        left.shorts to "Shorts",
+        left.ads to "Ads",
+        left.removed to "Removed videos",
+        left.outside to "Channels you don't follow",
       )
       .filter { it.first > 0 }
   if (reasons.isEmpty()) return
@@ -224,7 +224,7 @@ fun LeftOutBox(left: LeftOut) {
       .padding(13.dp),
     verticalArrangement = Arrangement.spacedBy(6.dp),
   ) {
-    Text("Left out on purpose", style = MaterialTheme.typography.labelMedium, color = colors.text)
+    Text("Not imported", style = MaterialTheme.typography.labelMedium, color = colors.text)
     reasons.forEach { (count, reason) ->
       Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         Text(reason, style = MaterialTheme.typography.bodySmall, color = colors.muted, modifier = Modifier.weight(1f))

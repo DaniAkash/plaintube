@@ -11,6 +11,10 @@ import org.jsoup.parser.Parser
 fun parseChannelFeed(xml: String, channelId: String): List<FeedVideo> =
   Jsoup.parse(xml, "", Parser.xmlParser()).select("entry").mapNotNull { it.toFeedVideo(channelId) }
 
+/** The channel's name, which its feed gives as the feed's own title. */
+fun parseChannelName(xml: String): String? =
+  Jsoup.parse(xml, "", Parser.xmlParser()).selectFirst("feed > title")?.text()?.trim()?.takeIf { it.isNotEmpty() }
+
 private fun Element.toFeedVideo(channelId: String): FeedVideo? {
   val id = selectFirst("yt|videoId")?.text()?.trim()?.takeIf(::isVideoId)
   val published = selectFirst("published")?.text()?.let(::epochMillis)

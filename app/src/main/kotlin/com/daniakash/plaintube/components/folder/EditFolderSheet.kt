@@ -71,7 +71,7 @@ fun ColumnScope.EditFolderSheet(
     modifier = Modifier.semantics { heading() },
   )
   Text(
-    "Choose whose videos land here. A creator can sit in more than one folder.",
+    "A channel can be in more than one folder.",
     style = MaterialTheme.typography.bodyMedium,
     color = colors.muted,
     modifier = Modifier.padding(top = 4.dp, bottom = 6.dp),
@@ -123,24 +123,24 @@ private fun CreatorCheck(creator: CreatorEntity, checked: Boolean, onToggle: (St
   }
 }
 
-/** Confirms deleting a folder; the creators and videos stay. */
+/** Confirms deleting the folder [name]; its channels and videos stay. */
 @Composable
-fun ColumnScope.DeleteFolderSheet(onKeep: () -> Unit, onDelete: () -> Unit) {
+fun ColumnScope.DeleteFolderSheet(name: String, onKeep: () -> Unit, onDelete: () -> Unit) {
   val colors = plainTubeColors
   Text(
-    "Delete this folder?",
+    "Delete $name?",
     style = MaterialTheme.typography.titleLarge,
     color = colors.text,
     modifier = Modifier.semantics { heading() },
   )
   Text(
-    "Your creators and videos stay in your library. Only the folder goes.",
+    "Its channels stay in your library.",
     style = MaterialTheme.typography.bodyMedium,
     color = colors.muted,
     modifier = Modifier.padding(top = 4.dp),
   )
   Row(Modifier.fillMaxWidth().padding(top = 14.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-    Key("Keep it", onClick = onKeep, modifier = Modifier.weight(1f))
-    Key("Delete folder", onClick = onDelete, modifier = Modifier.weight(1f))
+    Key("Cancel", onClick = onKeep, modifier = Modifier.weight(1f))
+    Key("Delete", onClick = onDelete, modifier = Modifier.weight(1f))
   }
 }

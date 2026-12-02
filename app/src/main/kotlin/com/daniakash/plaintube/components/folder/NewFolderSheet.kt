@@ -40,25 +40,19 @@ fun ColumnScope.NewFolderSheet(initial: FolderColor, onCancel: () -> Unit, onCre
     color = plainTubeColors.text,
     modifier = Modifier.semantics { heading() },
   )
-  Text(
-    "Name it for how you watch, not what YouTube calls it.",
-    style = MaterialTheme.typography.bodyMedium,
-    color = plainTubeColors.muted,
-    modifier = Modifier.padding(top = 4.dp, bottom = 12.dp),
-  )
   NameField(
     name,
     { name = it },
     label = "Folder name",
     placeholder = "Sunday mornings",
-    modifier = Modifier.fillMaxWidth(),
+    modifier = Modifier.fillMaxWidth().padding(top = 12.dp),
     onDone = { if (name.isNotBlank()) onCreate(name.trim(), color) },
   )
   Swatches(color, onSelect = { color = it })
   Row(Modifier.fillMaxWidth().padding(top = 14.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
     Key("Cancel", onClick = onCancel, modifier = Modifier.weight(1f))
     Key(
-      "Create folder",
+      "Create",
       onClick = { onCreate(name.trim(), color) },
       style = KeyStyle.Primary,
       enabled = name.isNotBlank(),
@@ -86,7 +80,7 @@ fun rememberOpenNewFolder(onCreated: (Long) -> Unit = {}): () -> Unit {
             scope.launch {
               val id = graph.library.createFolder(name, color, System.currentTimeMillis())
               onCreated(id)
-              snackbars.show("$name is ready") { scope.launch { graph.library.folders().delete(id) } }
+              snackbars.show("$name created") { scope.launch { graph.library.folders().delete(id) } }
             }
           },
         )

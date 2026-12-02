@@ -50,13 +50,13 @@ class ConsentFlowTest {
     compose.setContent { TestApp(graph, start = startRoute(graph.currentSettings())) }
   }
 
-  private val consentTitle = isHeading("PlainTube plays videos with YouTube")
-  private val guideTitle = isHeading("First, ask Google for your data")
+  private val consentTitle = isHeading("Before you start")
+  private val guideTitle = isHeading("Export your subscriptions")
 
   @Test
   fun importStartsWithConsentAndAgreeingIsStored() {
     launch()
-    compose.onNodeWithText("Import my subscriptions").performClick()
+    compose.onNodeWithText("Get started").performClick()
     compose.awaitNode(consentTitle)
     compose.onNode(guideTitle).assertDoesNotExist()
     assertEquals(0, graph.currentSettings().consentVersion)
@@ -69,10 +69,10 @@ class ConsentFlowTest {
   @Test
   fun backFromConsentReturnsToWelcomeWithoutImporting() {
     launch()
-    compose.onNodeWithText("Import my subscriptions").performClick()
+    compose.onNodeWithText("Get started").performClick()
     compose.awaitNode(consentTitle)
     compose.onNodeWithContentDescription("Back").performClick()
-    compose.onNodeWithText("Import my subscriptions").assertIsDisplayed()
+    compose.onNodeWithText("Get started").assertIsDisplayed()
     compose.onNode(guideTitle).assertDoesNotExist()
     assertEquals(0, graph.currentSettings().consentVersion)
   }
@@ -80,7 +80,7 @@ class ConsentFlowTest {
   @Test
   fun consentLinksToAllFourLegalTexts() {
     launch()
-    compose.onNodeWithText("Import my subscriptions").performClick()
+    compose.onNodeWithText("Get started").performClick()
     compose.awaitNode(consentTitle)
     listOf(
         "PlainTube privacy policy",
@@ -99,7 +99,7 @@ class ConsentFlowTest {
   @Test
   fun agreedUsersGoStraightToTheGuide() {
     launch { it.copy(consentVersion = CONSENT_VERSION) }
-    compose.onNodeWithText("Import my subscriptions").performClick()
+    compose.onNodeWithText("Get started").performClick()
     compose.awaitNode(guideTitle)
     compose.onNode(consentTitle).assertDoesNotExist()
   }

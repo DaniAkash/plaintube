@@ -15,8 +15,8 @@ internal val TitleColumn = Regex("""title.*original""", RegexOption.IGNORE_CASE)
 internal val Readable = setOf("csv", "json", "html")
 
 const val NO_SUBSCRIPTIONS_WARNING =
-  "No subscriptions file in this export, which Google does now and then. These creators come from your watch " +
-    "history instead. Remove any you do not want."
+  "This export has no subscriptions file, so these channels come from your watch history. Turn off any you don't " +
+    "want."
 
 internal fun extension(path: String) = path.substringAfterLast('.', "").lowercase()
 

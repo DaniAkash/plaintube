@@ -41,7 +41,7 @@ class LegalTest {
     assertTrue(
       text.contains("you agree to be bound by the [YouTube Terms of Service](https://www.youtube.com/t/terms)"),
     )
-    assertTrue(text.contains("not made, endorsed or sponsored by YouTube"))
+    assertTrue(text.contains("not affiliated with or endorsed by YouTube"))
   }
 
   @Test

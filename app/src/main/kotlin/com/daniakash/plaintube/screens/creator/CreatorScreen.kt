@@ -1,5 +1,6 @@
 package com.daniakash.plaintube.screens.creator
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
@@ -13,6 +14,7 @@ import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyGridScope
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -24,6 +26,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.daniakash.plaintube.components.controls.Key
+import com.daniakash.plaintube.components.controls.KeySize
 import com.daniakash.plaintube.components.controls.KeyStyle
 import com.daniakash.plaintube.components.controls.PlainChip
 import com.daniakash.plaintube.components.creator.CreatorCoin
@@ -63,12 +66,17 @@ fun CreatorScreen(
       items(videos, key = { it.id }) { video -> VideoTile(video, null, now, onPlay = { actions.onPlay(video) }) }
     }
     item(span = { GridItemSpan(maxLineSpan) }) {
-      Key(
-        "Remove from PlainTube",
-        onClick = actions.onRemove,
-        style = KeyStyle.Ghost,
-        modifier = Modifier.fillMaxWidth().padding(top = 12.dp),
-      )
+      Row(Modifier.fillMaxWidth().padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        if (!creator.hidden) {
+          Key("Hide", onClick = actions.onHide, style = KeyStyle.Ghost, modifier = Modifier.weight(1f))
+        }
+        Key(
+          "Remove",
+          onClick = actions.onRemove,
+          style = KeyStyle.Ghost,
+          modifier = Modifier.weight(1f),
+        )
+      }
     }
   }
 }
@@ -95,6 +103,7 @@ private fun LazyGridScope.creatorHeader(
           textAlign = TextAlign.Center,
         )
         Text(creator.id, style = MonoStyle.copy(fontSize = 11.sp), color = colors.faint)
+        if (creator.hidden) HiddenNote(actions.onShow)
         if (gone) {
           Text(
             "YouTube no longer lists this channel. PlainTube checks it once a week.",
@@ -104,7 +113,7 @@ private fun LazyGridScope.creatorHeader(
           )
         }
       }
-      Section("In these folders")
+      Section("Folders")
       FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         folders.forEach { summary ->
           val id = summary.folder.id
@@ -126,6 +135,26 @@ private fun LazyGridScope.creatorHeader(
   }
 }
 
+/** A hidden channel says so, with the way back. */
+@Composable
+private fun HiddenNote(onShow: () -> Unit) {
+  Row(
+    Modifier.fillMaxWidth()
+      .background(plainTubeColors.surface2, RoundedCornerShape(14.dp))
+      .padding(start = 14.dp, end = 8.dp, top = 6.dp, bottom = 6.dp),
+    horizontalArrangement = Arrangement.spacedBy(10.dp),
+    verticalAlignment = Alignment.CenterVertically,
+  ) {
+    Text(
+      "Hidden from Home and folders.",
+      style = MaterialTheme.typography.bodyMedium,
+      color = plainTubeColors.muted,
+      modifier = Modifier.weight(1f),
+    )
+    Key("Show again", onClick = onShow, style = KeyStyle.Primary, size = KeySize.Small)
+  }
+}
+
 @Composable
 private fun Section(title: String, modifier: Modifier = Modifier) {
   Text(
@@ -138,13 +167,6 @@ private fun Section(title: String, modifier: Modifier = Modifier) {
 @Composable
 private fun NoVideos() {
   Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-    Text("No videos saved yet", style = MaterialTheme.typography.titleSmall)
-    Text(
-      "New uploads arrive from this channel's public feed when you are online. No sign-in needed.",
-      style = MaterialTheme.typography.bodyMedium,
-      color = plainTubeColors.muted,
-      textAlign = TextAlign.Center,
-      modifier = Modifier.padding(top = 4.dp),
-    )
+    Text("No videos yet", style = MaterialTheme.typography.titleSmall)
   }
 }

@@ -19,6 +19,12 @@ const val OCCASIONAL_UPLOAD_MS = 90 * DAY_MS
 const val OCCASIONAL_CHECK_MS = 3 * DAY_MS
 const val QUIET_CHECK_MS = 7 * DAY_MS
 
+/** A pull to refresh checks again only channels not checked within this long, the time YouTube caches a feed. */
+const val PULL_RECHECK_MS = HOUR_MS / 4
+
+/** The same for quiet channels, whose newest upload is at least [REGULAR_UPLOAD_MS] old or unknown. */
+const val QUIET_PULL_RECHECK_MS = DAY_MS
+
 /**
  * One check row for every creator whose feed was read before, from the videos it gave: last read at the newest fetch
  * time, next due one interval later by how recently the creator uploaded.

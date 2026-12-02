@@ -15,6 +15,7 @@ import com.daniakash.plaintube.app.appGraph
 import com.daniakash.plaintube.components.folder.rememberOpenNewFolder
 import com.daniakash.plaintube.components.scenes.FOLDER_MODEL_THUMBS
 import com.daniakash.plaintube.modules.db.folderSummaries
+import com.daniakash.plaintube.modules.db.reorderFolders
 import com.daniakash.plaintube.modules.playback.LocalPlayQueue
 import com.daniakash.plaintube.modules.playback.PlayRequest
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -47,6 +48,7 @@ fun FoldersRoute(nav: Navigator) {
       },
       onSort = { nav.go(SortCreators) },
       onNewFolder = newFolder,
+      onReorder = { ids -> scope.launch { db.reorderFolders(ids) } },
     ),
   )
 }

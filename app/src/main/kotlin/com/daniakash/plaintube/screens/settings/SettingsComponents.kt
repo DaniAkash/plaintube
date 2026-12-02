@@ -147,10 +147,7 @@ fun SettingsNote(text: String, modifier: Modifier = Modifier) {
 
 private val PipIconShape = RoundedCornerShape(12.dp)
 
-/**
- * The picture-in-picture switch, marked as a grey area: YouTube's rules ban background play, and whether a small window
- * the user can still see counts as "minimized" is not settled.
- */
+/** The picture-in-picture switch. */
 @Composable
 fun PictureInPictureRow(checked: Boolean, onCheckedChange: (Boolean) -> Unit) {
   val colors = plainTubeColors
@@ -166,34 +163,16 @@ fun PictureInPictureRow(checked: Boolean, onCheckedChange: (Boolean) -> Unit) {
       Icon(LucidePictureInPicture, contentDescription = null, tint = colors.onSoft, modifier = Modifier.size(20.dp))
     }
     Column(Modifier.weight(1f)) {
-      Row(verticalAlignment = Alignment.CenterVertically) {
-        Text(
-          "Picture-in-picture",
-          style = MaterialTheme.typography.bodyLarge.copy(fontWeight = MaterialTheme.typography.labelLarge.fontWeight),
-        )
-        GreyAreaBadge(Modifier.padding(start = 6.dp))
-      }
       Text(
-        "Android 12 and later. Leave the app and the video keeps playing in a small window you can see.",
+        "Picture-in-picture",
+        style = MaterialTheme.typography.bodyLarge.copy(fontWeight = MaterialTheme.typography.labelLarge.fontWeight),
+      )
+      Text(
+        "Keep watching in a small window when you leave the app.",
         style = MaterialTheme.typography.bodySmall,
         color = colors.muted,
       )
     }
     PlainSwitchTrack(checked)
   }
-}
-
-@Composable
-private fun GreyAreaBadge(modifier: Modifier = Modifier) {
-  val colors = plainTubeColors
-  Text(
-    "Grey area",
-    style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.5.sp, fontWeight = FontWeight.SemiBold),
-    color = colors.warn,
-    modifier =
-      modifier
-        .background(colors.surface2, PillShape)
-        .border(1.dp, colors.line2, PillShape)
-        .padding(horizontal = 7.dp, vertical = 3.dp),
-  )
 }

@@ -62,20 +62,20 @@ class NewFolderSheetTest {
     launch()
     compose.onNodeWithText("Make a folder").performClick()
     compose.awaitNode(isHeading("New folder"))
-    compose.onNodeWithText("Create folder").assertIsNotEnabled()
+    compose.onNodeWithText("Create").assertIsNotEnabled()
 
     compose.onNode(hasSetTextAction() and hasContentDescription("Folder name")).performTextInput("Sunday mornings")
     compose.onNode(hasContentDescription("Sky") and hasRole(Role.RadioButton)).performClick()
     compose.onNode(hasContentDescription("Sky") and hasRole(Role.RadioButton)).assertIsSelected()
-    compose.onNodeWithText("Create folder").performScrollTo().assertIsEnabled().performClick()
+    compose.onNodeWithText("Create").performScrollTo().assertIsEnabled().performClick()
 
-    compose.awaitNode(hasText("Sunday mornings is ready"))
+    compose.awaitNode(hasText("Sunday mornings created"))
     val created = runBlocking { graph.library.folders().observeSummaries().first().single().folder }
     assertEquals("Sunday mornings" to "Sky", created.name to created.color)
 
     compose.onNode(hasText("Undo") and hasRole(Role.Button)).performClick()
     compose.waitUntil(5_000) { graph.folderNames().isEmpty() }
-    compose.onNodeWithText("Sunday mornings is ready").assertDoesNotExist()
+    compose.onNodeWithText("Sunday mornings created").assertDoesNotExist()
   }
 
   @Test

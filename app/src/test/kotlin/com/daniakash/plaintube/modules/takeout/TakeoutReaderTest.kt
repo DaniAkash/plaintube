@@ -173,11 +173,11 @@ class TakeoutReaderTest {
   @Test
   fun explainsWhatCannotBeRead() {
     val tgz = assertThrows(TakeoutReadError::class.java) { readPicked(listOf(picked("takeout.tgz", "x"))) }
-    assertTrue(tgz.message!!.contains("reads .zip, not .tgz"))
+    assertTrue(tgz.message!!.contains("needs a .zip file"))
     val nothing = assertThrows(TakeoutReadError::class.java) { readPicked(listOf(picked("notes.txt", "x"))) }
-    assertTrue(nothing.message!!.contains("nothing to read"))
+    assertTrue(nothing.message!!.contains("can't read this file"))
     val noYouTube = assertThrows(TakeoutReadError::class.java) { readPicked(listOf(picked("other.csv", "a,b\n1,2\n"))) }
-    assertTrue(noYouTube.message!!.contains("could not find YouTube data"))
+    assertTrue(noYouTube.message!!.contains("has no YouTube data"))
     val badZip = assertThrows(TakeoutReadError::class.java) { readPicked(listOf(picked("takeout.zip", "not a zip"))) }
     assertTrue(badZip.message!!.isNotEmpty())
   }

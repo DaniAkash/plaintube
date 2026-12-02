@@ -19,6 +19,8 @@ import com.daniakash.plaintube.app.Navigator
 import com.daniakash.plaintube.app.ScreenTopBar
 import com.daniakash.plaintube.app.appGraph
 import com.daniakash.plaintube.components.controls.Key
+import com.daniakash.plaintube.components.creator.hideChannel
+import com.daniakash.plaintube.components.creator.showChannel
 import com.daniakash.plaintube.components.feedback.LocalSnackbars
 import com.daniakash.plaintube.components.folder.rememberOpenNewFolder
 import com.daniakash.plaintube.components.sheets.LocalSheets
@@ -38,7 +40,7 @@ fun CreatorRoute(route: Creator, nav: Navigator, now: () -> Long = System::curre
   val play = LocalPlayQueue.current
   val data = rememberCreatorData(route.id)
   val creator = data?.creator
-  ScreenTopBar(route, creator?.name ?: "Creator")
+  ScreenTopBar(route, creator?.name ?: "Channel")
   val addToNew =
     rememberOpenNewFolder(
       onCreated = { folderId ->
@@ -61,6 +63,8 @@ fun CreatorRoute(route: Creator, nav: Navigator, now: () -> Long = System::curre
       },
       onNewFolder = addToNew,
       onPlay = { video -> play(PlayRequest(listOf(video.id))) },
+      onHide = { hideChannel(scope, db, snackbars, creator.id, creator.name) },
+      onShow = { showChannel(scope, db, snackbars, creator.id, creator.name) },
       onRemove = {
         sheets.open {
           RemoveCreatorSheet(
@@ -93,14 +97,13 @@ fun ColumnScope.RemoveCreatorSheet(name: String, onKeep: () -> Unit, onRemove: (
     modifier = Modifier.semantics { heading() },
   )
   Text(
-    "Their videos leave your feeds and folders. Playlists and history keep what you saved. Importing your Takeout " +
-      "file again brings them back if they are still in it.",
+    "Their videos leave your feeds and folders. Saved videos stay in playlists and history.",
     style = MaterialTheme.typography.bodyMedium,
     color = colors.muted,
     modifier = Modifier.padding(top = 4.dp),
   )
   Row(Modifier.fillMaxWidth().padding(top = 14.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-    Key("Keep", onClick = onKeep, modifier = Modifier.weight(1f))
+    Key("Cancel", onClick = onKeep, modifier = Modifier.weight(1f))
     Key("Remove", onClick = onRemove, modifier = Modifier.weight(1f))
   }
 }

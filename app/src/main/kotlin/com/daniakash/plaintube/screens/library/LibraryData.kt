@@ -18,6 +18,7 @@ import java.util.Locale
 data class LibraryData(
   val followed: List<CreatorEntity>,
   val unsorted: List<CreatorEntity>,
+  val hidden: List<CreatorEntity>,
   val foldersByCreator: Map<String, List<String>>,
   val watchLater: PlaylistSummary?,
   val historyCount: Int,
@@ -28,9 +29,10 @@ data class LibraryData(
 data class LibraryActions(
   val onWatchLater: () -> Unit,
   val onHistory: () -> Unit,
-  val onReimport: () -> Unit,
   val onSort: () -> Unit,
   val onCreator: (String) -> Unit,
+  val onShow: (CreatorEntity) -> Unit,
+  val onAddChannel: () -> Unit = {},
   val extraLinks: List<Pair<String, () -> Unit>> = emptyList(),
 )
 
@@ -48,6 +50,7 @@ fun rememberLibraryData(): LibraryData? {
   val db = graph.library
   val followed by remember(db) { db.creators().observeFollowed() }.collectAsStateWithLifecycle(null)
   val unsorted by remember(db) { db.creators().observeUnsorted() }.collectAsStateWithLifecycle(emptyList())
+  val hidden by remember(db) { db.library().observeHidden() }.collectAsStateWithLifecycle(emptyList())
   val links by remember(db) { db.library().observeCreatorFolders() }.collectAsStateWithLifecycle(emptyList())
   val playlists by remember(db) { db.playlists().observeSummaries() }.collectAsStateWithLifecycle(emptyList())
   val history by remember(db) { db.library().observeHistoryCount() }.collectAsStateWithLifecycle(0)
@@ -56,6 +59,7 @@ fun rememberLibraryData(): LibraryData? {
   return LibraryData(
     followed = creators,
     unsorted = unsorted,
+    hidden = hidden,
     foldersByCreator = remember(links) { foldersByCreator(links) },
     watchLater = playlists.firstOrNull { it.playlist.isWatchLater },
     historyCount = history,

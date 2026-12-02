@@ -23,7 +23,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import com.daniakash.plaintube.components.attribution.DevelopedWithYouTube
 import com.daniakash.plaintube.components.controls.NameField
 import com.daniakash.plaintube.components.folder.folderColorOf
 import com.daniakash.plaintube.components.video.VideoRow
@@ -57,27 +56,19 @@ fun SearchScreen(
   val colors = plainTubeColors
   LazyColumn(modifier.fillMaxSize(), contentPadding = PaddingValues(start = 14.dp, end = 14.dp, bottom = 24.dp)) {
     item(key = "field") {
-      Column(Modifier.padding(top = 4.dp)) {
-        NameField(
-          query,
-          actions.onQuery,
-          label = "Search your library",
-          placeholder = "Creators, videos, folders",
-          maxLength = QUERY_MAX,
-          modifier = Modifier.fillMaxWidth(),
-        )
-        Text(
-          "Search only looks inside your library. It never reaches past it.",
-          style = MaterialTheme.typography.bodyMedium,
-          color = colors.muted,
-          modifier = Modifier.padding(top = 8.dp, bottom = 6.dp),
-        )
-      }
+      NameField(
+        query,
+        actions.onQuery,
+        label = "Search your library",
+        placeholder = "Channels, videos, folders",
+        maxLength = QUERY_MAX,
+        modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
+      )
     }
     if (results.query.isNotEmpty() && results.isEmpty) {
       item(key = "none") {
         Text(
-          "Nothing in your library matches “${results.query}”.",
+          "No matches for “${results.query}”.",
           style = MaterialTheme.typography.bodyMedium,
           color = colors.muted,
           textAlign = TextAlign.Center,
@@ -93,13 +84,6 @@ fun SearchScreen(
     }
     items(results.videos, key = { "v-${it.video.id}" }) { row ->
       VideoRow(row, now, onPlay = { actions.onPlay(row.video.id) })
-    }
-    if (results.videos.isNotEmpty()) {
-      item(key = "attribution") {
-        Box(Modifier.fillMaxWidth().padding(top = 14.dp), contentAlignment = Alignment.Center) {
-          DevelopedWithYouTube()
-        }
-      }
     }
   }
 }
@@ -121,7 +105,7 @@ private fun FolderResult(summary: FolderSummary, onOpen: () -> Unit) {
     Column(Modifier.weight(1f)) {
       Text(summary.folder.name, style = MaterialTheme.typography.labelLarge, color = colors.text)
       Text(
-        "${plural(summary.creatorCount, "creator")}, ${plural(summary.videoCount, "video")}",
+        "${plural(summary.creatorCount, "channel")}, ${plural(summary.videoCount, "video")}",
         style = MaterialTheme.typography.bodySmall,
         color = colors.muted,
       )
