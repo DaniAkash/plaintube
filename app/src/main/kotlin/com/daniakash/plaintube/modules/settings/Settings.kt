@@ -30,6 +30,7 @@ data class AppSettings(
   val lastImportAt: Long? = null,
   val lastCacheClearAt: Long? = null,
   val homeTab: String? = null,
+  val handOverFromHere: Boolean = false,
 )
 
 private object Keys {
@@ -46,6 +47,7 @@ private object Keys {
   val retiredFeedRefreshAt = longPreferencesKey("last_feed_refresh_at")
   val lastCacheClearAt = longPreferencesKey("last_cache_clear_at")
   val homeTab = stringPreferencesKey("home_tab")
+  val handOverFromHere = booleanPreferencesKey("hand_over_from_here")
 }
 
 val Context.settingsStore: DataStore<Preferences> by preferencesDataStore(name = "settings")
@@ -63,6 +65,7 @@ fun Preferences.toAppSettings(): AppSettings {
     lastImportAt = this[Keys.lastImportAt],
     lastCacheClearAt = this[Keys.lastCacheClearAt],
     homeTab = this[Keys.homeTab],
+    handOverFromHere = this[Keys.handOverFromHere] ?: defaults.handOverFromHere,
   )
 }
 
@@ -83,6 +86,7 @@ suspend fun DataStore<Preferences>.updateSettings(transform: (AppSettings) -> Ap
     prefs.remove(Keys.retiredFeedRefreshAt)
     prefs.remove(Keys.retiredPictureInPicture)
     next.lastCacheClearAt?.let { prefs[Keys.lastCacheClearAt] = it } ?: prefs.remove(Keys.lastCacheClearAt)
+    prefs[Keys.handOverFromHere] = next.handOverFromHere
     next.homeTab?.let { prefs[Keys.homeTab] = it } ?: prefs.remove(Keys.homeTab)
   }
 }

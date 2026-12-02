@@ -5,7 +5,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.platform.LocalContext
+import androidx.datastore.core.DataStore
+import androidx.datastore.preferences.core.Preferences
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.daniakash.plaintube.components.creator.hideChannel
 import com.daniakash.plaintube.components.feedback.Snackbars
@@ -14,6 +17,7 @@ import com.daniakash.plaintube.components.playlist.shownPlaylists
 import com.daniakash.plaintube.components.sheets.Sheets
 import com.daniakash.plaintube.components.video.AddToPlaylistSheet
 import com.daniakash.plaintube.components.video.FolderPick
+import com.daniakash.plaintube.components.video.HandoffList
 import com.daniakash.plaintube.components.video.HandoffSheet
 import com.daniakash.plaintube.components.video.PlaylistPick
 import com.daniakash.plaintube.components.video.SaveToFolderSheet
@@ -27,7 +31,7 @@ import com.daniakash.plaintube.modules.db.createPlaylist
 import com.daniakash.plaintube.modules.db.removeFromPlaylist
 import com.daniakash.plaintube.modules.db.toggleWatchLater
 import com.daniakash.plaintube.modules.handoff.openInYouTube
-import com.daniakash.plaintube.modules.handoff.watchUrl
+import com.daniakash.plaintube.modules.handoff.youTubeUrl
 import com.daniakash.plaintube.modules.playback.PlayRequest
 import com.daniakash.plaintube.modules.playback.recordWatch
 import kotlinx.coroutines.CoroutineScope
@@ -41,10 +45,11 @@ data class VideoActions(
   val addToPlaylist: (String) -> Unit,
   val toggleWatchLater: (String) -> Unit,
   val handoff: (PlayRequest, Boolean) -> Unit,
+  val handoffList: (HandoffList) -> Unit,
 )
 
 /** Everything the video sheets need from the shell. */
-private data class SheetDeps(
+internal data class SheetDeps(
   val library: PlainTubeDatabase,
   val controller: PlayerController,
   val queue: QueueActions,
@@ -53,7 +58,9 @@ private data class SheetDeps(
   val snackbars: Snackbars,
   val scope: CoroutineScope,
   val play: (PlayRequest) -> Unit,
-  val openInApp: (String) -> Unit,
+  val settings: DataStore<Preferences>,
+  val nextParts: MutableMap<Int, Int>,
+  val openInApp: (List<String>) -> Unit,
 )
 
 /** Saves a video to Watch later or takes it out, and says which. */
@@ -83,10 +90,16 @@ fun rememberVideoActions(
 ): VideoActions {
   val context = LocalContext.current
   val scope = rememberCoroutineScope()
+  val settings = appGraph.settings
+  // Kept over the app being closed in the background: a part of a list can play in YouTube for hours.
+  val nextParts = rememberSaveable { HashMap<Int, Int>() }
   val deps =
-    SheetDeps(library, controller, queue, sheets, navigator, snackbars, scope, play) { id ->
-      openInYouTube(context, watchUrl(id))
-      scope.launch { library.recordWatch(id, System.currentTimeMillis()) }
+    SheetDeps(library, controller, queue, sheets, navigator, snackbars, scope, play, settings, nextParts) { ids ->
+      controller.handOver()
+      sheets.close()
+      youTubeUrl(ids)?.let { openInYouTube(context, it) }
+      // YouTube starts the first video at once; whether the others are ever watched, PlainTube cannot know.
+      ids.firstOrNull()?.let { scope.launch { library.recordWatch(it, System.currentTimeMillis()) } }
     }
   return VideoActions(
     openMenu = { id -> sheets.open { MenuContent(id, deps) } },
@@ -94,6 +107,7 @@ fun rememberVideoActions(
     addToPlaylist = { id -> sheets.open { AddToPlaylistContent(id, deps) } },
     toggleWatchLater = deps::flipWatchLater,
     handoff = { request, fromButton -> sheets.open { HandoffContent(request, fromButton, deps) } },
+    handoffList = deps::offerList,
   )
 }
 
@@ -218,9 +232,6 @@ private fun ColumnScope.HandoffContent(request: PlayRequest, fromButton: Boolean
       deps.sheets.close()
       if (!fromButton) deps.queue.play(request)
     },
-    onOpen = {
-      deps.sheets.close()
-      deps.openInApp(id)
-    },
+    onOpen = { deps.openInApp(listOf(id)) },
   )
 }

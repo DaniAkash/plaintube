@@ -7,6 +7,8 @@ import com.daniakash.plaintube.app.PlaylistDetail
 import com.daniakash.plaintube.app.PlaylistEdit
 import com.daniakash.plaintube.app.ScreenTopBar
 import com.daniakash.plaintube.components.controls.PlainIconButton
+import com.daniakash.plaintube.components.video.HandoffList
+import com.daniakash.plaintube.components.video.LocalHandoffList
 import com.daniakash.plaintube.modules.playback.LocalPlayQueue
 import com.daniakash.plaintube.modules.playback.PlayKind
 import com.daniakash.plaintube.modules.playback.PlayRequest
@@ -17,6 +19,7 @@ import com.daniakash.plaintube.ui.icons.LucidePencil
 fun PlaylistRoute(route: PlaylistDetail, nav: Navigator, now: () -> Long = System::currentTimeMillis) {
   val data = rememberPlaylistData(route.id) ?: return
   val play = LocalPlayQueue.current
+  val handoff = LocalHandoffList.current
   val summary = data.summary
   val edit = { nav.go(PlaylistEdit(route.id)) }
   ScreenTopBar(route, summary?.playlist?.name ?: "Playlist") {
@@ -33,6 +36,7 @@ fun PlaylistRoute(route: PlaylistDetail, nav: Navigator, now: () -> Long = Syste
       onShuffle = { play(PlayRequest(shuffled(ids), kind = PlayKind.Shuffled)) },
       onPlayAt = { index -> play(PlayRequest(ids, startIndex = index)) },
       onEdit = edit,
+      onYouTube = { handoff(HandoffList("Open ${summary.playlist.name} in YouTube", ids)) },
     ),
   )
 }

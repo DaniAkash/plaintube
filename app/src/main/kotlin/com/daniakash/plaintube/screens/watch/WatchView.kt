@@ -93,7 +93,7 @@ private val TabsHeight = 55.dp
 private val QueueRowHeight = 61.dp
 
 /** The Queue tab without its rows: its buttons, headings and the video that plays. */
-private val QueueHeadHeight = 210.dp
+private val QueueHeadHeight = 260.dp
 private val RowHeight = 78.dp
 
 /** What the watch view can ask for. */
@@ -115,6 +115,7 @@ data class WatchActions(
   val onFile: (String, FolderEntity) -> Unit,
   val onCreator: (String) -> Unit,
   val onOpenInYouTube: (String) -> Unit,
+  val onQueueInYouTube: () -> Unit,
   val onSaveToFolder: (String) -> Unit,
   val onToggleWatchLater: (String) -> Unit,
   val onAddToPlaylist: (String) -> Unit,

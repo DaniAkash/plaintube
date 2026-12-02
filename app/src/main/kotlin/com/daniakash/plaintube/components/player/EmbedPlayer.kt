@@ -33,6 +33,7 @@ import com.daniakash.plaintube.modules.playback.playerBaseUrl
 import com.daniakash.plaintube.modules.playback.playerOrigin
 import com.daniakash.plaintube.modules.playback.requestAutoplay
 import com.daniakash.plaintube.modules.playback.started
+import com.daniakash.plaintube.modules.playback.staysPaused
 import com.daniakash.plaintube.modules.playback.stopped
 import com.daniakash.plaintube.modules.playback.uncovered
 import com.daniakash.plaintube.modules.playback.withVisibility
@@ -114,7 +115,11 @@ class EmbedPlayer(private val context: Context) {
     if (!gate.coveredBySheet) exec(PLAY_SCRIPT)
   }
 
-  fun pause() = exec(PAUSE_SCRIPT)
+  /** Pauses; for something outside the app it also stays paused when a sheet over the player closes next. */
+  fun pause(forOutside: Boolean = false) {
+    if (forOutside) gate = gate.staysPaused()
+    exec(PAUSE_SCRIPT)
+  }
 
   /**
    * The activity started or stopped. Stopping (home, app switch, screen off) pauses the video and the WebView with it;

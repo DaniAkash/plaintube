@@ -58,7 +58,7 @@ class QueueTabTest {
 
   @After fun close() = endApp(compose.activityRule.scenario, graph)
 
-  private fun id(n: Int) = "q%010d".format(n)
+  private fun id(n: Int) = "q%09d0".format(n)
 
   /** Videos 1 to [count] in order, with video [current] the one that plays. */
   private fun launch(count: Int, current: Int, played: Set<Int> = emptySet()) {

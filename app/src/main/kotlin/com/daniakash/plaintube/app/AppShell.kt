@@ -51,10 +51,6 @@ import com.daniakash.plaintube.components.sheets.LocalSheets
 import com.daniakash.plaintube.components.sheets.SheetContent
 import com.daniakash.plaintube.components.sheets.SheetLayer
 import com.daniakash.plaintube.components.sheets.Sheets
-import com.daniakash.plaintube.components.video.LocalQueuePlaces
-import com.daniakash.plaintube.components.video.LocalVideoMenu
-import com.daniakash.plaintube.modules.playback.LocalPlayQueue
-import com.daniakash.plaintube.ui.motion.LocalPagesCovered
 import com.daniakash.plaintube.ui.theme.plainTubeColors
 import kotlin.math.roundToInt
 
@@ -109,50 +105,50 @@ fun AppShell(
   // Back from a picture-in-picture window, the video is in front again.
   val inPip = rememberIsInPipMode(onLeave = { controller?.expand?.invoke() })
 
-  CompositionLocalProvider(
-    LocalPlayQueue provides shellPlayer.play,
-    LocalStopPlayback provides { controller?.forget?.invoke() },
-    LocalQueuePlaces provides shellPlayer.places,
-    LocalVideoMenu provides (shellPlayer.video?.openMenu ?: {}),
-    LocalNavigator provides navigator,
-    LocalSheets provides sheets,
-    LocalSnackbars provides snackbars,
-    LocalTopBarSlots provides topBarSlots,
-    LocalPagesCovered provides (controller?.watching == true),
-  ) {
-    // The keyboard resizes the shell instead of panning the window, so the top bar stays on screen.
-    Box(modifier.fillMaxSize().background(plainTubeColors.bg).windowInsetsPadding(KeyboardAboveNavigation)) {
-      val watching = controller?.watching == true
-      val docked = controller?.docked == true
-      // The open watch view covers the pages, so screen readers and tests should not find them under it.
-      ShellColumn(
-        stack,
-        direction,
-        routes,
-        dark,
-        onToggleTheme,
-        navigator,
-        topBars,
-        if (watching) Modifier.clearAndSetSemantics {} else Modifier,
-        dock = {
-          if (docked) ShellDock(shellPlayer, slots) else if (controller?.kept == true) ShellQueueBar(shellPlayer, slots)
-        },
-        content,
-      )
-      if (controller != null) ShellPlayerLayers(shellPlayer, slots, player, navigator, snackbars, inPip)
-      // Nothing of PlainTube's may cover the player, and in a picture-in-picture window the player is all there is.
-      if (!inPip) {
-        ShellSnackbar(snack, controller, slots, immersive = isImmersive(routes.lastOrNull() ?: start)) { snack = null }
-        SheetLayer(sheet, onDismiss = sheets.close)
+  ProvidePlayer(shellPlayer) {
+    CompositionLocalProvider(
+      LocalNavigator provides navigator,
+      LocalSheets provides sheets,
+      LocalSnackbars provides snackbars,
+      LocalTopBarSlots provides topBarSlots,
+    ) {
+      // The keyboard resizes the shell instead of panning the window, so the top bar stays on screen.
+      Box(modifier.fillMaxSize().background(plainTubeColors.bg).windowInsetsPadding(KeyboardAboveNavigation)) {
+        val watching = controller?.watching == true
+        val docked = controller?.docked == true
+        // The open watch view covers the pages, so screen readers and tests should not find them under it.
+        ShellColumn(
+          stack,
+          direction,
+          routes,
+          dark,
+          onToggleTheme,
+          navigator,
+          topBars,
+          if (watching) Modifier.clearAndSetSemantics {} else Modifier,
+          dock = {
+            if (docked) ShellDock(shellPlayer, slots)
+            else if (controller?.kept == true) ShellQueueBar(shellPlayer, slots)
+          },
+          content,
+        )
+        if (controller != null) ShellPlayerLayers(shellPlayer, slots, player, navigator, snackbars, inPip)
+        // Nothing of PlainTube's may cover the player, and in a picture-in-picture window the player is all there is.
+        if (!inPip) {
+          ShellSnackbar(snack, controller, slots, immersive = isImmersive(routes.lastOrNull() ?: start)) {
+            snack = null
+          }
+          SheetLayer(sheet, onDismiss = sheets.close)
+        }
+        BackLayers(
+          sheetOpen = sheet != null,
+          playerExpanded = watching,
+          stack = routes,
+          onCloseSheet = sheets.close,
+          onDockPlayer = { controller?.dock?.invoke() },
+          onGoHome = { navigator.openTab(Home) },
+        )
       }
-      BackLayers(
-        sheetOpen = sheet != null,
-        playerExpanded = watching,
-        stack = routes,
-        onCloseSheet = sheets.close,
-        onDockPlayer = { controller?.dock?.invoke() },
-        onGoHome = { navigator.openTab(Home) },
-      )
     }
   }
 }

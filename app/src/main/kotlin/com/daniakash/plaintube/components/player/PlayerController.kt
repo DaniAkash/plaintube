@@ -39,7 +39,7 @@ data class PlayerMoment(val queue: PlayQueue?, val place: PlayerPlace, val playi
  * [started] is false until the player has been given a video, which is when YouTube is first contacted. [places] says
  * where every video stands in the queue, and [opening] which list the watch view shows. [start] plays a queue's current
  * video where the user left it, [change] swaps the queue around the video that plays, and [restore] brings a moment
- * back, with the video that played then when asked to.
+ * back, with the video that played then when asked to. [handOver] pauses for the YouTube app.
  */
 data class PlayerController(
   val queue: PlayQueue?,
@@ -55,6 +55,7 @@ data class PlayerController(
   val step: (Int) -> Unit,
   val togglePlay: () -> Unit,
   val replay: () -> Unit,
+  val handOver: () -> Unit,
   val close: () -> Unit,
   val forget: () -> Unit,
   val dock: () -> Unit,
@@ -119,6 +120,7 @@ fun rememberPlayerController(
     step = session::step,
     togglePlay = session::toggle,
     replay = { saved.queue.value?.let { session.start(it.started(), place.value, from = 0) } },
+    handOver = { session.player?.pause(forOutside = true) },
     close = session::close,
     forget = session::forget,
     dock = session::dock,

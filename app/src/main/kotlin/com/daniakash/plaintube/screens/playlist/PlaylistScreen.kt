@@ -25,6 +25,7 @@ import com.daniakash.plaintube.components.video.PlayAllKey
 import com.daniakash.plaintube.components.video.VideoRow
 import com.daniakash.plaintube.modules.db.FeedRow
 import com.daniakash.plaintube.modules.db.PlaylistSummary
+import com.daniakash.plaintube.ui.icons.LucideExternalLink
 import com.daniakash.plaintube.ui.icons.LucideShuffle
 import com.daniakash.plaintube.ui.theme.plainTubeColors
 
@@ -61,7 +62,7 @@ private fun Header(summary: PlaylistSummary, cover: List<String>, actions: Playl
       textAlign = TextAlign.Center,
       modifier = Modifier.fillMaxWidth(),
     )
-    Row(Modifier.padding(top = 12.dp, bottom = 12.dp), horizontalArrangement = Arrangement.spacedBy(9.dp)) {
+    Row(Modifier.padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(9.dp)) {
       PlayAllKey(
         "Play",
         actions.onPlayAll,
@@ -71,6 +72,20 @@ private fun Header(summary: PlaylistSummary, cover: List<String>, actions: Playl
       )
       Key("Shuffle", actions.onShuffle, Modifier.weight(1f), icon = LucideShuffle, enabled = !empty)
     }
+    Key(
+      "Open playlist in YouTube",
+      actions.onYouTube,
+      Modifier.fillMaxWidth().padding(top = 9.dp),
+      icon = LucideExternalLink,
+      enabled = !empty,
+    )
+    Text(
+      "Plays there in this order. It is not saved to your YouTube account.",
+      style = MaterialTheme.typography.bodySmall,
+      color = plainTubeColors.muted,
+      textAlign = TextAlign.Center,
+      modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
+    )
   }
 }
 

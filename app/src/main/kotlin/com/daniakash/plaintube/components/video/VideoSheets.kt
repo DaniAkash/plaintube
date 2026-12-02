@@ -182,7 +182,8 @@ fun ColumnScope.HandoffSheet(
 ) {
   SheetHeading(
     "Open in YouTube",
-    if (fromButton) "This video opens in the YouTube app." else "Your setting opens videos in the YouTube app.",
+    if (fromButton) "This video opens in the YouTube app. PlainTube pauses."
+    else "Your setting opens videos in the YouTube app.",
   )
   Row(
     Modifier.fillMaxWidth().padding(top = 10.dp, bottom = 4.dp),
@@ -204,7 +205,7 @@ fun ColumnScope.HandoffSheet(
 }
 
 @Composable
-private fun SheetHeading(title: String, subtitle: String?, size: Float = 20f) {
+internal fun SheetHeading(title: String, subtitle: String?, size: Float = 20f) {
   Text(
     title,
     style = MaterialTheme.typography.titleLarge.copy(fontSize = size.sp),

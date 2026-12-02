@@ -76,4 +76,12 @@ class PlayerRulesTest {
     assertFalse(PlaybackState.Paused.isPlayingOrBuffering)
     assertFalse(PlaybackState.Cued.isPlayingOrBuffering)
   }
+
+  @Test
+  fun aVideoHandedToTheYouTubeAppStaysPausedWhenTheSheetCloses() {
+    val covered = PlayerGate(mostlyVisible = true).coveredBySheet(playing = true).first
+    assertEquals(PlayerCommand.Nothing, covered.staysPaused().uncovered().second)
+    val waiting = PlayerGate(mostlyVisible = false).requestAutoplay().first.staysPaused()
+    assertEquals(PlayerCommand.Nothing, waiting.withVisibility(true).second)
+  }
 }

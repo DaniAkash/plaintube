@@ -1,6 +1,7 @@
 package com.daniakash.plaintube.app
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
@@ -26,6 +27,10 @@ import com.daniakash.plaintube.components.player.QueueBar
 import com.daniakash.plaintube.components.player.rememberPlayerController
 import com.daniakash.plaintube.components.sheets.LocalSheets
 import com.daniakash.plaintube.components.sheets.Sheets
+import com.daniakash.plaintube.components.video.HandoffList
+import com.daniakash.plaintube.components.video.LocalHandoffList
+import com.daniakash.plaintube.components.video.LocalQueuePlaces
+import com.daniakash.plaintube.components.video.LocalVideoMenu
 import com.daniakash.plaintube.components.video.UNKNOWN_TITLE
 import com.daniakash.plaintube.modules.db.FolderCreatorEntity
 import com.daniakash.plaintube.modules.handoff.openInYouTube
@@ -39,6 +44,7 @@ import com.daniakash.plaintube.modules.playback.place
 import com.daniakash.plaintube.modules.settings.appSettings
 import com.daniakash.plaintube.screens.watch.WatchActions
 import com.daniakash.plaintube.screens.watch.WatchLayer
+import com.daniakash.plaintube.ui.motion.LocalPagesCovered
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
 
@@ -116,6 +122,20 @@ private fun rememberNoPlayer(): ShellPlayer {
   return remember(play) { ShellPlayer(null, null, null, mutableStateOf(null), play) }
 }
 
+/** Gives every screen under [content] the one player: what it can ask for, and what its queue holds. */
+@Composable
+fun ProvidePlayer(shellPlayer: ShellPlayer, content: @Composable () -> Unit) {
+  CompositionLocalProvider(
+    LocalPlayQueue provides shellPlayer.play,
+    LocalStopPlayback provides { shellPlayer.controller?.forget?.invoke() },
+    LocalQueuePlaces provides shellPlayer.places,
+    LocalVideoMenu provides (shellPlayer.video?.openMenu ?: {}),
+    LocalHandoffList provides (shellPlayer.video?.handoffList ?: {}),
+    LocalPagesCovered provides (shellPlayer.controller?.watching == true),
+    content = content,
+  )
+}
+
 /** The watch view, wired to the queue, navigation and snackbars. */
 @Composable
 fun ShellWatch(
@@ -161,6 +181,9 @@ fun ShellWatch(
         navigator.go(Creator(id))
       },
       onOpenInYouTube = { id -> video?.handoff(PlayRequest(listOf(id)), true) },
+      onQueueInYouTube = {
+        controller.queue?.let { video?.handoffList(HandoffList("Open queue in YouTube", it.ids, it.index)) }
+      },
       onSaveToFolder = { id -> video?.saveToFolder(id) },
       onToggleWatchLater = { id -> video?.toggleWatchLater(id) },
       onAddToPlaylist = { id -> video?.addToPlaylist(id) },

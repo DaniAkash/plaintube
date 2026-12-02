@@ -2,6 +2,7 @@ package com.daniakash.plaintube.screens.watch
 
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -26,12 +27,15 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.daniakash.plaintube.components.controls.Key
 import com.daniakash.plaintube.components.controls.KeySize
+import com.daniakash.plaintube.components.controls.KeyStyle
 import com.daniakash.plaintube.components.feedback.EmptyNote
 import com.daniakash.plaintube.components.player.ClearQueueKey
 import com.daniakash.plaintube.modules.db.FeedRow
+import com.daniakash.plaintube.modules.handoff.VIDEOS_PER_LINK
 import com.daniakash.plaintube.modules.playback.PlayQueue
 import com.daniakash.plaintube.modules.playback.WatchTab
 import com.daniakash.plaintube.modules.playback.move
+import com.daniakash.plaintube.ui.icons.LucideExternalLink
 import com.daniakash.plaintube.ui.icons.LucideListPlus
 import com.daniakash.plaintube.ui.motion.LocalReduceMotion
 import com.daniakash.plaintube.ui.theme.displayStyle
@@ -103,16 +107,7 @@ internal fun LazyListScope.queuePanel(queue: PlayQueue, panel: QueuePanel, data:
     }
     return
   }
-  item(key = "queuetop") {
-    Row(
-      Side.fillMaxWidth().padding(top = 8.dp),
-      horizontalArrangement = Arrangement.SpaceBetween,
-      verticalAlignment = Alignment.CenterVertically,
-    ) {
-      Key("Save as playlist", onClick = actions.onSavePlaylist, size = KeySize.Small, icon = LucideListPlus)
-      ClearQueueKey(queue.ids.size, actions.onClear, Modifier.padding(start = 8.dp).weight(1f, fill = false))
-    }
-  }
+  item(key = "queuetop") { QueueKeys(queue.ids.size, actions, Side.padding(top = 8.dp)) }
   val blocks = panel.blocks
   // One call for every part, so that a row keeps its state when it changes sides of the video that plays.
   items(
@@ -127,6 +122,34 @@ internal fun LazyListScope.queuePanel(queue: PlayQueue, panel: QueuePanel, data:
     contentType = { i -> blocks[i]::class },
   ) { i ->
     QueuePart(blocks[i], panel, data, actions)
+  }
+}
+
+@Composable
+private fun QueueKeys(count: Int, actions: WatchActions, modifier: Modifier) {
+  Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    Key(
+      "Open queue in YouTube",
+      onClick = actions.onQueueInYouTube,
+      modifier = Modifier.fillMaxWidth(),
+      style = KeyStyle.Primary,
+      icon = LucideExternalLink,
+    )
+    if (count > VIDEOS_PER_LINK) {
+      Text(
+        "$count videos. Opens up to $VIDEOS_PER_LINK at a time.",
+        style = MaterialTheme.typography.bodySmall,
+        color = plainTubeColors.warn,
+      )
+    }
+    Row(
+      Modifier.fillMaxWidth(),
+      horizontalArrangement = Arrangement.SpaceBetween,
+      verticalAlignment = Alignment.CenterVertically,
+    ) {
+      Key("Save as playlist", onClick = actions.onSavePlaylist, size = KeySize.Small, icon = LucideListPlus)
+      ClearQueueKey(count, actions.onClear, Modifier.padding(start = 8.dp).weight(1f, fill = false))
+    }
   }
 }
 
