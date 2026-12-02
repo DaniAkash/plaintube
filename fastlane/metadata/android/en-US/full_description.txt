@@ -1,0 +1,26 @@
+PlainTube is a calm way to watch the creators you already follow. There is no algorithm, no trending page, no Shorts and no autoplay spiral: only the channels you chose, in the folders you made, newest first.
+
+<b>How it works</b>
+<ul>
+<li>Bring your subscriptions over from a Google Takeout export. The file is read on your phone and never uploaded. Playlists, Watch later and watch history come along if they are in the export.</li>
+<li>Sort creators into folders such as Cooking, Code or Wind down, then play a folder or browse its latest videos.</li>
+<li>Videos play in YouTube's own embedded player, with its controls and ads, never smaller than YouTube allows. The player docks while you browse and pauses when you leave the app or turn the screen off.</li>
+<li>Queues only move on while the player is on screen, and nothing related is ever added to them.</li>
+<li>Open any video in the YouTube app with one tap. If you have YouTube Premium, its features, such as background play, work there.</li>
+<li>Optional picture-in-picture on Android 12 and later, off by default.</li>
+</ul>
+
+<b>Your data stays on your phone</b>
+<ul>
+<li>No account, no PlainTube server, no analytics, no crash reporting, no ads SDK.</li>
+<li>Cookies are off in the player, and every video is treated as made for kids for tracking purposes.</li>
+<li>Export your folders and playlists as plain JSON, import a backup, or delete all PlainTube data at any time.</li>
+</ul>
+
+<b>Where the video lists come from</b>
+PlainTube reads each followed creator's public channel feed from youtube.com when you open the app and the lists are more than six hours old, or when you pull to refresh. It never refreshes in the background.
+
+<b>Works with YouTube</b>
+PlainTube uses YouTube API Services and works with YouTube. It is not affiliated with or endorsed by YouTube or Google. Using it means agreeing to the YouTube Terms of Service.
+
+PlainTube is free software under the GNU General Public License, version 3 or later.

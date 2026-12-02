@@ -1,0 +1,9 @@
+First release.
+
+- Import your subscriptions, playlists and watch history from a Google Takeout export.
+- Sort creators into folders and watch their latest videos, newest first.
+- One embedded player that docks while you browse, with queues you start yourself.
+- Playlists, Watch later, history and search, all kept on your phone.
+- Open any video in the YouTube app with one tap.
+- Optional picture-in-picture on Android 12 and later.
+- Export, import a backup, or delete all data at any time.
