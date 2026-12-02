@@ -42,6 +42,7 @@ import com.daniakash.plaintube.components.feedback.Snackbars
 import com.daniakash.plaintube.components.player.EmbedPlayer
 import com.daniakash.plaintube.components.player.LocalEmbedPlayer
 import com.daniakash.plaintube.components.player.PlayerSlots
+import com.daniakash.plaintube.components.player.rememberIsInPipMode
 import com.daniakash.plaintube.components.sheets.LocalSheets
 import com.daniakash.plaintube.components.sheets.SheetContent
 import com.daniakash.plaintube.components.sheets.SheetLayer
@@ -95,6 +96,8 @@ fun AppShell(
   val controller = shellPlayer.controller
   val slots = remember { PlayerSlots() }
   val routes = stack.filterIsInstance<Route>()
+  // Back from a picture-in-picture window, the video is in front again.
+  val inPip = rememberIsInPipMode(onLeave = { controller?.expand?.invoke() })
 
   CompositionLocalProvider(
     LocalPlayQueue provides shellPlayer.play,
@@ -122,15 +125,15 @@ fun AppShell(
         dock = if (docked) ({ ShellDock(shellPlayer, slots) }) else null,
         content,
       )
-      if (controller != null) ShellPlayerLayers(shellPlayer, slots, player, navigator, snackbars)
-      SnackbarLayer(
-        snack,
-        onDismiss = { snack = null },
-        modifier =
+      if (controller != null) ShellPlayerLayers(shellPlayer, slots, player, navigator, snackbars, inPip)
+      // Nothing of PlainTube's may cover the player, and in a picture-in-picture window the player is all there is.
+      if (!inPip) {
+        val snackPlace =
           if (docked) Modifier.aboveSlot(slots.dock, SNACK_GAP)
-          else Modifier.align(Alignment.BottomCenter).aboveTabs(isImmersive(routes.lastOrNull() ?: start)),
-      )
-      SheetLayer(sheet, onDismiss = sheets.close)
+          else Modifier.align(Alignment.BottomCenter).aboveTabs(isImmersive(routes.lastOrNull() ?: start))
+        SnackbarLayer(snack, onDismiss = { snack = null }, modifier = snackPlace)
+        SheetLayer(sheet, onDismiss = sheets.close)
+      }
       BackLayers(
         sheetOpen = sheet != null,
         playerExpanded = watching,
@@ -146,7 +149,7 @@ fun AppShell(
 /** Sheets that hide and pause the player while they cover it, and bring it back when they close. */
 private fun sheetsOver(player: Lazy<EmbedPlayer>?, show: (SheetContent?) -> Unit): Sheets {
   fun coverPlayer(open: Boolean) {
-    if (player?.isInitialized() == true) player.value.onSheet(open)
+    if (player?.isInitialized() == true) player.value.onCovered(open)
   }
   return Sheets(
     open = {

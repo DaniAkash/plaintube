@@ -1,6 +1,7 @@
 package com.daniakash.plaintube.screens.settings
 
 import android.app.Application
+import android.content.pm.PackageManager
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.test.assertIsOff
@@ -67,6 +68,27 @@ class SettingsScreenTest {
     compose.onNode(hasText("Dark") and hasRole(Role.RadioButton)).performScrollTo().performClick()
     compose.waitUntil(5_000) { graph.currentSettings().themeMode == ThemeMode.Dark }
     compose.awaitNode(hasText("Dark") and hasRole(Role.RadioButton) and isSelected())
+  }
+
+  @Test
+  fun pictureInPictureIsOffAndMarkedAsAGreyArea() {
+    shadowOf(ApplicationProvider.getApplicationContext<Application>().packageManager)
+      .setSystemFeature(PackageManager.FEATURE_PICTURE_IN_PICTURE, true)
+    launch()
+    val pip = compose.onNode(hasText("Picture-in-picture") and hasRole(Role.Switch))
+    pip.performScrollTo().assertIsOff()
+    compose.onNode(hasText("Grey area")).assertExists()
+    pip.performClick()
+    compose.waitUntil(5_000) { graph.currentSettings().pictureInPicture }
+  }
+
+  @Test
+  fun noPictureInPictureSwitchWhereThePhoneHasNone() {
+    shadowOf(ApplicationProvider.getApplicationContext<Application>().packageManager)
+      .setSystemFeature(PackageManager.FEATURE_PICTURE_IN_PICTURE, false)
+    launch()
+    compose.onNode(hasText("Open videos in the YouTube app") and hasRole(Role.Switch)).performScrollTo()
+    compose.onNode(hasText("Picture-in-picture") and hasRole(Role.Switch)).assertDoesNotExist()
   }
 
   @Test

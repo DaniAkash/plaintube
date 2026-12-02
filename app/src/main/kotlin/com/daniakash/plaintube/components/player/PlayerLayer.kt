@@ -3,12 +3,17 @@ package com.daniakash.plaintube.components.player
 import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
@@ -20,6 +25,7 @@ import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.toSize
@@ -56,16 +62,27 @@ fun playerFrame(watch: Rect, dock: Rect, progress: Float, minPx: Float): Rect {
 
 /**
  * The one player, above the pages and the watch view. It moves between the watch view's slot and the dock's slot
- * without being re-parented, so playback never stops; it is only ever placed, never rotated, scaled or faded. [player]
- * is null where there is no WebView, as in tests, and a dark stand-in takes its place.
+ * without being re-parented, so playback never stops; it is only ever placed, never rotated, scaled or faded. In a
+ * picture-in-picture window ([fill]) it takes the whole window over a black backdrop. [player] is null where there is
+ * no WebView, as in tests, and a dark stand-in takes its place.
  */
 @Composable
-fun PlayerLayer(player: EmbedPlayer?, slots: PlayerSlots, docked: Boolean, modifier: Modifier = Modifier) {
+fun PlayerLayer(
+  player: EmbedPlayer?,
+  slots: PlayerSlots,
+  docked: Boolean,
+  modifier: Modifier = Modifier,
+  fill: Boolean = false,
+) {
   val progress = remember { Animatable(if (docked) 1f else 0f) }
   // Moves the player between the two slots when it docks or expands.
   LaunchedEffect(docked) { progress.animateTo(if (docked) 1f else 0f, if (docked) dockIn() else watchExpand()) }
-  Box(modifier.fillMaxSize()) {
+  Box(modifier.fillMaxSize().then(if (fill) Modifier.background(Color.Black) else Modifier)) {
     val place = Modifier.layout { measurable, constraints ->
+      if (fill) {
+        val placeable = measurable.measure(Constraints.fixed(constraints.maxWidth, constraints.maxHeight))
+        return@layout layout(constraints.maxWidth, constraints.maxHeight) { placeable.place(0, 0) }
+      }
       val watch = slots.watch.value
       val dock = slots.dock.value ?: watch
       val minPx = PLAYER_MIN_DP.dp.toPx()
@@ -79,9 +96,22 @@ fun PlayerLayer(player: EmbedPlayer?, slots: PlayerSlots, docked: Boolean, modif
     val density = LocalDensity.current.density
     val trace = Modifier.onGloballyPositioned { tracePlayerFrame(it.size.width / density, it.size.height / density) }
     if (player != null) {
-      PlayerSurface(player, place.then(trace))
+      PlayerSurface(player, place.then(trace), fill = fill)
+      if (fill && player.hidden) TooSmallNote()
     } else {
       Box(place.playerSize().background(StandIn).semantics { contentDescription = "Video player" })
     }
   }
+}
+
+/** Shown in place of the hidden player while a picture-in-picture window is under YouTube's 200 dp floor. */
+@Composable
+private fun BoxScope.TooSmallNote() {
+  Text(
+    "Make this window bigger to keep watching",
+    color = Color.White,
+    style = MaterialTheme.typography.bodySmall,
+    textAlign = TextAlign.Center,
+    modifier = Modifier.align(Alignment.Center).padding(12.dp),
+  )
 }

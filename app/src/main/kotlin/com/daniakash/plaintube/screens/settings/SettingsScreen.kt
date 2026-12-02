@@ -93,14 +93,7 @@ fun SettingsScreen(view: SettingsView, actions: SettingsActions, modifier: Modif
       onCheckedChange = actions.onOpenInYouTubeApp,
       detail = "Handy if you have Premium. Premium features work in YouTube's app.",
     )
-    view.pictureInPicture?.let { on ->
-      SwitchRow(
-        "Picture-in-picture",
-        checked = on,
-        onCheckedChange = actions.onPictureInPicture,
-        detail = "Android 12 and later. Leave the app and the video keeps playing in a small window you can see.",
-      )
-    }
+    view.pictureInPicture?.let { on -> PictureInPictureRow(on, actions.onPictureInPicture) }
     SettingsSection("Your data")
     SettingsNote(
       "Titles, thumbnails and lengths from YouTube are refreshed at least every 30 days, and anything older is " +

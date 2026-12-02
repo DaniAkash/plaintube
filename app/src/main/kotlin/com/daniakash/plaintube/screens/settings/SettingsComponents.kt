@@ -3,18 +3,23 @@ package com.daniakash.plaintube.screens.settings
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.Role
@@ -27,6 +32,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.daniakash.plaintube.components.controls.PlainSwitchTrack
+import com.daniakash.plaintube.ui.icons.LucidePictureInPicture
 import com.daniakash.plaintube.ui.theme.PillShape
 import com.daniakash.plaintube.ui.theme.plainTubeColors
 import com.daniakash.plaintube.ui.theme.shadowS1
@@ -136,4 +143,57 @@ fun PointList(points: List<Pair<String, String>>) {
 @Composable
 fun SettingsNote(text: String, modifier: Modifier = Modifier) {
   Text(text, style = MaterialTheme.typography.bodyMedium, color = plainTubeColors.muted, modifier = modifier)
+}
+
+private val PipIconShape = RoundedCornerShape(12.dp)
+
+/**
+ * The picture-in-picture switch, marked as a grey area: YouTube's rules ban background play, and whether a small window
+ * the user can still see counts as "minimized" is not settled.
+ */
+@Composable
+fun PictureInPictureRow(checked: Boolean, onCheckedChange: (Boolean) -> Unit) {
+  val colors = plainTubeColors
+  Row(
+    Modifier.fillMaxWidth()
+      .toggleable(value = checked, role = Role.Switch, onValueChange = onCheckedChange)
+      .defaultMinSize(minHeight = 52.dp)
+      .padding(vertical = 8.dp),
+    horizontalArrangement = Arrangement.spacedBy(11.dp),
+    verticalAlignment = Alignment.CenterVertically,
+  ) {
+    Box(Modifier.size(38.dp).background(colors.primarySoft, PipIconShape), contentAlignment = Alignment.Center) {
+      Icon(LucidePictureInPicture, contentDescription = null, tint = colors.onSoft, modifier = Modifier.size(20.dp))
+    }
+    Column(Modifier.weight(1f)) {
+      Row(verticalAlignment = Alignment.CenterVertically) {
+        Text(
+          "Picture-in-picture",
+          style = MaterialTheme.typography.bodyLarge.copy(fontWeight = MaterialTheme.typography.labelLarge.fontWeight),
+        )
+        GreyAreaBadge(Modifier.padding(start = 6.dp))
+      }
+      Text(
+        "Android 12 and later. Leave the app and the video keeps playing in a small window you can see.",
+        style = MaterialTheme.typography.bodySmall,
+        color = colors.muted,
+      )
+    }
+    PlainSwitchTrack(checked)
+  }
+}
+
+@Composable
+private fun GreyAreaBadge(modifier: Modifier = Modifier) {
+  val colors = plainTubeColors
+  Text(
+    "Grey area",
+    style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.5.sp, fontWeight = FontWeight.SemiBold),
+    color = colors.warn,
+    modifier =
+      modifier
+        .background(colors.surface2, PillShape)
+        .border(1.dp, colors.line2, PillShape)
+        .padding(horizontal = 7.dp, vertical = 3.dp),
+  )
 }

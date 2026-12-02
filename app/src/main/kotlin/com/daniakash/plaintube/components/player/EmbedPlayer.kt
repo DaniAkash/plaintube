@@ -13,6 +13,7 @@ import android.webkit.WebViewClient
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.unit.IntRect
 import androidx.webkit.WebViewCompat
 import androidx.webkit.WebViewFeature
 import com.daniakash.plaintube.modules.handoff.LinkTarget
@@ -76,6 +77,10 @@ class EmbedPlayer(private val context: Context) {
   var hidden by mutableStateOf(false)
     private set
 
+  /** Where the player sits in the window, in pixels; picture-in-picture grows its window out of it. */
+  var windowBounds by mutableStateOf<IntRect?>(null)
+    internal set
+
   /** The WebView now hosting the player; replaced if Android kills its renderer. */
   var webView: WebView by mutableStateOf(newWebView())
     private set
@@ -92,8 +97,10 @@ class EmbedPlayer(private val context: Context) {
     exec(script)
   }
 
-  /** The user pressed play: always allowed. */
-  fun play() = exec(PLAY_SCRIPT)
+  /** The user pressed play: allowed whenever nothing hides the player. */
+  fun play() {
+    if (!gate.coveredBySheet) exec(PLAY_SCRIPT)
+  }
 
   fun pause() = exec(PAUSE_SCRIPT)
 
@@ -118,9 +125,19 @@ class EmbedPlayer(private val context: Context) {
     if (mostlyVisible != gate.mostlyVisible) follow(gate.withVisibility(mostlyVisible))
   }
 
-  /** A sheet opened over the player, or closed again. */
-  fun onSheet(open: Boolean) {
-    follow(if (open) gate.coveredBySheet(playing = status.playback.isPlayingOrBuffering) else gate.uncovered())
+  /**
+   * Something covers the player, or stops covering it: a sheet, or a picture-in-picture window under YouTube's 200 dp
+   * floor. Covered, the player hides and pauses; uncovered, it shows and plays on if it was playing, unless [resume] is
+   * false.
+   */
+  fun onCovered(covered: Boolean, resume: Boolean = true) {
+    if (covered) {
+      follow(gate.coveredBySheet(playing = status.playback.isPlayingOrBuffering))
+    } else {
+      val (next, command) = gate.uncovered()
+      gate = next
+      if (resume && command == PlayerCommand.Play) play()
+    }
     hidden = gate.coveredBySheet
   }
 

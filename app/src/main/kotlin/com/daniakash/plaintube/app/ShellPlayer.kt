@@ -14,6 +14,7 @@ import com.daniakash.plaintube.components.feedback.Snackbars
 import com.daniakash.plaintube.components.player.Dock
 import com.daniakash.plaintube.components.player.DockActions
 import com.daniakash.plaintube.components.player.EmbedPlayer
+import com.daniakash.plaintube.components.player.PictureInPictureEffect
 import com.daniakash.plaintube.components.player.PlayerController
 import com.daniakash.plaintube.components.player.PlayerLayer
 import com.daniakash.plaintube.components.player.PlayerSlots
@@ -60,6 +61,7 @@ fun rememberShellPlayer(
   }
   val video = rememberVideoActions(graph.library, controller, sheets, navigator, snackbars, play)
   val openInApp = settings?.openInYouTubeApp == true
+  PictureInPictureEffect(controller, player?.takeIf { it.isInitialized() }?.value, settings?.pictureInPicture == true)
   // The route reads the latest controller and setting when a request arrives, not when the screen was drawn.
   SideEffect { route.value = { request -> if (openInApp) video.handoff(request, false) else controller.play(request) } }
   return ShellPlayer(controller, video, play)
@@ -143,7 +145,10 @@ fun ShellDock(shellPlayer: ShellPlayer, slots: PlayerSlots, modifier: Modifier =
   )
 }
 
-/** Everything the player draws above the pages: the watch view and the player itself, which sits over its slot. */
+/**
+ * Everything the player draws above the pages: the watch view and the player itself, which sits over its slot, or fills
+ * the window while the app is a picture-in-picture window ([inPip]).
+ */
 @Composable
 fun ShellPlayerLayers(
   shellPlayer: ShellPlayer,
@@ -151,8 +156,11 @@ fun ShellPlayerLayers(
   player: Lazy<EmbedPlayer>?,
   navigator: Navigator,
   snackbars: Snackbars,
+  inPip: Boolean = false,
 ) {
   val controller = shellPlayer.controller ?: return
   ShellWatch(controller, shellPlayer.video, slots, navigator, snackbars)
-  if (controller.queue != null) PlayerLayer(player?.takeIf { it.isInitialized() }?.value, slots, controller.docked)
+  if (controller.queue != null) {
+    PlayerLayer(player?.takeIf { it.isInitialized() }?.value, slots, controller.docked, fill = inPip)
+  }
 }

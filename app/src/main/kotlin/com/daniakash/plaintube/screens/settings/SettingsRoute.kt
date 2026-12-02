@@ -3,6 +3,7 @@ package com.daniakash.plaintube.screens.settings
 import android.content.Context
 import android.content.pm.PackageManager
 import android.net.Uri
+import androidx.activity.compose.LocalActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
@@ -27,6 +28,7 @@ import com.daniakash.plaintube.modules.data.decodeBackup
 import com.daniakash.plaintube.modules.data.deleteAllData
 import com.daniakash.plaintube.modules.data.encodeBackup
 import com.daniakash.plaintube.modules.data.exportBackup
+import com.daniakash.plaintube.modules.pip.canOfferPip
 import com.daniakash.plaintube.modules.settings.AppSettings
 import com.daniakash.plaintube.modules.settings.appSettings
 import com.daniakash.plaintube.modules.settings.updateSettings
@@ -65,12 +67,18 @@ fun SettingsRoute(nav: Navigator) {
     rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
       uri?.let { scope.importFrom(context, graph, it, snackbars) }
     }
+  val activity = LocalActivity.current
+  val pipOffered = remember(activity) { activity != null && canOfferPip(activity) }
   val current = settings ?: return
   fun update(change: (AppSettings) -> AppSettings) {
     scope.launch { store.updateSettings(change) }
   }
   SettingsScreen(
-    SettingsView(current, remember(context) { versionName(context) }),
+    SettingsView(
+      current,
+      remember(context) { versionName(context) },
+      pictureInPicture = current.pictureInPicture.takeIf { pipOffered },
+    ),
     SettingsActions(
       onThemeMode = { mode -> update { it.copy(themeMode = mode) } },
       onWallpaperColors = { on -> update { it.copy(useWallpaperColors = on) } },
