@@ -21,6 +21,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -40,6 +41,7 @@ import com.daniakash.plaintube.ui.motion.toastIn
 import com.daniakash.plaintube.ui.theme.PillShape
 import com.daniakash.plaintube.ui.theme.plainTubeColors
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
 
 /** A short message at the bottom of the screen; [undo] adds an Undo action. [id] restarts its timer. */
 data class Snack(val message: String, val undo: (() -> Unit)?, val id: Long)
@@ -61,8 +63,10 @@ fun SnackbarLayer(snack: Snack?, onDismiss: () -> Unit, modifier: Modifier = Mod
   val shown = remember { mutableStateOf(snack) }
   if (snack != null) shown.value = snack
   if (snack != null) {
-    // A timer tied to the snack on screen: it leaves on its own unless a new one replaces it.
+    // A timer tied to the snack on screen: it leaves on its own unless a new one replaces it. The hold starts once the
+    // pill is fully in, since right after another app (a file picker) the window can take seconds to draw again.
     LaunchedEffect(snack.id) {
+      snapshotFlow { visible.isIdle && visible.currentState }.first { it }
       delay(TOAST_HOLD_MS)
       onDismiss()
     }
