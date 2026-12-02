@@ -2,7 +2,6 @@ package com.daniakash.plaintube.screens.watch
 
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -26,12 +25,14 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.daniakash.plaintube.components.controls.Key
+import com.daniakash.plaintube.components.controls.KeySize
 import com.daniakash.plaintube.components.feedback.EmptyNote
 import com.daniakash.plaintube.components.player.ClearQueueKey
 import com.daniakash.plaintube.modules.db.FeedRow
 import com.daniakash.plaintube.modules.playback.PlayQueue
 import com.daniakash.plaintube.modules.playback.WatchTab
 import com.daniakash.plaintube.modules.playback.move
+import com.daniakash.plaintube.ui.icons.LucideListPlus
 import com.daniakash.plaintube.ui.motion.LocalReduceMotion
 import com.daniakash.plaintube.ui.theme.displayStyle
 import com.daniakash.plaintube.ui.theme.plainTubeColors
@@ -103,8 +104,13 @@ internal fun LazyListScope.queuePanel(queue: PlayQueue, panel: QueuePanel, data:
     return
   }
   item(key = "queuetop") {
-    Box(Side.fillMaxWidth().padding(top = 8.dp), contentAlignment = Alignment.CenterEnd) {
-      ClearQueueKey(queue.ids.size, actions.onClear)
+    Row(
+      Side.fillMaxWidth().padding(top = 8.dp),
+      horizontalArrangement = Arrangement.SpaceBetween,
+      verticalAlignment = Alignment.CenterVertically,
+    ) {
+      Key("Save as playlist", onClick = actions.onSavePlaylist, size = KeySize.Small, icon = LucideListPlus)
+      ClearQueueKey(queue.ids.size, actions.onClear, Modifier.padding(start = 8.dp).weight(1f, fill = false))
     }
   }
   val blocks = panel.blocks

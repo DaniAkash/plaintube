@@ -39,6 +39,7 @@ import com.daniakash.plaintube.components.controls.Key
 import com.daniakash.plaintube.components.controls.KeySize
 import com.daniakash.plaintube.components.controls.KeyStyle
 import com.daniakash.plaintube.components.controls.NameField
+import com.daniakash.plaintube.modules.db.PLAYLIST_NAME_MAX
 import com.daniakash.plaintube.ui.icons.LucideBan
 import com.daniakash.plaintube.ui.icons.LucideCheck
 import com.daniakash.plaintube.ui.icons.LucideClock
@@ -58,9 +59,6 @@ private val RowShape = RoundedCornerShape(14.dp)
 private val CheckShape = RoundedCornerShape(8.dp)
 private val BadgeShape = RoundedCornerShape(999.dp)
 private const val VIA_CREATOR_ALPHA = 0.6f
-
-/** Playlist names stay short enough for a cover caption. */
-const val PLAYLIST_NAME_MAX = 40
 
 /**
  * What the video menu offers; [onPlayNext] and [onPlayLast] are null for the video that plays, [onUnqueue] for one that

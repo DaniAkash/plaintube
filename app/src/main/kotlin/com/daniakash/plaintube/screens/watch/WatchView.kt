@@ -110,6 +110,7 @@ data class WatchActions(
   val onMove: (String, Int) -> Unit,
   val onQueueFolder: (Long) -> Unit,
   val onClear: () -> Unit,
+  val onSavePlaylist: () -> Unit,
   val onTab: (WatchTab) -> Unit,
   val onFile: (String, FolderEntity) -> Unit,
   val onCreator: (String) -> Unit,

@@ -24,6 +24,7 @@ import com.daniakash.plaintube.components.player.PlayerLayer
 import com.daniakash.plaintube.components.player.PlayerSlots
 import com.daniakash.plaintube.components.player.QueueBar
 import com.daniakash.plaintube.components.player.rememberPlayerController
+import com.daniakash.plaintube.components.sheets.LocalSheets
 import com.daniakash.plaintube.components.sheets.Sheets
 import com.daniakash.plaintube.components.video.UNKNOWN_TITLE
 import com.daniakash.plaintube.modules.db.FolderCreatorEntity
@@ -129,6 +130,7 @@ fun ShellWatch(
 ) {
   val library = appGraph.library
   val scope = rememberCoroutineScope()
+  val sheets = LocalSheets.current
   val actions =
     WatchActions(
       onDock = controller.dock,
@@ -153,6 +155,7 @@ fun ShellWatch(
         }
       },
       onClear = queue.clear,
+      onSavePlaylist = { PlaylistDeps(library, sheets, snackbars, scope).save(controller.queue?.ids.orEmpty()) },
       onCreator = { id ->
         controller.dock()
         navigator.go(Creator(id))

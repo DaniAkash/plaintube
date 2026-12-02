@@ -49,10 +49,10 @@ import com.daniakash.plaintube.components.controls.PlainIconButton
 import com.daniakash.plaintube.components.folder.folderColorOf
 import com.daniakash.plaintube.components.playlist.playlistSubtitle
 import com.daniakash.plaintube.components.scenes.CoverScene
-import com.daniakash.plaintube.components.video.PLAYLIST_NAME_MAX
 import com.daniakash.plaintube.components.video.PlayAllKey
 import com.daniakash.plaintube.components.video.VideoRow
 import com.daniakash.plaintube.modules.db.FeedRow
+import com.daniakash.plaintube.modules.db.PLAYLIST_NAME_MAX
 import com.daniakash.plaintube.modules.db.PlaylistEntity
 import com.daniakash.plaintube.ui.icons.LucideCheck
 import com.daniakash.plaintube.ui.icons.LucideChevronDown

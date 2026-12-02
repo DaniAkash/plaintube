@@ -14,6 +14,7 @@ import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -38,6 +39,7 @@ import com.daniakash.plaintube.testing.testGraph
 import com.daniakash.plaintube.testing.testPlayer
 import kotlinx.coroutines.runBlocking
 import org.junit.After
+import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
@@ -215,5 +217,30 @@ class QueueTabTest {
     customAction(4, "Move down")
     awaitOrder(1, 2, 4, 3)
     compose.awaitNode(hasText("Plays again, 3 of 4"))
+  }
+
+  @Test
+  fun oneTapSavesTheQueueAsAPlaylistThatCanBeRenamed() {
+    launch(count = 3, current = 2)
+    val save = hasText("Save as playlist") and hasRole(Role.Button)
+    compose.onNode(save).performClick()
+    compose.awaitNode(hasText("Saved as Alpha, ", substring = true))
+    compose.onNode(save).performClick()
+    compose.awaitNode(hasText("Already saved as Alpha, ", substring = true))
+    compose.onNode(hasText("Rename") and hasRole(Role.Button)).performClick()
+    compose.awaitNode(isHeading("Rename playlist"))
+    compose.onNode(hasContentDescription("Playlist name")).performTextReplacement("Road trip")
+    compose.onNode(hasText("Save") and hasRole(Role.Button)).performClick()
+    compose.awaitNode(hasText("Renamed to Road trip"))
+    val saved = runBlocking {
+      graph.library.playlists().all().associate { it.name to graph.library.playlists().videoIds(it.id) }
+    }
+    assertEquals(mapOf("Road trip" to order(1, 2, 3)), saved)
+
+    customAction(3, "Move up")
+    awaitOrder(1, 3, 2)
+    compose.onNode(save).performClick()
+    compose.awaitNode(hasText("Saved as Alpha, ", substring = true))
+    awaitOrder(1, 3, 2)
   }
 }

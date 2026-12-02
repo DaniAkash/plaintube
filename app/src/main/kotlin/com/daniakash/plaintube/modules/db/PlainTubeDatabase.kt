@@ -43,6 +43,8 @@ abstract class PlainTubeDatabase : RoomDatabase() {
 
   abstract fun playlists(): PlaylistDao
 
+  abstract val saved: SavedPlaylistDao
+
   abstract fun history(): HistoryDao
 
   abstract fun feed(): FeedDao

@@ -32,7 +32,7 @@ import com.daniakash.plaintube.modules.handoff.openInYouTube
 import com.daniakash.plaintube.modules.legal.LegalDoc
 import com.daniakash.plaintube.modules.settings.AppSettings
 import com.daniakash.plaintube.modules.settings.ThemeMode
-import com.daniakash.plaintube.screens.library.shortDate
+import com.daniakash.plaintube.ui.format.shortDate
 import com.daniakash.plaintube.ui.icons.BrandMark
 import com.daniakash.plaintube.ui.icons.LucideDownload
 import com.daniakash.plaintube.ui.icons.LucideExternalLink

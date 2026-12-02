@@ -1,5 +1,10 @@
 package com.daniakash.plaintube.ui.format
 
+import java.time.Instant
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+import java.util.Locale
+
 private const val DAY_MS = 86_400_000L
 private const val WEEK_DAYS = 7
 private const val MONTH_DAYS = 30
@@ -38,3 +43,7 @@ fun totalTime(seconds: Int): String {
   val minutes = (seconds + MINUTE / 2) / MINUTE
   return if (minutes >= MINUTE) "${minutes / MINUTE} hr ${minutes % MINUTE} min" else "$minutes min"
 }
+
+/** "Dec 1", in the phone's language and time zone. */
+fun shortDate(at: Long, zone: ZoneId = ZoneId.systemDefault(), locale: Locale = Locale.getDefault()): String =
+  DateTimeFormatter.ofPattern("MMM d", locale).format(Instant.ofEpochMilli(at).atZone(zone))

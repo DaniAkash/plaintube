@@ -36,7 +36,7 @@ fun queueWindow(first: Int, last: Int, size: Int): IntRange {
 
 /**
  * Reads the queue's videos that are in view, and those near them, into [memory]. A playing video saves its place every
- * second, which makes the library ask again for everything being read, so that is never the whole queue.
+ * few seconds, which makes the library ask again for everything being read, so that is never the whole queue.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 @Composable
