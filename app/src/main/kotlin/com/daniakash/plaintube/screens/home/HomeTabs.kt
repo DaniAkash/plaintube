@@ -3,6 +3,7 @@ package com.daniakash.plaintube.screens.home
 import androidx.compose.foundation.gestures.animateScrollBy
 import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyListState
@@ -53,13 +54,17 @@ private suspend fun LazyListState.bringIntoView(index: Int) {
   if (known == null) scrollBy(offCentre) else animateScrollBy(offCentre)
 }
 
-/** All, then the folders in their order, then Unsorted last while any channel is not in a folder. */
+/**
+ * All, then the folders in their order, then Unsorted last while any channel is not in a folder. The row scrolls from
+ * one edge of the screen to the other.
+ */
 @Composable
 internal fun FolderChips(data: HomeData, row: LazyListState, onTab: (HomeTab) -> Unit) {
   val colors = plainTubeColors
   LazyRow(
-    Modifier.fillMaxWidth().padding(top = 4.dp, bottom = 8.dp).semantics { contentDescription = "Filter by folder" },
+    Modifier.fillMaxWidth().padding(vertical = 4.dp).semantics { contentDescription = "Filter by folder" },
     state = row,
+    contentPadding = PaddingValues(horizontal = 14.dp),
     horizontalArrangement = Arrangement.spacedBy(8.dp),
   ) {
     item(key = "all") { PlainChip("All", selected = data.tab == HomeTab.All, onClick = { onTab(HomeTab.All) }) }

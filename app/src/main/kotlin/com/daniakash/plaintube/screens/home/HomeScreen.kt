@@ -6,8 +6,10 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
@@ -54,9 +56,9 @@ import java.util.Collections
 import kotlinx.coroutines.launch
 
 /**
- * Newest uploads from followed creators, nothing else: folder chips to narrow it, a nudge to sort, videos to pick up
- * again, and the whole feed by upload date. A fixed status line on top says how checking for new videos is going; pull
- * down to check now.
+ * Newest uploads from followed creators, nothing else: tabs to narrow it, a nudge to sort, videos to pick up again, and
+ * the whole feed by upload date. The tabs stay on screen while the feed scrolls. A fixed status line on top says how
+ * checking for new videos is going; pull down to check now.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -69,6 +71,7 @@ fun HomeScreen(data: HomeData, now: Long, actions: HomeActions, modifier: Modifi
   CompositionLocalProvider(LocalScrollTip provides tip.tilt) {
     Column(modifier.fillMaxSize()) {
       RefreshStatusLine(data.status, now)
+      FolderChips(data, tabs, actions.onTab)
       PullToRefreshBox(
         isRefreshing = false,
         onRefresh = actions.onRefresh,
@@ -79,7 +82,8 @@ fun HomeScreen(data: HomeData, now: Long, actions: HomeActions, modifier: Modifi
           state = list,
           contentPadding = PaddingValues(start = 14.dp, end = 14.dp, bottom = 28.dp),
         ) {
-          item(key = "chips") { FolderChips(data, tabs, actions.onTab) }
+          // An item that is always there keeps a list at its top there when a row appears above the feed.
+          item(key = "top") { Spacer(Modifier.height(4.dp)) }
           if (data.tab == HomeTab.Unsorted) item(key = "unsorted") { UnsortedHeader(data.unsorted, actions.onSort) }
           pickUp(data.pickUp, now, actions)
           item(key = "newest") { Section("Newest first") }

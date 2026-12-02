@@ -6,11 +6,13 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasScrollToKeyAction
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.isSelected
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -262,6 +264,38 @@ class HomeScreenTest {
     awaitWholeTab("Unsorted")
   }
 
+  private val feedList =
+    hasScrollToKeyAction() and SemanticsMatcher.keyIsDefined(SemanticsProperties.VerticalScrollAxisRange)
+
+  private fun videoId(n: Int) = "v${n.toString().padStart(2, '0')}vvvvvvvv"
+
+  /** Adds "Video 1" (oldest) to "Video [count]" (newest) by the channel at [creator]. */
+  private fun seedVideos(count: Int, creator: Int = 0) =
+    (1..count).forEach { graph.seedVideo(videoId(it), "Video $it", "UCtest$creator", at = it * 1_000L, seconds = 60) }
+
+  @Test
+  fun theTabsStayOnScreenFromEdgeToEdgeWhileTheFeedScrolls() {
+    graph = testGraph(folder.root)
+    graph.seedCreators("Alpha", "Beta")
+    val folders = graph.seedFolders("Space", "Kitchen")
+    graph.file(folders[0], 0)
+    graph.file(folders[1], 1)
+    seedVideos(12)
+    graph.seedVideo("b1bbbbbbbbb", "Bread", "UCtest1", at = 200, seconds = 100)
+    compose.setContent { TestApp(graph, start = Home) }
+    compose.awaitNode(hasContentDescription("Play Video 12"), PAGED)
+    val row = compose.onNodeWithContentDescription("Filter by folder")
+    val before = row.getBoundsInRoot()
+    compose.onNode(feedList).performScrollToKey(videoId(3))
+    compose.waitForIdle()
+
+    assertEquals(before, row.assertIsDisplayed().getBoundsInRoot())
+    val screen = compose.onNode(isRoot()).getBoundsInRoot()
+    assertEquals(screen.left to screen.right, before.left to before.right)
+    compose.onNode(hasText("Kitchen") and hasRole(Role.Tab)).assertIsDisplayed().performClick()
+    compose.awaitNode(hasContentDescription("Play Bread"), PAGED)
+  }
+
   @Test
   fun unsortedChannelsHaveTheirOwnTabAtTheEnd() {
     launch()
@@ -306,9 +340,7 @@ class HomeScreenTest {
     compose.awaitNode(hasContentDescription("Play Rockets"), PAGED)
     val branding = hasText("YouTube", substring = true) or hasContentDescription("YouTube", substring = true)
     compose.onNode(branding).assertDoesNotExist()
-    compose
-      .onNode(hasScrollToKeyAction() and SemanticsMatcher.keyIsDefined(SemanticsProperties.VerticalScrollAxisRange))
-      .performScrollToNode(hasText("That's everything."))
+    compose.onNode(feedList).performScrollToNode(hasText("That's everything."))
     compose.onNode(branding).assertDoesNotExist()
   }
 
@@ -324,9 +356,7 @@ class HomeScreenTest {
       compose.awaitNode(hasText(tab) and hasRole(Role.Tab))
       compose.onNode(hasText(tab) and hasRole(Role.Tab)).performClick()
       compose.awaitNode(hasText(tab) and hasRole(Role.Tab) and isSelected())
-      compose
-        .onNode(hasScrollToKeyAction() and SemanticsMatcher.keyIsDefined(SemanticsProperties.VerticalScrollAxisRange))
-        .performTouchInput { swipeDown() }
+      compose.onNode(feedList).performTouchInput { swipeDown() }
       compose.waitForIdle()
     }
     pullOn("Kitchen")
@@ -405,15 +435,10 @@ class HomeScreenTest {
     graph = testGraph(folder.root)
     graph.seedCreators("Alpha")
     graph.file(graph.seedFolders("Space").single(), 0)
-    (1..12).forEach { n ->
-      val id = "v${n.toString().padStart(2, '0')}vvvvvvvv"
-      graph.seedVideo(id, "Video $n", "UCtest0", at = n * 1_000L, seconds = 60)
-    }
+    seedVideos(12)
     compose.setContent { TestApp(graph, start = Home) }
     compose.awaitNode(hasContentDescription("Play Video 12"), PAGED)
-    compose
-      .onNode(hasScrollToKeyAction() and SemanticsMatcher.keyIsDefined(SemanticsProperties.VerticalScrollAxisRange))
-      .performScrollToKey("v06vvvvvvvv")
+    compose.onNode(feedList).performScrollToKey(videoId(6))
     compose.waitForIdle()
     fun top() = compose.onNodeWithContentDescription("Play Video 6").fetchSemanticsNode().boundsInRoot.top
     val before = top()
