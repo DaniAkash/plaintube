@@ -18,12 +18,13 @@ data class MoreRow(val row: FeedRow, val queueIndex: Int? = null)
 /** The list under the player: what plays next, or more from the folder or creator. */
 data class MoreList(val title: String, val rows: List<MoreRow>, val folder: FolderSummary? = null)
 
-/** What the watch view shows for the current video. */
+/** What the watch view shows for the current video; [upNext] is the title of the one after it. */
 data class WatchData(
   val current: FeedRow?,
   val folderNames: List<String>,
   val more: MoreList,
   val inWatchLater: Boolean = false,
+  val upNext: String? = null,
 )
 
 /** The queue in order when there is one; otherwise more from the folder it came from, or from its creator. */
@@ -81,5 +82,6 @@ fun rememberWatchData(queue: PlayQueue): WatchData {
   val inWatchLater by remember(db, id) { db.playlists().observeInWatchLater(id) }.collectAsStateWithLifecycle(false)
   val names = folders.filter { it.folder.id in memberOf }.map { it.folder.name }
   val more = moreList(queue, queueRows, folder, folderRows, current?.creatorName, creatorRows)
-  return WatchData(current, names, more, inWatchLater)
+  val upNext = queueRows.firstOrNull { it.video.id == queue.ids.getOrNull(queue.index + 1) }?.video?.title
+  return WatchData(current, names, more, inWatchLater, upNext)
 }

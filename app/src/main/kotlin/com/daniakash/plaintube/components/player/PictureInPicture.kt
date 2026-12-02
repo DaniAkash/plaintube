@@ -57,7 +57,7 @@ fun PictureInPictureEffect(controller: PlayerController, player: EmbedPlayer?, e
       listenToPipActions(
         activity,
         onToggle = { latest.togglePlay() },
-        onNext = { latest.queue?.takeIf { it.hasNext }?.let { latest.jump(it.index + 1) } },
+        onNext = { latest.step(1) },
       )
     onDispose { stop() }
   }

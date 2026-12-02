@@ -47,6 +47,7 @@ data class VideoActions(
 private data class SheetDeps(
   val library: PlainTubeDatabase,
   val controller: PlayerController,
+  val queue: QueueActions,
   val sheets: Sheets,
   val navigator: Navigator,
   val snackbars: Snackbars,
@@ -68,6 +69,7 @@ private fun SheetDeps.flipWatchLater(id: String) {
 fun rememberVideoActions(
   library: PlainTubeDatabase,
   controller: PlayerController,
+  queue: QueueActions,
   sheets: Sheets,
   navigator: Navigator,
   snackbars: Snackbars,
@@ -76,7 +78,7 @@ fun rememberVideoActions(
   val context = LocalContext.current
   val scope = rememberCoroutineScope()
   val deps =
-    SheetDeps(library, controller, sheets, navigator, snackbars, scope, play) { id ->
+    SheetDeps(library, controller, queue, sheets, navigator, snackbars, scope, play) { id ->
       openInYouTube(context, watchUrl(id))
       scope.launch { library.recordWatch(id, System.currentTimeMillis()) }
     }
@@ -103,13 +105,10 @@ private fun ColumnScope.MenuContent(id: String, deps: SheetDeps) {
     actions =
       VideoMenuActions(
         onPlayNext = {
-          deps.sheets.close()
-          if (deps.controller.queue == null) {
-            deps.play(PlayRequest(listOf(id)))
-          } else {
-            deps.snackbars.show(if (deps.controller.playNext(id)) "Plays next" else "Already queued", null)
+            deps.sheets.close()
+            if (deps.controller.now().queue == null) deps.play(PlayRequest(listOf(id))) else deps.queue.addNext(id)
           }
-        },
+            .takeIf { deps.controller.now().queue?.current != id },
         onAddToPlaylist = { deps.sheets.open { AddToPlaylistContent(id, deps) } },
         onSaveToFolder = { deps.sheets.open { SaveToFolderContent(id, deps) } },
         onToggleWatchLater = {
@@ -207,7 +206,7 @@ private fun ColumnScope.HandoffContent(request: PlayRequest, fromButton: Boolean
     fromButton = fromButton,
     onStay = {
       deps.sheets.close()
-      if (!fromButton) deps.controller.play(request)
+      if (!fromButton) deps.queue.play(request)
     },
     onOpen = {
       deps.sheets.close()

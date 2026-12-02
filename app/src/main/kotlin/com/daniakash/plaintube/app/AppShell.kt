@@ -5,6 +5,7 @@ import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.exclude
@@ -40,7 +41,7 @@ import androidx.navigation3.ui.NavDisplay
 import com.daniakash.plaintube.components.feedback.LocalSnackbars
 import com.daniakash.plaintube.components.feedback.Snack
 import com.daniakash.plaintube.components.feedback.SnackbarLayer
-import com.daniakash.plaintube.components.feedback.Snackbars
+import com.daniakash.plaintube.components.feedback.snackbarsInto
 import com.daniakash.plaintube.components.player.EmbedPlayer
 import com.daniakash.plaintube.components.player.LocalEmbedPlayer
 import com.daniakash.plaintube.components.player.PlayerSlots
@@ -49,6 +50,7 @@ import com.daniakash.plaintube.components.sheets.LocalSheets
 import com.daniakash.plaintube.components.sheets.SheetContent
 import com.daniakash.plaintube.components.sheets.SheetLayer
 import com.daniakash.plaintube.components.sheets.Sheets
+import com.daniakash.plaintube.components.video.LocalQueuePlaces
 import com.daniakash.plaintube.components.video.LocalVideoMenu
 import com.daniakash.plaintube.modules.playback.LocalPlayQueue
 import com.daniakash.plaintube.ui.motion.LocalPagesCovered
@@ -94,7 +96,7 @@ fun AppShell(
   var snack by remember { mutableStateOf<Snack?>(null) }
   val topBars = remember { mutableStateMapOf<Route, TopBarContent>() }
   val topBarSlots = remember { topBarSlotsIn(topBars) }
-  val snackbars = remember { Snackbars(show = { message, undo -> snack = Snack(message, undo, System.nanoTime()) }) }
+  val snackbars = remember { snackbarsInto { snack = it } }
   val navigator = remember(stack) { navigatorFor(stack, direction) }
   val player = LocalEmbedPlayer.current
   val sheets = remember(player) { sheetsOver(player) { sheet = it } }
@@ -108,6 +110,7 @@ fun AppShell(
   CompositionLocalProvider(
     LocalPlayQueue provides shellPlayer.play,
     LocalStopPlayback provides { controller?.close?.invoke() },
+    LocalQueuePlaces provides shellPlayer.places,
     LocalVideoMenu provides (shellPlayer.video?.openMenu ?: {}),
     LocalNavigator provides navigator,
     LocalSheets provides sheets,
@@ -132,13 +135,10 @@ fun AppShell(
         dock = if (docked) ({ ShellDock(shellPlayer, slots) }) else null,
         content,
       )
-      if (controller != null) ShellPlayerLayers(shellPlayer, slots, player, navigator, snackbars, inPip)
+      if (controller != null) ShellPlayerLayers(shellPlayer, slots, player, navigator, inPip)
       // Nothing of PlainTube's may cover the player, and in a picture-in-picture window the player is all there is.
       if (!inPip) {
-        val snackPlace =
-          if (docked) Modifier.aboveSlot(slots.dock, SNACK_GAP)
-          else Modifier.align(Alignment.BottomCenter).aboveTabs(isImmersive(routes.lastOrNull() ?: start))
-        SnackbarLayer(snack, onDismiss = { snack = null }, modifier = snackPlace)
+        ShellSnackbar(snack, docked, slots, immersive = isImmersive(routes.lastOrNull() ?: start)) { snack = null }
         SheetLayer(sheet, onDismiss = sheets.close)
       }
       BackLayers(
@@ -151,6 +151,21 @@ fun AppShell(
       )
     }
   }
+}
+
+/** The snackbar, clear of the tabs or of the docked player. */
+@Composable
+private fun BoxScope.ShellSnackbar(
+  snack: Snack?,
+  docked: Boolean,
+  slots: PlayerSlots,
+  immersive: Boolean,
+  onDismiss: () -> Unit,
+) {
+  val place =
+    if (docked) Modifier.aboveSlot(slots.dock, SNACK_GAP)
+    else Modifier.align(Alignment.BottomCenter).aboveTabs(immersive)
+  SnackbarLayer(snack, onDismiss, place)
 }
 
 /** Sheets that hide and pause the player while they cover it, and bring it back when they close. */

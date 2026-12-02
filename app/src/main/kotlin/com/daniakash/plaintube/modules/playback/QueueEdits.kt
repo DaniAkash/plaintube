@@ -57,6 +57,6 @@ fun undone(before: PlayQueue, now: PlayQueue?, back: Boolean): PlayQueue {
   )
 }
 
-/** Keeps the current video and queues [folderIds] (newest first) after it, named [name]. */
-fun PlayQueue.queueFolder(folderIds: List<String>, name: String): PlayQueue =
-  addLast(folderIds.filter { it !in ids }).copy(label = name)
+/** Marks [videoId] as played to the end when it is queued and not the one that plays now. */
+fun PlayQueue.withPlayed(videoId: String?): PlayQueue =
+  if (videoId == null || videoId == current || videoId !in ids) this else copy(played = played + videoId)

@@ -108,7 +108,7 @@ class WatchTest {
     compose.awaitNode(hasContentDescription("Play next"))
     compose.onAllNodesWithContentDescription("Play next").onFirst().performScrollTo().performClick()
 
-    compose.awaitNode(hasText("Plays next"))
+    compose.awaitNode(hasText("Plays next, 2 of 2"))
     compose.awaitNode(isHeading("Next in your queue"))
     compose.onNodeWithText("1 of 2", substring = true).assertExists()
   }

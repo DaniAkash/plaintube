@@ -36,10 +36,10 @@ import com.daniakash.plaintube.components.playlist.playlistBadge
 import com.daniakash.plaintube.components.playlist.playlistSubtitle
 import com.daniakash.plaintube.components.scenes.CarouselCover
 import com.daniakash.plaintube.components.scenes.CoverCarousel
+import com.daniakash.plaintube.components.video.PlayAllKey
 import com.daniakash.plaintube.modules.db.PlaylistSummary
 import com.daniakash.plaintube.ui.icons.LucideChevronLeft
 import com.daniakash.plaintube.ui.icons.LucideChevronRight
-import com.daniakash.plaintube.ui.icons.LucidePlay
 import com.daniakash.plaintube.ui.icons.LucidePlus
 import com.daniakash.plaintube.ui.theme.displayStyle
 import com.daniakash.plaintube.ui.theme.plainTubeColors
@@ -114,7 +114,7 @@ private fun Featured(data: PlaylistsData, featured: Int, actions: PlaylistsActio
     PlainIconButton(LucideChevronRight, "Next playlist", { actions.onStep(1) }, enabled = hasNext)
   }
   Row(Modifier.padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(9.dp)) {
-    Key("Play", { actions.onPlay(current) }, Modifier.weight(1f), KeyStyle.Primary, icon = LucidePlay)
+    PlayAllKey("Play", { actions.onPlay(current) }, Modifier.weight(1f), KeyStyle.Primary)
     Key("Open", { actions.onOpen(current.playlist.id) }, Modifier.weight(1f))
   }
 }

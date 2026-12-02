@@ -8,6 +8,7 @@ import com.daniakash.plaintube.app.PlaylistEdit
 import com.daniakash.plaintube.app.ScreenTopBar
 import com.daniakash.plaintube.components.controls.PlainIconButton
 import com.daniakash.plaintube.modules.playback.LocalPlayQueue
+import com.daniakash.plaintube.modules.playback.PlayKind
 import com.daniakash.plaintube.modules.playback.PlayRequest
 import com.daniakash.plaintube.modules.playback.shuffled
 import com.daniakash.plaintube.ui.icons.LucidePencil
@@ -29,8 +30,8 @@ fun PlaylistRoute(route: PlaylistDetail, nav: Navigator, now: () -> Long = Syste
     data.rows,
     remember { now() },
     PlaylistActions(
-      onPlayAll = { play(PlayRequest(ids, label = name)) },
-      onShuffle = { play(PlayRequest(shuffled(ids), label = "$name, shuffled")) },
+      onPlayAll = { play(PlayRequest(ids, label = name, kind = PlayKind.All)) },
+      onShuffle = { play(PlayRequest(shuffled(ids), label = "$name, shuffled", kind = PlayKind.Shuffled)) },
       onPlayAt = { index -> play(PlayRequest(ids, startIndex = index, label = name)) },
       onEdit = edit,
     ),

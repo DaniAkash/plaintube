@@ -35,7 +35,7 @@ fun WatchLayer(
   now: Long,
   modifier: Modifier = Modifier,
 ) {
-  val open = controller.expanded && controller.queue != null
+  val open = controller.watching
   val openness = remember { Animatable(0f) }
   var lastQueue by remember { mutableStateOf<PlayQueue?>(null) }
   // Keeps the last video on screen while the closing slide plays.

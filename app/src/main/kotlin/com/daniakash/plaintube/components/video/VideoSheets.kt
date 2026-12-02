@@ -60,9 +60,12 @@ private const val VIA_CREATOR_ALPHA = 0.6f
 /** Playlist names stay short enough for a cover caption. */
 const val PLAYLIST_NAME_MAX = 40
 
-/** What the video menu offers; [onCreator] and [onHideChannel] are null when the channel is unknown. */
+/**
+ * What the video menu offers; [onPlayNext] is null for the video that plays, [onCreator] and [onHideChannel] when the
+ * channel is unknown.
+ */
 data class VideoMenuActions(
-  val onPlayNext: () -> Unit,
+  val onPlayNext: (() -> Unit)?,
   val onAddToPlaylist: () -> Unit,
   val onSaveToFolder: () -> Unit,
   val onToggleWatchLater: () -> Unit,
@@ -80,7 +83,7 @@ data class VideoMarks(val watched: Boolean, val inWatchLater: Boolean)
 fun ColumnScope.VideoMenuSheet(title: String, creatorName: String?, marks: VideoMarks, actions: VideoMenuActions) {
   SheetHeading(title, creatorName, size = 17f)
   Column(Modifier.padding(top = 6.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-    MenuRow(LucideSkipForward, "Play next", actions.onPlayNext)
+    if (actions.onPlayNext != null) MenuRow(LucideSkipForward, "Play next", actions.onPlayNext)
     MenuRow(LucideListPlus, "Add to playlist", actions.onAddToPlaylist)
     MenuRow(LucideFolder, "Save to folder", actions.onSaveToFolder)
     MenuRow(

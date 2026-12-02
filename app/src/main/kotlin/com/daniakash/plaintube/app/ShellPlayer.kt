@@ -2,6 +2,7 @@ package com.daniakash.plaintube.app
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -26,11 +27,12 @@ import com.daniakash.plaintube.components.sheets.Sheets
 import com.daniakash.plaintube.modules.handoff.openInYouTube
 import com.daniakash.plaintube.modules.handoff.watchUrl
 import com.daniakash.plaintube.modules.playback.LocalPlayQueue
+import com.daniakash.plaintube.modules.playback.PlayKind
 import com.daniakash.plaintube.modules.playback.PlayRequest
+import com.daniakash.plaintube.modules.playback.QueuePlaces
 import com.daniakash.plaintube.modules.settings.appSettings
 import com.daniakash.plaintube.screens.watch.WatchActions
 import com.daniakash.plaintube.screens.watch.WatchLayer
-import com.daniakash.plaintube.ui.format.plural
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
 
@@ -38,10 +40,16 @@ import kotlinx.coroutines.launch
 val LocalStopPlayback = staticCompositionLocalOf<() -> Unit> { {} }
 
 /**
- * The shell's player: its queue controller and video sheets (both null without a library, as in shell-only tests) and
- * the play entry point every screen uses.
+ * The shell's player: its controller, video sheets and queue actions (all null without a library, as in shell-only
+ * tests), where videos stand in the queue, and the play entry point every screen uses.
  */
-data class ShellPlayer(val controller: PlayerController?, val video: VideoActions?, val play: (PlayRequest) -> Unit)
+data class ShellPlayer(
+  val controller: PlayerController?,
+  val video: VideoActions?,
+  val queue: QueueActions?,
+  val places: State<QueuePlaces?>,
+  val play: (PlayRequest) -> Unit,
+)
 
 /**
  * Connects play requests from every screen to the one player, or to the YouTube app handoff when the user chose to open
@@ -54,7 +62,7 @@ fun rememberShellPlayer(
   navigator: Navigator,
   snackbars: Snackbars,
 ): ShellPlayer {
-  val graph = LocalAppGraph.current ?: return ShellPlayer(null, null, LocalPlayQueue.current)
+  val graph = LocalAppGraph.current ?: return rememberNoPlayer()
   val controller = rememberPlayerController(player, graph.library, graph.queue)
   val settings by remember(graph) { graph.settings.appSettings() }.collectAsStateWithLifecycle(null)
   val outer by rememberUpdatedState(LocalPlayQueue.current)
@@ -65,7 +73,8 @@ fun rememberShellPlayer(
       route.value(request)
     }
   }
-  val video = rememberVideoActions(graph.library, controller, sheets, navigator, snackbars, play)
+  val queueActions = remember(controller, graph, snackbars) { queueActions(controller, graph.queue, snackbars) }
+  val video = rememberVideoActions(graph.library, controller, queueActions, sheets, navigator, snackbars, play)
   val openInApp = settings?.openInYouTubeApp == true
   val embed = player?.takeIf { it.isInitialized() }?.value
   PictureInPictureEffect(controller, embed, settings?.pictureInPicture == true)
@@ -85,8 +94,20 @@ fun rememberShellPlayer(
     )
   }
   // The route reads the latest controller and setting when a request arrives, not when the screen was drawn.
-  SideEffect { route.value = { request -> if (openInApp) video.handoff(request, false) else controller.play(request) } }
-  return ShellPlayer(controller, video, play)
+  SideEffect {
+    route.value = { request ->
+      // "Queue all" only adds, so there is nothing to open in the YouTube app.
+      val onlyQueues = request.kind != PlayKind.Video && controller.places.value != null
+      if (openInApp && !onlyQueues) video.handoff(request, false) else queueActions.play(request)
+    }
+  }
+  return ShellPlayer(controller, video, queueActions, controller.places, play)
+}
+
+@Composable
+private fun rememberNoPlayer(): ShellPlayer {
+  val play = LocalPlayQueue.current
+  return remember(play) { ShellPlayer(null, null, null, mutableStateOf(null), play) }
 }
 
 /** The watch view, wired to the queue, navigation and snackbars. */
@@ -94,31 +115,26 @@ fun rememberShellPlayer(
 fun ShellWatch(
   controller: PlayerController,
   video: VideoActions?,
+  queue: QueueActions,
   slots: PlayerSlots,
   navigator: Navigator,
-  snackbars: Snackbars,
   modifier: Modifier = Modifier,
   now: () -> Long = System::currentTimeMillis,
 ) {
   val library = appGraph.library
   val scope = rememberCoroutineScope()
-  val queue = controller.queue
   val actions =
     WatchActions(
       onDock = controller.dock,
-      onStep = { delta -> queue?.let { controller.jump(it.index + delta) } },
+      onStep = controller.step,
       onTogglePlay = controller.togglePlay,
       onReplay = controller.replay,
-      onJump = controller.jump,
-      onPlay = { id, folderId -> controller.play(PlayRequest(listOf(id), folderId = folderId)) },
-      onPlayNext = { id -> snackbars.show(if (controller.playNext(id)) "Plays next" else "Already queued", null) },
-      onQueueFolder = { summary ->
-        scope.launch {
-          val ids = library.videos().idsInFolder(summary.folder.id)
-          controller.queueFolder(ids, summary.folder.name)
-          snackbars.show("Queued ${plural(ids.count { it != queue?.current }, "video")}", null)
-        }
-      },
+      onFromStart = queue.fromStart,
+      onJump = queue.jump,
+      onPlay = { id, folderId -> queue.play(PlayRequest(listOf(id), folderId = folderId)) },
+      onPlayNext = queue.addNext,
+      onQueueFolder = { summary -> scope.launch { queue.addAll(library.videos().idsInFolder(summary.folder.id)) } },
+      onClear = queue.clear,
       onCreator = { id ->
         controller.dock()
         navigator.go(Creator(id))
@@ -157,7 +173,7 @@ fun ShellDock(shellPlayer: ShellPlayer, slots: PlayerSlots, modifier: Modifier =
       DockActions(
         onExpand = controller.expand,
         onTogglePlay = controller.togglePlay,
-        onNext = if (queue.hasNext) ({ controller.jump(queue.index + 1) }) else null,
+        onNext = if (queue.hasNext) ({ controller.step(1) }) else null,
         onOpenInYouTube = { shellPlayer.video?.handoff(PlayRequest(listOf(queue.current)), true) },
         onClose = controller.close,
       ),
@@ -175,11 +191,11 @@ fun ShellPlayerLayers(
   slots: PlayerSlots,
   player: Lazy<EmbedPlayer>?,
   navigator: Navigator,
-  snackbars: Snackbars,
   inPip: Boolean = false,
 ) {
   val controller = shellPlayer.controller ?: return
-  ShellWatch(controller, shellPlayer.video, slots, navigator, snackbars)
+  val queue = shellPlayer.queue ?: return
+  ShellWatch(controller, shellPlayer.video, queue, slots, navigator)
   if (controller.queue != null) {
     PlayerLayer(player?.takeIf { it.isInitialized() }?.value, slots, controller.docked, fill = inPip)
   }

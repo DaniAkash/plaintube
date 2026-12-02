@@ -22,7 +22,7 @@ class SnackbarTest {
     compose.mainClock.autoAdvance = false
     compose.setContent {
       PlainTubeTheme(darkTheme = false, useWallpaperColors = false) {
-        var snack by remember { mutableStateOf<Snack?>(Snack("Saved plaintube-export.json", null, 1L)) }
+        var snack by remember { mutableStateOf<Snack?>(Snack("Saved plaintube-export.json", emptyList(), 1L)) }
         SnackbarLayer(snack, onDismiss = { snack = null })
       }
     }

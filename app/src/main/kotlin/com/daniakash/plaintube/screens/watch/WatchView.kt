@@ -50,6 +50,7 @@ import com.daniakash.plaintube.components.controls.KeyStyle
 import com.daniakash.plaintube.components.controls.PlainIconButton
 import com.daniakash.plaintube.components.creator.CreatorCoin
 import com.daniakash.plaintube.components.folder.folderColorOf
+import com.daniakash.plaintube.components.player.ClearQueueKey
 import com.daniakash.plaintube.components.player.playerSize
 import com.daniakash.plaintube.components.player.playerSlot
 import com.daniakash.plaintube.modules.db.FolderSummary
@@ -91,10 +92,12 @@ data class WatchActions(
   val onStep: (Int) -> Unit,
   val onTogglePlay: () -> Unit,
   val onReplay: () -> Unit,
-  val onJump: (Int) -> Unit,
+  val onFromStart: () -> Unit,
+  val onJump: (String) -> Unit,
   val onPlay: (String, Long?) -> Unit,
   val onPlayNext: (String) -> Unit,
   val onQueueFolder: (FolderSummary) -> Unit,
+  val onClear: () -> Unit,
   val onCreator: (String) -> Unit,
   val onOpenInYouTube: (String) -> Unit,
   val onSaveToFolder: (String) -> Unit,
@@ -141,7 +144,7 @@ fun WatchView(
           .windowInsetsPadding(WindowInsets.navigationBars)
           .padding(start = 14.dp, end = 14.dp, top = 12.dp, bottom = 22.dp),
       ) {
-        if (queue.ended) EndNote(actions)
+        if (queue.ended) EndNote(queue, data.upNext, actions)
         Details(queue, data, now, actions)
         Row(
           Modifier.padding(top = 10.dp).horizontalScroll(rememberScrollState()),
@@ -200,7 +203,7 @@ private fun Controls(queue: PlayQueue, playing: Boolean, actions: WatchActions) 
 }
 
 @Composable
-private fun EndNote(actions: WatchActions) {
+private fun EndNote(queue: PlayQueue, upNext: String?, actions: WatchActions) {
   val colors = plainTubeColors
   Column(
     Modifier.fillMaxWidth()
@@ -212,10 +215,23 @@ private fun EndNote(actions: WatchActions) {
     Text(
       "End of queue",
       style = MaterialTheme.typography.titleSmall.copy(fontSize = 15.sp),
-      modifier = Modifier.padding(bottom = 10.dp),
     )
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-      Key("Replay", onClick = actions.onReplay, size = KeySize.Small)
+    if (queue.isQueue) {
+      Text(
+        if (queue.hasNext) "Up next: ${upNext.orEmpty()}"
+        else "All ${queue.ids.size} videos stay here until you clear them.",
+        style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.5.sp),
+        color = colors.muted,
+        modifier = Modifier.padding(top = 3.dp),
+      )
+    }
+    Row(Modifier.padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+      when {
+        queue.hasNext ->
+          Key("Play", { actions.onStep(1) }, style = KeyStyle.Primary, size = KeySize.Small, icon = LucidePlay)
+        queue.isQueue -> Key("Play from the start", onClick = actions.onFromStart, size = KeySize.Small)
+        else -> Key("Replay", onClick = actions.onReplay, size = KeySize.Small)
+      }
       Key("Done", onClick = actions.onDock, size = KeySize.Small)
     }
   }
@@ -274,11 +290,14 @@ private fun Details(queue: PlayQueue, data: WatchData, now: Long, actions: Watch
 @Composable
 private fun More(queue: PlayQueue, data: WatchData, now: Long, actions: WatchActions) {
   val more = data.more
-  Text(
-    more.title,
-    style = MaterialTheme.typography.titleSmall.copy(fontSize = 16.sp),
-    modifier = Modifier.padding(top = 18.dp, bottom = 8.dp).semantics { heading() },
-  )
+  Row(Modifier.fillMaxWidth().padding(top = 18.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+    Text(
+      more.title,
+      style = MaterialTheme.typography.titleSmall.copy(fontSize = 16.sp),
+      modifier = Modifier.weight(1f).semantics { heading() },
+    )
+    if (queue.isQueue) ClearQueueKey(queue.ids.size, actions.onClear)
+  }
   more.folder?.let { folder ->
     Key(
       "Queue folder",
@@ -295,7 +314,8 @@ private fun More(queue: PlayQueue, data: WatchData, now: Long, actions: WatchAct
       now,
       playingNow = index != null && index == queue.index,
       onPlay = {
-        if (index != null) actions.onJump(index) else actions.onPlay(item.row.video.id, more.folder?.folder?.id)
+        if (index != null) actions.onJump(item.row.video.id)
+        else actions.onPlay(item.row.video.id, more.folder?.folder?.id)
       },
       onPlayNext = if (index == null) ({ actions.onPlayNext(item.row.video.id) }) else null,
     )

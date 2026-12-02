@@ -13,6 +13,7 @@ import com.daniakash.plaintube.modules.db.movePlaylistVideo
 import com.daniakash.plaintube.modules.db.renamePlaylist
 import com.daniakash.plaintube.modules.db.togglePlaylistVideo
 import com.daniakash.plaintube.modules.playback.LocalPlayQueue
+import com.daniakash.plaintube.modules.playback.PlayKind
 import com.daniakash.plaintube.modules.playback.PlayRequest
 import kotlinx.coroutines.launch
 
@@ -35,7 +36,7 @@ fun PlaylistEditRoute(route: PlaylistEdit, now: () -> Long = System::currentTime
       onRename = { name -> scope.launch { db.renamePlaylist(playlist.id, name) } },
       onMove = { index, delta -> scope.launch { db.movePlaylistVideo(playlist.id, index, delta) } },
       onToggle = { videoId -> scope.launch { db.togglePlaylistVideo(playlist.id, videoId) } },
-      onPlay = { play(PlayRequest(data.items.map { it.video.id }, label = playlist.name)) },
+      onPlay = { play(PlayRequest(data.items.map { it.video.id }, label = playlist.name, kind = PlayKind.All)) },
       onFilter = {
         text = it.text
         folderId = it.folderId

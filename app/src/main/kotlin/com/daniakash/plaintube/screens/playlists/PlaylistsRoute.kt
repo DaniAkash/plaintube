@@ -14,6 +14,7 @@ import com.daniakash.plaintube.components.feedback.LocalSnackbars
 import com.daniakash.plaintube.modules.db.createPlaylist
 import com.daniakash.plaintube.modules.db.newPlaylistName
 import com.daniakash.plaintube.modules.playback.LocalPlayQueue
+import com.daniakash.plaintube.modules.playback.PlayKind
 import com.daniakash.plaintube.modules.playback.PlayRequest
 import kotlinx.coroutines.launch
 
@@ -39,7 +40,13 @@ fun PlaylistsRoute(nav: Navigator) {
           snackbars.show("This playlist is empty", null)
         } else {
           scope.launch {
-            play(PlayRequest(db.playlists().videoIds(summary.playlist.id), label = summary.playlist.name))
+            play(
+              PlayRequest(
+                db.playlists().videoIds(summary.playlist.id),
+                label = summary.playlist.name,
+                kind = PlayKind.All,
+              ),
+            )
           }
         }
       },

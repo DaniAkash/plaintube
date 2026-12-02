@@ -30,12 +30,12 @@ import com.daniakash.plaintube.components.controls.PlainChip
 import com.daniakash.plaintube.components.folder.folderColorOf
 import com.daniakash.plaintube.components.scenes.FOLDER_MODEL_THUMBS
 import com.daniakash.plaintube.components.scenes.FolderHeroScene
+import com.daniakash.plaintube.components.video.PlayAllKey
 import com.daniakash.plaintube.components.video.VideoTile
 import com.daniakash.plaintube.modules.db.CreatorEntity
 import com.daniakash.plaintube.modules.db.FolderEntity
 import com.daniakash.plaintube.modules.db.VideoEntity
 import com.daniakash.plaintube.ui.format.plural
-import com.daniakash.plaintube.ui.icons.LucidePlay
 import com.daniakash.plaintube.ui.icons.LucideShuffle
 import com.daniakash.plaintube.ui.theme.plainTubeColors
 
@@ -110,7 +110,7 @@ private fun LazyGridScope.folderHeader(view: FolderView, actions: FolderActions,
       )
       Row(Modifier.padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(9.dp)) {
         val empty = view.shown.isEmpty()
-        Key("Play all", actions.onPlayAll, Modifier.weight(1f), KeyStyle.Primary, icon = LucidePlay, enabled = !empty)
+        PlayAllKey("Play all", actions.onPlayAll, Modifier.weight(1f), KeyStyle.Primary, enabled = !empty)
         Key("Shuffle", actions.onShuffle, Modifier.weight(1f), icon = LucideShuffle, enabled = !empty)
       }
       CreatorFilter(view.creators, view.creatorFilter, actions)

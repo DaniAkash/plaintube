@@ -41,12 +41,10 @@ fun VideoTile(video: VideoEntity, creatorName: String?, now: Long, onPlay: () ->
       )
       MoreOptionsButton(video.id, Modifier.padding(start = 2.dp).offset(x = 6.dp, y = (-6).dp))
     }
-    Text(
+    VideoSubtitle(
+      video.id,
       listOfNotNull(creatorName, timeAgo(video.publishedAt, now).ifEmpty { null }).joinToString(", "),
       style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.5.sp),
-      color = colors.muted,
-      maxLines = 1,
-      overflow = TextOverflow.Ellipsis,
     )
   }
 }

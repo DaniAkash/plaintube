@@ -21,10 +21,10 @@ import com.daniakash.plaintube.components.controls.Key
 import com.daniakash.plaintube.components.controls.KeyStyle
 import com.daniakash.plaintube.components.playlist.playlistSubtitle
 import com.daniakash.plaintube.components.scenes.CoverScene
+import com.daniakash.plaintube.components.video.PlayAllKey
 import com.daniakash.plaintube.components.video.VideoRow
 import com.daniakash.plaintube.modules.db.FeedRow
 import com.daniakash.plaintube.modules.db.PlaylistSummary
-import com.daniakash.plaintube.ui.icons.LucidePlay
 import com.daniakash.plaintube.ui.icons.LucideShuffle
 import com.daniakash.plaintube.ui.theme.plainTubeColors
 
@@ -62,12 +62,11 @@ private fun Header(summary: PlaylistSummary, cover: List<String>, actions: Playl
       modifier = Modifier.fillMaxWidth(),
     )
     Row(Modifier.padding(top = 12.dp, bottom = 12.dp), horizontalArrangement = Arrangement.spacedBy(9.dp)) {
-      Key(
+      PlayAllKey(
         "Play",
         actions.onPlayAll,
         Modifier.weight(1f),
         KeyStyle.Primary,
-        icon = LucidePlay,
         enabled = !empty,
       )
       Key("Shuffle", actions.onShuffle, Modifier.weight(1f), icon = LucideShuffle, enabled = !empty)

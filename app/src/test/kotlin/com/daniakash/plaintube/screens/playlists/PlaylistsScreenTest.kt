@@ -93,8 +93,9 @@ class PlaylistsScreenTest {
 
     compose.onNode(hasText("Dish 1") and hasRole(Role.Button)).performScrollTo().performClick()
     compose.dockPlayer()
-    compose.onNode(hasText("Play") and hasRole(Role.Button)).performScrollTo().performClick()
-    compose.dockPlayer()
+    compose.playerPlays(player, cooking[1])
+    compose.waitUntil(5_000) { watched() == listOf(cooking[1]) }
+    compose.onNode(hasText("Queue all") and hasRole(Role.Button)).performScrollTo().performClick()
     compose.onNode(hasText("Shuffle") and hasRole(Role.Button)).performScrollTo().performClick()
 
     assertEquals(cooking to 1, plays[0].videoIds to plays[0].startIndex)
@@ -102,8 +103,7 @@ class PlaylistsScreenTest {
     assertEquals("Things to cook", plays[1].label)
     assertEquals(cooking.toSet(), plays[2].videoIds.toSet())
     assertEquals("Things to cook, shuffled", plays[2].label)
-    compose.playerPlays(player, plays[2].videoIds.first())
-    compose.waitUntil(5_000) { plays[2].videoIds.first() in watched() }
+    compose.awaitNode(hasText("All of these are already in the queue"))
   }
 
   @Test

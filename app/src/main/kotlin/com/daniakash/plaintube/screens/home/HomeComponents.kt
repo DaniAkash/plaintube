@@ -43,6 +43,7 @@ import com.daniakash.plaintube.components.creator.CreatorCoin
 import com.daniakash.plaintube.components.folder.folderColorOf
 import com.daniakash.plaintube.components.video.MoreOptionsButton
 import com.daniakash.plaintube.components.video.ThumbQuality
+import com.daniakash.plaintube.components.video.VideoSubtitle
 import com.daniakash.plaintube.components.video.VideoThumb
 import com.daniakash.plaintube.components.video.watchProgress
 import com.daniakash.plaintube.modules.feeds.FeedStatus
@@ -195,13 +196,11 @@ fun VideoCard(card: FeedCard, now: Long, onPlay: () -> Unit, onCreator: (() -> U
           maxLines = 2,
           overflow = TextOverflow.Ellipsis,
         )
-        Text(
+        VideoSubtitle(
+          card.id,
           listOf(name, timeAgo(card.publishedAt, now)).filter { it.isNotEmpty() }.joinToString(", "),
-          style = MaterialTheme.typography.bodySmall.copy(fontSize = SubSize),
-          color = colors.muted,
-          maxLines = 1,
-          overflow = TextOverflow.Ellipsis,
-          modifier = Modifier.padding(top = 3.dp),
+          Modifier.padding(top = 3.dp),
+          MaterialTheme.typography.bodySmall.copy(fontSize = SubSize),
         )
       }
       MoreOptionsButton(card.id, Modifier.offset(x = 6.dp, y = (-4).dp))
@@ -230,12 +229,9 @@ fun SmallVideoCard(card: FeedCard, now: Long, onPlay: () -> Unit, modifier: Modi
       overflow = TextOverflow.Ellipsis,
       modifier = Modifier.padding(top = 10.dp),
     )
-    Text(
+    VideoSubtitle(
+      card.id,
       listOfNotNull(card.creatorName, timeAgo(card.publishedAt, now).ifEmpty { null }).joinToString(", "),
-      style = MaterialTheme.typography.bodySmall,
-      color = plainTubeColors.muted,
-      maxLines = 1,
-      overflow = TextOverflow.Ellipsis,
     )
   }
 }

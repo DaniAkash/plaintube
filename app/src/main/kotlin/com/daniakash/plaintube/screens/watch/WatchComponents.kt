@@ -33,6 +33,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
 import com.daniakash.plaintube.components.video.ThumbQuality
+import com.daniakash.plaintube.components.video.VideoSubtitle
 import com.daniakash.plaintube.components.video.VideoThumb
 import com.daniakash.plaintube.components.video.thumbnailUrl
 import com.daniakash.plaintube.components.video.watchProgress
@@ -94,14 +95,10 @@ fun MoreItem(row: FeedRow, now: Long, playingNow: Boolean, onPlay: () -> Unit, o
           maxLines = 2,
           overflow = TextOverflow.Ellipsis,
         )
-        Text(
-          if (playingNow) "Playing now"
-          else listOfNotNull(row.creatorName, timeAgo(video.publishedAt, now).ifEmpty { null }).joinToString(", "),
-          style = MaterialTheme.typography.bodySmall,
-          color = colors.muted,
-          maxLines = 1,
-          overflow = TextOverflow.Ellipsis,
-          modifier = Modifier.padding(top = 3.dp),
+        VideoSubtitle(
+          video.id,
+          listOfNotNull(row.creatorName, timeAgo(video.publishedAt, now).ifEmpty { null }).joinToString(", "),
+          Modifier.padding(top = 3.dp),
         )
       }
     }

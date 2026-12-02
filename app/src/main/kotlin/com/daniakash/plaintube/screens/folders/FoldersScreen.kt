@@ -60,12 +60,12 @@ import com.daniakash.plaintube.components.folder.FolderCard
 import com.daniakash.plaintube.components.folder.folderColorOf
 import com.daniakash.plaintube.components.scenes.ShelfFolder
 import com.daniakash.plaintube.components.scenes.ShelfScene
+import com.daniakash.plaintube.components.video.PlayAllKey
 import com.daniakash.plaintube.modules.db.FolderSummary
 import com.daniakash.plaintube.screens.namefolders.folderDetail
 import com.daniakash.plaintube.ui.format.plural
 import com.daniakash.plaintube.ui.icons.LucideChevronLeft
 import com.daniakash.plaintube.ui.icons.LucideChevronRight
-import com.daniakash.plaintube.ui.icons.LucidePlay
 import com.daniakash.plaintube.ui.icons.LucideUser
 import com.daniakash.plaintube.ui.motion.pressTilt
 import com.daniakash.plaintube.ui.theme.displayStyle
@@ -158,11 +158,10 @@ private fun Shelf(folders: List<FolderSummary>, featured: Int, actions: FoldersA
   }
   Row(Modifier.padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(9.dp)) {
     Key("Open folder", { actions.onOpen(current.folder.id) }, Modifier.weight(1f), KeyStyle.Primary)
-    Key(
+    PlayAllKey(
       "Play all",
       { actions.onPlay(current.folder.id) },
       Modifier.weight(1f),
-      icon = LucidePlay,
       enabled = current.videoCount > 0,
     )
   }

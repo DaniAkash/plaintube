@@ -78,16 +78,7 @@ fun VideoRow(
           overflow = TextOverflow.Ellipsis,
         )
         val sub = listOfNotNull(row.creatorName, timeAgo(video.publishedAt, now).ifEmpty { null }).joinToString(", ")
-        if (sub.isNotEmpty()) {
-          Text(
-            sub,
-            style = MaterialTheme.typography.bodySmall,
-            color = colors.muted,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.padding(top = 3.dp),
-          )
-        }
+        VideoSubtitle(video.id, sub, Modifier.padding(top = 3.dp))
       }
     }
     trailing()
