@@ -14,8 +14,10 @@ import com.daniakash.plaintube.app.SortCreators
 import com.daniakash.plaintube.app.appGraph
 import com.daniakash.plaintube.components.folder.rememberOpenNewFolder
 import com.daniakash.plaintube.components.scenes.FOLDER_MODEL_THUMBS
+import com.daniakash.plaintube.modules.db.folderSummaries
 import com.daniakash.plaintube.modules.playback.LocalPlayQueue
 import com.daniakash.plaintube.modules.playback.PlayRequest
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
 
 @Composable
@@ -23,8 +25,9 @@ fun FoldersRoute(nav: Navigator) {
   val db = appGraph.library
   val scope = rememberCoroutineScope()
   val play = LocalPlayQueue.current
-  val folders by remember(db) { db.folders().observeSummaries() }.collectAsStateWithLifecycle(null)
-  val unsorted by remember(db) { db.creators().observeUnsortedCount() }.collectAsStateWithLifecycle(0)
+  val folders by remember(db) { db.folderSummaries() }.collectAsStateWithLifecycle(null)
+  val unsorted by
+    remember(db) { db.creators().observeUnsortedCount().distinctUntilChanged() }.collectAsStateWithLifecycle(0)
   var featured by rememberSaveable { mutableStateOf<Int?>(null) }
   val newFolder = rememberOpenNewFolder()
   val list = folders ?: return

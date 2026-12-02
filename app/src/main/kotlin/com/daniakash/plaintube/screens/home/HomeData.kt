@@ -16,6 +16,7 @@ import com.daniakash.plaintube.app.appGraph
 import com.daniakash.plaintube.modules.db.FeedRow
 import com.daniakash.plaintube.modules.db.FolderSummary
 import com.daniakash.plaintube.modules.db.PlainTubeDatabase
+import com.daniakash.plaintube.modules.db.folderSummaries
 import com.daniakash.plaintube.modules.feeds.FeedStatus
 import java.util.WeakHashMap
 import kotlinx.coroutines.CoroutineScope
@@ -24,6 +25,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 
 private const val PAGE = 30
@@ -115,11 +117,14 @@ private fun sharedHomePages(db: PlainTubeDatabase): (Long?) -> Flow<PagingData<F
 fun rememberHomeData(chosen: Long?): HomeData {
   val graph = appGraph
   val db = graph.library
-  val folders by remember(db) { db.folders().observeSummaries() }.collectAsStateWithLifecycle(emptyList())
-  val unsorted by remember(db) { db.creators().observeUnsortedCount() }.collectAsStateWithLifecycle(0)
+  val folders by remember(db) { db.folderSummaries() }.collectAsStateWithLifecycle(emptyList())
+  val unsorted by
+    remember(db) { db.creators().observeUnsortedCount().distinctUntilChanged() }.collectAsStateWithLifecycle(0)
   val folderId = chosen?.takeIf { id -> folders.any { it.folder.id == id } }
   val pickUp by
-    remember(db) { db.feed().observeContinue(CONTINUE_ROW).map { rows -> rows.map { it.toCard() } } }
+    remember(db) {
+        db.feed().observeContinue(CONTINUE_ROW).map { rows -> rows.map { it.toCard() } }.distinctUntilChanged()
+      }
       .collectAsStateWithLifecycle(emptyList())
   val feed = remember(db, folderId) { sharedHomePages(db)(folderId) }.collectAsLazyPagingItems()
   return HomeData(folderId, folders, unsorted, pickUp, feed, graph.feeds.status.value)
