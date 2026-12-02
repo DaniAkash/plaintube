@@ -4,7 +4,7 @@ PlainTube is a calm way to watch the creators you already follow. There is no al
 <ul>
 <li>Bring your subscriptions over from a Google Takeout export. The file is read on your phone and never uploaded. Playlists, Watch later and watch history come along if they are in the export.</li>
 <li>Sort creators into folders such as Cooking, Code or Wind down, then play a folder or browse its latest videos.</li>
-<li>Videos play in YouTube's own embedded player, with its controls and ads, never smaller than YouTube allows. The player docks while you browse and pauses when you leave the app or turn the screen off.</li>
+<li>Videos play in YouTube's own embedded player, with its controls and ads, never smaller than YouTube allows inside the app. The player docks while you browse and pauses when you leave the app or turn the screen off.</li>
 <li>Queues only move on while the player is on screen, and nothing related is ever added to them.</li>
 <li>Open any video in the YouTube app with one tap. If you have YouTube Premium, its features, such as background play, work there.</li>
 <li>Optional picture-in-picture on Android 12 and later, off by default.</li>

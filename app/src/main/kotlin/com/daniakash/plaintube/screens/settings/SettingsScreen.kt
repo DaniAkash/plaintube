@@ -57,7 +57,8 @@ data class SettingsActions(
 private val HowItPlays =
   listOf(
     "In YouTube's own player" to
-      "Videos play in the official embedded player, with its controls, never smaller than YouTube allows.",
+      "Videos play in the official embedded player, with its controls, never smaller than YouTube allows " +
+        "inside the app. A picture-in-picture window is sized by Android.",
     "Ads play as normal" to "PlainTube never blocks, skips or hides them. Creators still get paid.",
     "Only while you can see it" to
       "Leave the app or turn the screen off and the video pauses. Nothing plays in the background.",

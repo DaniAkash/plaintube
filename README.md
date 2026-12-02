@@ -9,7 +9,7 @@ PlainTube works with YouTube. It uses YouTube API Services and is not affiliated
 - **No algorithm.** Upload date is the whole ranking. There is no recommendation, no trending page and no autoplay spiral.
 - **No Shorts.** Videos YouTube serves as Shorts are left out of every feed.
 - **Your folders.** Creators live in folders you name, such as Kitchen, Code or Wind down. Play a folder, or browse its newest videos.
-- **YouTube's own player.** Videos play in the official embedded player, with its controls and its ads, never smaller than YouTube allows. It docks while you browse and pauses when you leave the app or turn the screen off. Picture-in-picture is an option on Android 12 and later, off by default.
+- **YouTube's own player.** Videos play in the official embedded player, with its controls and its ads, never smaller than YouTube allows inside the app. It docks while you browse and pauses when you leave the app or turn the screen off. Picture-in-picture is an option on Android 12 and later, off by default.
 - **The YouTube app is one tap away.** Any video can be opened in the YouTube app, where Premium features such as background play work.
 
 These limits are PlainTube's choice, not YouTube's. The YouTube app has the full experience.
