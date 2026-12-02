@@ -12,20 +12,14 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import com.daniakash.plaintube.components.controls.Key
 import com.daniakash.plaintube.components.controls.KeySize
-import com.daniakash.plaintube.components.player.CantPlaySheet
 import com.daniakash.plaintube.components.player.LocalEmbedPlayer
 import com.daniakash.plaintube.components.player.PlayerSurface
 import com.daniakash.plaintube.components.sheets.LocalSheets
-import com.daniakash.plaintube.modules.handoff.openInYouTube
-import com.daniakash.plaintube.modules.handoff.watchUrl
-import com.daniakash.plaintube.modules.playback.playerErrorReason
 import com.daniakash.plaintube.ui.theme.MonoStyle
 import com.daniakash.plaintube.ui.theme.plainTubeColors
 import kotlinx.coroutines.delay
@@ -45,28 +39,8 @@ private val Samples =
 fun PlayerLabScreen() {
   val player = LocalEmbedPlayer.current?.value ?: return
   val sheets = LocalSheets.current
-  val context = LocalContext.current
   val scope = rememberCoroutineScope()
   val status = player.status
-  // The player reports errors asynchronously from its WebView; the sheet follows that external state.
-  LaunchedEffect(status.errorCode) {
-    val code = status.errorCode ?: return@LaunchedEffect
-    val id = status.videoId
-    sheets.open {
-      CantPlaySheet(
-        reason = playerErrorReason(code),
-        onOpenInYouTube = {
-          sheets.close()
-          player.clearError()
-          if (id != null) openInYouTube(context, watchUrl(id))
-        },
-        onClose = {
-          sheets.close()
-          player.clearError()
-        },
-      )
-    }
-  }
   Column(
     Modifier.fillMaxSize().verticalScroll(rememberScrollState(), overscrollEffect = null).padding(bottom = 28.dp),
     verticalArrangement = Arrangement.spacedBy(12.dp),

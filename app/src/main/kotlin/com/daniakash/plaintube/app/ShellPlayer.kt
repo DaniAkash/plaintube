@@ -9,8 +9,10 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.daniakash.plaintube.components.feedback.Snackbars
+import com.daniakash.plaintube.components.player.CantPlayPrompt
 import com.daniakash.plaintube.components.player.Dock
 import com.daniakash.plaintube.components.player.DockActions
 import com.daniakash.plaintube.components.player.EmbedPlayer
@@ -20,6 +22,8 @@ import com.daniakash.plaintube.components.player.PlayerLayer
 import com.daniakash.plaintube.components.player.PlayerSlots
 import com.daniakash.plaintube.components.player.rememberPlayerController
 import com.daniakash.plaintube.components.sheets.Sheets
+import com.daniakash.plaintube.modules.handoff.openInYouTube
+import com.daniakash.plaintube.modules.handoff.watchUrl
 import com.daniakash.plaintube.modules.playback.LocalPlayQueue
 import com.daniakash.plaintube.modules.playback.PlayRequest
 import com.daniakash.plaintube.modules.settings.appSettings
@@ -61,7 +65,18 @@ fun rememberShellPlayer(
   }
   val video = rememberVideoActions(graph.library, controller, sheets, navigator, snackbars, play)
   val openInApp = settings?.openInYouTubeApp == true
-  PictureInPictureEffect(controller, player?.takeIf { it.isInitialized() }?.value, settings?.pictureInPicture == true)
+  val embed = player?.takeIf { it.isInitialized() }?.value
+  PictureInPictureEffect(controller, embed, settings?.pictureInPicture == true)
+  if (embed != null) {
+    val context = LocalContext.current
+    CantPlayPrompt(
+      videoId = embed.status.videoId,
+      errorCode = embed.status.errorCode,
+      sheets = sheets,
+      onOpenInYouTube = { id -> openInYouTube(context, watchUrl(id)) },
+      onClear = embed::clearError,
+    )
+  }
   // The route reads the latest controller and setting when a request arrives, not when the screen was drawn.
   SideEffect { route.value = { request -> if (openInApp) video.handoff(request, false) else controller.play(request) } }
   return ShellPlayer(controller, video, play)
