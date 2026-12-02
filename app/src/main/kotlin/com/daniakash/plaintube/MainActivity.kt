@@ -1,11 +1,14 @@
 package com.daniakash.plaintube
 
 import android.os.Bundle
+import android.view.View
+import android.view.ViewTreeObserver
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -28,12 +31,14 @@ import com.daniakash.plaintube.modules.settings.appSettings
 import com.daniakash.plaintube.modules.settings.settingsStore
 import com.daniakash.plaintube.modules.settings.updateSettings
 import com.daniakash.plaintube.ui.theme.PlainTubeTheme
+import java.util.concurrent.atomic.AtomicBoolean
 import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
   override fun onCreate(savedInstanceState: Bundle?) {
     super.onCreate(savedInstanceState)
     enableEdgeToEdge()
+    val ready = holdSplashUntil()
     val store = applicationContext.settingsStore
     val library = libraryDatabase(applicationContext)
     // OkHttp's set-up is slow on a busy phone, so the first feed fetch builds the client off the main thread.
@@ -50,6 +55,7 @@ class MainActivity : ComponentActivity() {
       val settings by store.appSettings().collectAsStateWithLifecycle(initialValue = null)
       val scope = rememberCoroutineScope()
       val loaded = settings ?: return@setContent
+      SideEffect { ready.set(true) }
       val dark =
         when (loaded.themeMode) {
           ThemeMode.System -> isSystemInDarkTheme()
@@ -75,4 +81,23 @@ class MainActivity : ComponentActivity() {
       }
     }
   }
+}
+
+/**
+ * Keeps the launch splash on screen until the returned flag is set, so a cold start shows the splash rather than an
+ * empty window while the settings load.
+ */
+internal fun ComponentActivity.holdSplashUntil(): AtomicBoolean {
+  val ready = AtomicBoolean(false)
+  val content = findViewById<View>(android.R.id.content)
+  content.viewTreeObserver.addOnPreDrawListener(
+    object : ViewTreeObserver.OnPreDrawListener {
+      override fun onPreDraw(): Boolean {
+        if (!ready.get()) return false
+        content.viewTreeObserver.removeOnPreDrawListener(this)
+        return true
+      }
+    },
+  )
+  return ready
 }
