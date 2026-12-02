@@ -1,6 +1,7 @@
 package com.daniakash.plaintube.modules.db
 
 import android.content.Context
+import androidx.room.AutoMigration
 import androidx.room.Database
 import androidx.room.Room
 import androidx.room.RoomDatabase
@@ -18,9 +19,11 @@ import androidx.room.RoomDatabase
       PlaylistVideoEntity::class,
       WatchHistoryEntity::class,
       PlaybackProgressEntity::class,
+      ChannelCheckEntity::class,
     ],
-  version = 1,
+  version = 2,
   exportSchema = true,
+  autoMigrations = [AutoMigration(from = 1, to = 2, spec = SeedChannelChecks::class)],
 )
 abstract class PlainTubeDatabase : RoomDatabase() {
   abstract fun creators(): CreatorDao
@@ -38,6 +41,8 @@ abstract class PlainTubeDatabase : RoomDatabase() {
   abstract fun pins(): PinDao
 
   abstract fun library(): LibraryDao
+
+  abstract fun channelChecks(): ChannelCheckDao
 }
 
 private val openLock = Any()

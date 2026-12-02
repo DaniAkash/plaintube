@@ -86,3 +86,33 @@ data class WatchHistoryEntity(@PrimaryKey val videoId: String, val watchedAt: Lo
 
 @Entity(tableName = "playback_progress")
 data class PlaybackProgressEntity(@PrimaryKey val videoId: String, val positionSec: Int, val updatedAt: Long)
+
+/** How the last check of a creator's feed went. */
+enum class CheckStatus {
+  Ok,
+  Unchanged,
+  NotFound,
+  Failed,
+  Refused,
+}
+
+/**
+ * Where checking one followed creator's feed stands: when it was last asked and last answered, the newest upload seen,
+ * a hash of the feed's entries, consecutive failures and 404s, and when it may be asked again. Times are epoch millis.
+ */
+@Entity(
+  tableName = "channel_check",
+  indices = [Index("nextDueAt")],
+  foreignKeys = [ForeignKey(CreatorEntity::class, ["id"], ["creatorId"], onDelete = ForeignKey.CASCADE)],
+)
+data class ChannelCheckEntity(
+  @PrimaryKey val creatorId: String,
+  val lastCheckedAt: Long? = null,
+  val lastSuccessAt: Long? = null,
+  val newestVideoAt: Long? = null,
+  val feedHash: String? = null,
+  val failures: Int = 0,
+  val notFoundRun: Int = 0,
+  val nextDueAt: Long = 0,
+  val lastStatus: CheckStatus? = null,
+)
