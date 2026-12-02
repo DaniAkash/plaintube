@@ -38,6 +38,7 @@ class HiddenChannelsTest {
       assertEquals(listOf("UCloose", "UCshown"), db.creators().observeFollowed().first().map { it.id })
       assertEquals(emptyList<String>(), db.creators().findByName("hidden").map { it.id })
       assertEquals(listOf("shown000001"), db.videos().idsInFolder(folder))
+      assertEquals(listOf("UCshown"), db.folders().observeCreators(folder).first().map { it.id })
       val summary = db.folders().observeSummaries().first().single()
       assertEquals(1, summary.creatorCount)
       assertEquals(1, summary.videoCount)

@@ -120,6 +120,27 @@ class FolderScreenTest {
   }
 
   @Test
+  fun aHiddenChannelLeavesTheFolderUntilShownAgainEvenWhenTheFolderIsEdited() {
+    launch()
+    compose.awaitNode(hasText("Beta") and hasRole(Role.Tab))
+    runBlocking { graph.library.library().setHidden("UCtest1", true) }
+    compose.awaitNode(hasText("1 channel, 1 video", substring = true))
+    compose.onNode(hasText("Beta") and hasRole(Role.Tab)).assertDoesNotExist()
+
+    compose.onNodeWithContentDescription("Edit folder").performClick()
+    compose.awaitNode(hasText("Gamma") and hasRole(Role.Checkbox))
+    compose.onNode(hasText("Beta") and hasRole(Role.Checkbox)).assertDoesNotExist()
+    compose.onNode(hasText("Gamma") and hasRole(Role.Checkbox)).performClick()
+    compose.onNode(hasText("Alpha") and hasRole(Role.Checkbox)).performClick()
+    compose.waitUntil(5_000) { graph.membership()["Curiosity"] == listOf("Gamma") }
+    tap("Done")
+
+    runBlocking { graph.library.library().setHidden("UCtest1", false) }
+    compose.awaitNode(hasText("Beta") and hasRole(Role.Tab))
+    compose.waitUntil(5_000) { graph.membership()["Curiosity"] == listOf("Beta", "Gamma") }
+  }
+
+  @Test
   fun deletingTheFolderKeepsItsCreators() {
     launch()
     compose.onNodeWithContentDescription("Edit folder").performClick()

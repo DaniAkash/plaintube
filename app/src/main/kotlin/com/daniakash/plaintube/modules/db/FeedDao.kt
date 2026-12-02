@@ -71,6 +71,8 @@ interface FeedDao {
   @Query(
     FEED_ROW +
       "WHERE video.isShort = 0 AND " +
+      NOT_HIDDEN_CREATOR +
+      " AND " +
       IN_FOLDER +
       " ORDER BY video.publishedAt IS NULL, video.publishedAt DESC LIMIT :limit",
   )

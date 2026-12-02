@@ -38,9 +38,10 @@ interface FolderDao {
   @Query("DELETE FROM folder_creator WHERE folderId = :folderId AND creatorId = :creatorId")
   suspend fun removeCreator(folderId: Long, creatorId: String)
 
+  /** The folder's channels, without hidden ones, which stay members and are back once shown again. */
   @Query(
     "SELECT creator.* FROM creator JOIN folder_creator fc ON fc.creatorId = creator.id " +
-      "WHERE fc.folderId = :folderId ORDER BY creator.name COLLATE NOCASE",
+      "WHERE fc.folderId = :folderId AND creator.hidden = 0 ORDER BY creator.name COLLATE NOCASE",
   )
   fun observeCreators(folderId: Long): Flow<List<CreatorEntity>>
 

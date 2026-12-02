@@ -106,6 +106,21 @@ class WatchTest {
   }
 
   @Test
+  fun moreFromTheFolderLeavesOutHiddenChannels() {
+    launch { Creator("UCtest0") }
+    compose.awaitNode(hasText("Rockets") and hasRole(Role.Button))
+    compose.onNode(hasText("Rockets") and hasRole(Role.Button)).performClick()
+    compose.awaitNode(isHeading("More in Curiosity"))
+    compose.awaitNode(hasText("Bread") and hasRole(Role.Button))
+
+    runBlocking { graph.library.library().setHidden("UCtest1", true) }
+    compose.waitUntil(5_000) {
+      compose.onAllNodes(hasText("Bread") and hasRole(Role.Button)).fetchSemanticsNodes().isEmpty()
+    }
+    compose.onNode(isHeading("More in Curiosity")).assertExists()
+  }
+
+  @Test
   fun backDocksThePlayerBeforeItLeavesTheScreenAndCloseStopsIt() {
     launch { Creator("UCtest0") }
     compose.awaitNode(hasText("Rockets") and hasRole(Role.Button))
