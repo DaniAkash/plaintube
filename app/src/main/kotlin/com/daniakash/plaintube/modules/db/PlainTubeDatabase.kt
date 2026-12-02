@@ -20,10 +20,17 @@ import androidx.room.RoomDatabase
       WatchHistoryEntity::class,
       PlaybackProgressEntity::class,
       ChannelCheckEntity::class,
+      QueueEntity::class,
+      QueueVideoEntity::class,
     ],
-  version = 4,
+  version = 5,
   exportSchema = true,
-  autoMigrations = [AutoMigration(from = 1, to = 2, spec = SeedChannelChecks::class), AutoMigration(from = 3, to = 4)],
+  autoMigrations =
+    [
+      AutoMigration(from = 1, to = 2, spec = SeedChannelChecks::class),
+      AutoMigration(from = 3, to = 4),
+      AutoMigration(from = 4, to = 5),
+    ],
 )
 abstract class PlainTubeDatabase : RoomDatabase() {
   abstract fun creators(): CreatorDao
@@ -47,6 +54,8 @@ abstract class PlainTubeDatabase : RoomDatabase() {
   abstract fun library(): LibraryDao
 
   abstract fun channelChecks(): ChannelCheckDao
+
+  abstract val queue: QueueDao
 }
 
 private val openLock = Any()

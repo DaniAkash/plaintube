@@ -55,7 +55,7 @@ fun rememberShellPlayer(
   snackbars: Snackbars,
 ): ShellPlayer {
   val graph = LocalAppGraph.current ?: return ShellPlayer(null, null, LocalPlayQueue.current)
-  val controller = rememberPlayerController(player, graph.library)
+  val controller = rememberPlayerController(player, graph.library, graph.queue)
   val settings by remember(graph) { graph.settings.appSettings() }.collectAsStateWithLifecycle(null)
   val outer by rememberUpdatedState(LocalPlayQueue.current)
   val route = remember { mutableStateOf<(PlayRequest) -> Unit>({}) }

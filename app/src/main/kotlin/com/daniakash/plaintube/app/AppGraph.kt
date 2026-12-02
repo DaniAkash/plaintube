@@ -11,16 +11,21 @@ import com.daniakash.plaintube.modules.data.DeviceStores
 import com.daniakash.plaintube.modules.db.PlainTubeDatabase
 import com.daniakash.plaintube.modules.feeds.FeedRefresher
 import com.daniakash.plaintube.modules.feeds.NoFeedRefresh
+import com.daniakash.plaintube.modules.playback.SavedQueue
+import com.daniakash.plaintube.modules.playback.savedQueue
 import com.daniakash.plaintube.modules.takeout.ImportDraft
+import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.flow.MutableStateFlow
 
 /**
  * What screens need from outside Compose: the library, the settings store, an import in progress, feeds and the caches
- * kept beside them. [screenDrawn] turns true once the first screen is on the display.
+ * kept beside them. [queue] is the one queue of the process. [screenDrawn] turns true once the first screen is on the
+ * display.
  */
 data class AppGraph(
   val library: PlainTubeDatabase,
   val settings: DataStore<Preferences>,
+  val queue: SavedQueue = savedQueue(MainScope(), library),
   val importDraft: MutableState<ImportDraft?> = mutableStateOf(null),
   val feeds: FeedRefresher = NoFeedRefresh,
   val stores: DeviceStores = DeviceStores(),

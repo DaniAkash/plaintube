@@ -4,7 +4,7 @@ import androidx.room.withTransaction
 
 /**
  * Removes a creator from PlainTube: their folder places and unsaved videos go; videos kept in a playlist, pinned to a
- * folder or in the history stay. Importing them again brings the creator back.
+ * folder, queued or in the history stay. Importing them again brings the creator back.
  */
 suspend fun PlainTubeDatabase.removeCreator(creatorId: String) = withTransaction {
   videos().deleteUnsavedBy(creatorId)

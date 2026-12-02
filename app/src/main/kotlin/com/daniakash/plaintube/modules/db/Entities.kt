@@ -121,3 +121,16 @@ data class ChannelCheckEntity(
   val nextDueAt: Long = 0,
   val lastStatus: CheckStatus? = null,
 )
+
+/** The one queue's state; its videos are in [QueueVideoEntity]. */
+@Entity(tableName = "queue")
+data class QueueEntity(
+  @PrimaryKey val id: Int = 0,
+  val currentVideoId: String,
+  val ended: Boolean,
+  val folderId: Long?,
+)
+
+/** A queued video; [played] is true once it was watched to its end. Where the user left it is in the progress table. */
+@Entity(tableName = "queue_video")
+data class QueueVideoEntity(@PrimaryKey val videoId: String, val position: Int, val played: Boolean)
