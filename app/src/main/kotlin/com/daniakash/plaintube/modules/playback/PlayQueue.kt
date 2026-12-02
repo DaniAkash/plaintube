@@ -6,15 +6,13 @@ private const val EDGE_SEC = 5
 private const val PLAYED_FROM = 0.9f
 
 /**
- * What is playing: [ids] in order, each once, the one at [index] on now. [label] names a queue the user asked for (a
- * folder, a playlist); [folderId] is the folder it was opened from. [played] holds the videos played to the end, so an
- * earlier video outside it was skipped or left partway. [ended] is true once the current video finished with nothing
- * after it, until something else starts.
+ * What is playing: [ids] in order, each once, the one at [index] on now. [folderId] is the folder it was opened from.
+ * [played] holds the videos played to the end, so an earlier video outside it was skipped or left partway. [ended] is
+ * true once the current video finished with nothing after it, until something else starts.
  */
 data class PlayQueue(
   val ids: List<String>,
   val index: Int = 0,
-  val label: String = "",
   val folderId: Long? = null,
   val ended: Boolean = false,
   val played: Set<String> = emptySet(),
@@ -37,7 +35,7 @@ data class PlayQueue(
 fun PlayRequest.toQueue(): PlayQueue? {
   val first = videoIds.getOrNull(startIndex.coerceIn(0, videoIds.lastIndex.coerceAtLeast(0))) ?: return null
   val ids = videoIds.distinct()
-  return PlayQueue(ids, ids.indexOf(first), label, folderId)
+  return PlayQueue(ids, ids.indexOf(first), folderId)
 }
 
 /** Where [videoId] stands, in words: "3 of 5". */

@@ -15,6 +15,7 @@ import com.daniakash.plaintube.modules.db.VideoEntity
 import com.daniakash.plaintube.testing.PHONE
 import com.daniakash.plaintube.testing.TestApp
 import com.daniakash.plaintube.testing.awaitNode
+import com.daniakash.plaintube.testing.endApp
 import com.daniakash.plaintube.testing.file
 import com.daniakash.plaintube.testing.hasRole
 import com.daniakash.plaintube.testing.isHeading
@@ -39,7 +40,7 @@ class SearchScreenTest {
 
   private lateinit var graph: AppGraph
 
-  @After fun close() = graph.library.close()
+  @After fun close() = endApp(compose.activityRule.scenario, graph)
 
   private fun seed() {
     graph = testGraph(folder.root)

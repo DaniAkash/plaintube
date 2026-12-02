@@ -1,5 +1,7 @@
 package com.daniakash.plaintube.components.player
 
+import com.daniakash.plaintube.modules.playback.WatchOpening
+import com.daniakash.plaintube.modules.playback.WatchTab
 import com.daniakash.plaintube.modules.playback.started
 import com.daniakash.plaintube.modules.playback.undone
 
@@ -41,4 +43,18 @@ internal fun PlayerSession.forget() {
 internal fun PlayerSession.dock() {
   if (place.value == PlayerPlace.Closed) return
   place.value = if (started.value) PlayerPlace.Docked else PlayerPlace.Closed
+}
+
+/** Opens the watch view afresh, on [tab] or the one that was open last. */
+internal fun PlayerSession.openWatch(tab: WatchTab?) {
+  place.value = PlayerPlace.Watching
+  opening.value = WatchOpening(tab ?: opening.value.tab, opening.value.count + 1)
+}
+
+/** Opens the Queue tab. An open player keeps the places in its other lists. */
+internal fun PlayerSession.openQueue() {
+  if (shownQueue() == null) return
+  if (place.value == PlayerPlace.Closed) openWatch(WatchTab.Queue)
+  place.value = PlayerPlace.Watching
+  opening.value = opening.value.let { it.copy(tab = WatchTab.Queue, atTabs = it.atTabs + 1) }
 }

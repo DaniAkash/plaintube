@@ -26,12 +26,14 @@ import com.daniakash.plaintube.components.player.QueueBar
 import com.daniakash.plaintube.components.player.rememberPlayerController
 import com.daniakash.plaintube.components.sheets.Sheets
 import com.daniakash.plaintube.components.video.UNKNOWN_TITLE
+import com.daniakash.plaintube.modules.db.FolderCreatorEntity
 import com.daniakash.plaintube.modules.handoff.openInYouTube
 import com.daniakash.plaintube.modules.handoff.watchUrl
 import com.daniakash.plaintube.modules.playback.LocalPlayQueue
 import com.daniakash.plaintube.modules.playback.PlayKind
 import com.daniakash.plaintube.modules.playback.PlayRequest
 import com.daniakash.plaintube.modules.playback.QueuePlaces
+import com.daniakash.plaintube.modules.playback.WatchTab
 import com.daniakash.plaintube.modules.playback.place
 import com.daniakash.plaintube.modules.settings.appSettings
 import com.daniakash.plaintube.screens.watch.WatchActions
@@ -121,6 +123,7 @@ fun ShellWatch(
   queue: QueueActions,
   slots: PlayerSlots,
   navigator: Navigator,
+  snackbars: Snackbars,
   modifier: Modifier = Modifier,
   now: () -> Long = System::currentTimeMillis,
 ) {
@@ -135,8 +138,19 @@ fun ShellWatch(
       onFromStart = queue.fromStart,
       onJump = queue.jump,
       onPlay = { id, folderId -> queue.play(PlayRequest(listOf(id), folderId = folderId)) },
-      onPlayNext = queue.addNext,
-      onQueueFolder = { summary -> scope.launch { queue.addAll(library.videos().idsInFolder(summary.folder.id)) } },
+      onAdd = queue.addLast,
+      onRemove = queue.remove,
+      onQueueFolder = { id -> scope.launch { queue.addAll(library.videos().idsInFolder(id)) } },
+      onTab = controller.showTab,
+      onFile = { creatorId, folder ->
+        scope.launch {
+          library.folders().addCreators(listOf(FolderCreatorEntity(folder.id, creatorId)))
+          controller.showTab(WatchTab.Folder(folder.id))
+          snackbars.show("Added to ${folder.name}") {
+            scope.launch { library.folders().removeCreator(folder.id, creatorId) }
+          }
+        }
+      },
       onClear = queue.clear,
       onCreator = { id ->
         controller.dock()
@@ -211,11 +225,12 @@ fun ShellPlayerLayers(
   slots: PlayerSlots,
   player: Lazy<EmbedPlayer>?,
   navigator: Navigator,
+  snackbars: Snackbars,
   inPip: Boolean = false,
 ) {
   val controller = shellPlayer.controller ?: return
   val queue = shellPlayer.queue ?: return
-  ShellWatch(controller, shellPlayer.video, queue, slots, navigator)
+  ShellWatch(controller, shellPlayer.video, queue, slots, navigator, snackbars)
   if (controller.docked || controller.watching) {
     PlayerLayer(
       player?.takeIf { it.isInitialized() }?.value,

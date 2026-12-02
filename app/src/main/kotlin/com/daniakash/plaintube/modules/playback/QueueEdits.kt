@@ -36,8 +36,7 @@ fun PlayQueue.move(videoId: String, target: Int): PlayQueue? {
 }
 
 /** Empties the queue around the current video. */
-fun PlayQueue.cleared(): PlayQueue =
-  copy(ids = listOf(current), index = 0, label = "", played = played.intersect(setOf(current)))
+fun PlayQueue.cleared(): PlayQueue = copy(ids = listOf(current), index = 0, played = played.intersect(setOf(current)))
 
 /** The same videos in another order, or with some added or gone; the current video stays current. */
 private fun PlayQueue.ordered(next: List<String>): PlayQueue = copy(ids = next, index = next.indexOf(current))

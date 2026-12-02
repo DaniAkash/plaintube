@@ -36,7 +36,7 @@ fun PlaylistEditRoute(route: PlaylistEdit, now: () -> Long = System::currentTime
       onRename = { name -> scope.launch { db.renamePlaylist(playlist.id, name) } },
       onMove = { index, delta -> scope.launch { db.movePlaylistVideo(playlist.id, index, delta) } },
       onToggle = { videoId -> scope.launch { db.togglePlaylistVideo(playlist.id, videoId) } },
-      onPlay = { play(PlayRequest(data.items.map { it.video.id }, label = playlist.name, kind = PlayKind.All)) },
+      onPlay = { play(PlayRequest(data.items.map { it.video.id }, kind = PlayKind.All)) },
       onFilter = {
         text = it.text
         folderId = it.folderId

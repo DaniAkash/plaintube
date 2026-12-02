@@ -5,6 +5,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isSelected
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -85,7 +86,7 @@ class QueueRestartTest {
     assertFalse("no player yet", player.isInitialized())
 
     compose.onNodeWithContentDescription("Open queue").performClick()
-    compose.awaitNode(isHeading("Bytes"))
+    compose.awaitNode(hasText("Queue") and hasRole(Role.Tab) and isSelected())
     compose.waitForIdle()
     assertFalse("looking at the queue starts nothing", player.isInitialized())
 

@@ -40,6 +40,7 @@ import androidx.compose.ui.unit.dp
 import com.daniakash.plaintube.components.controls.Key
 import com.daniakash.plaintube.components.controls.KeySize
 import com.daniakash.plaintube.components.controls.KeyStyle
+import com.daniakash.plaintube.components.feedback.EmptyNote
 import com.daniakash.plaintube.ui.format.plural
 import com.daniakash.plaintube.ui.motion.LocalScrollTip
 import com.daniakash.plaintube.ui.motion.RevealOnce

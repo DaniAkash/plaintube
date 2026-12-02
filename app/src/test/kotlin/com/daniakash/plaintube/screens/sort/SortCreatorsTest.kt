@@ -17,6 +17,7 @@ import com.daniakash.plaintube.app.SortCreators
 import com.daniakash.plaintube.testing.TestApp
 import com.daniakash.plaintube.testing.awaitNode
 import com.daniakash.plaintube.testing.currentSettings
+import com.daniakash.plaintube.testing.endApp
 import com.daniakash.plaintube.testing.hasRole
 import com.daniakash.plaintube.testing.isHeading
 import com.daniakash.plaintube.testing.membership
@@ -38,7 +39,7 @@ class SortCreatorsTest {
 
   private lateinit var graph: AppGraph
 
-  @After fun close() = graph.library.close()
+  @After fun close() = endApp(compose.activityRule.scenario, graph)
 
   private fun launch(vararg creators: String, folders: List<String> = listOf("Curiosity", "Code")) {
     graph = testGraph(folder.root)

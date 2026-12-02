@@ -23,16 +23,15 @@ fun PlaylistRoute(route: PlaylistDetail, nav: Navigator, now: () -> Long = Syste
     if (summary != null) PlainIconButton(LucidePencil, "Edit playlist", edit, bare = true)
   }
   if (summary == null) return
-  val name = summary.playlist.name
   val ids = data.rows.map { it.video.id }
   PlaylistScreen(
     summary,
     data.rows,
     remember { now() },
     PlaylistActions(
-      onPlayAll = { play(PlayRequest(ids, label = name, kind = PlayKind.All)) },
-      onShuffle = { play(PlayRequest(shuffled(ids), label = "$name, shuffled", kind = PlayKind.Shuffled)) },
-      onPlayAt = { index -> play(PlayRequest(ids, startIndex = index, label = name)) },
+      onPlayAll = { play(PlayRequest(ids, kind = PlayKind.All)) },
+      onShuffle = { play(PlayRequest(shuffled(ids), kind = PlayKind.Shuffled)) },
+      onPlayAt = { index -> play(PlayRequest(ids, startIndex = index)) },
       onEdit = edit,
     ),
   )

@@ -14,6 +14,8 @@ import com.daniakash.plaintube.modules.playback.PlayQueue
 import com.daniakash.plaintube.modules.playback.PlaybackState
 import com.daniakash.plaintube.modules.playback.QueuePlaces
 import com.daniakash.plaintube.modules.playback.SavedQueue
+import com.daniakash.plaintube.modules.playback.WatchOpening
+import com.daniakash.plaintube.modules.playback.WatchTab
 import com.daniakash.plaintube.modules.playback.fillDuration
 import com.daniakash.plaintube.modules.playback.finishProgress
 import com.daniakash.plaintube.modules.playback.isPlayingOrBuffering
@@ -35,15 +37,16 @@ data class PlayerMoment(val queue: PlayQueue?, val place: PlayerPlace, val playi
 /**
  * The player and the queue it runs through. While the player is closed, [queue] is the one that is kept, if any.
  * [started] is false until the player has been given a video, which is when YouTube is first contacted. [places] says
- * where every video stands in the queue. [start] plays a queue's current video where the user left it, [change] swaps
- * the queue around the video that plays, and [restore] brings a moment back, with the video that played then when asked
- * to.
+ * where every video stands in the queue, and [opening] which list the watch view shows. [start] plays a queue's current
+ * video where the user left it, [change] swaps the queue around the video that plays, and [restore] brings a moment
+ * back, with the video that played then when asked to.
  */
 data class PlayerController(
   val queue: PlayQueue?,
   val place: PlayerPlace,
   val playing: Boolean,
   val started: Boolean,
+  val opening: WatchOpening,
   val places: State<QueuePlaces?>,
   val now: () -> PlayerMoment,
   val start: (PlayQueue, PlayerPlace) -> Unit,
@@ -57,6 +60,8 @@ data class PlayerController(
   val dock: () -> Unit,
   val expand: () -> Unit,
   val openQueue: () -> Unit,
+  val openWatch: (WatchTab?) -> Unit,
+  val showTab: (WatchTab) -> Unit,
 ) {
   /** Playing in the dock above the tabs, with the app usable around it. */
   val docked: Boolean
@@ -87,8 +92,9 @@ fun rememberPlayerController(
   val scope = rememberCoroutineScope()
   val place = remember { mutableStateOf(PlayerPlace.Closed) }
   val started = remember { mutableStateOf(false) }
+  val opening = remember { mutableStateOf(WatchOpening()) }
   val session =
-    remember(lazyPlayer, library, saved) { PlayerSession(lazyPlayer, library, saved, place, started, scope) }
+    remember(lazyPlayer, library, saved) { PlayerSession(lazyPlayer, library, saved, place, started, opening, scope) }
   // The saved queue is a file away; reading it starts with the app, not with a tap.
   LaunchedEffect(saved) { saved.whenLoaded {} }
   val queue = session.shownQueue()
@@ -104,6 +110,7 @@ fun rememberPlayerController(
     place = place.value,
     playing = started.value && player?.status?.playback?.isPlayingOrBuffering == true,
     started = started.value,
+    opening = opening.value,
     places = places,
     now = session::moment,
     start = session::start,
@@ -116,7 +123,9 @@ fun rememberPlayerController(
     forget = session::forget,
     dock = session::dock,
     expand = { if (place.value != PlayerPlace.Closed) place.value = PlayerPlace.Watching },
-    openQueue = { if (session.shownQueue() != null) place.value = PlayerPlace.Watching },
+    openQueue = session::openQueue,
+    openWatch = session::openWatch,
+    showTab = { opening.value = opening.value.copy(tab = it) },
   )
 }
 

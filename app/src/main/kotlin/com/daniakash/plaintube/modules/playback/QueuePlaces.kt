@@ -2,6 +2,9 @@ package com.daniakash.plaintube.modules.playback
 
 /** Where every video stands in a queue of two or more, in words for any card or row. */
 data class QueuePlaces(val index: Int, val open: Boolean, val positions: Map<String, Int>) {
+  /** Whether [videoId] is still to come. */
+  fun waits(videoId: String): Boolean = (positions[videoId] ?: -1) > index
+
   fun note(videoId: String): String? {
     val at = positions[videoId] ?: return null
     return when {

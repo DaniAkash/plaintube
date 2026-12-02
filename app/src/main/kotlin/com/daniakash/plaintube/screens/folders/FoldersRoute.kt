@@ -44,10 +44,7 @@ fun FoldersRoute(nav: Navigator) {
       thumbnailsOf = { db.library().latestInFolder(it, FOLDER_MODEL_THUMBS) },
       onOpen = { nav.go(FolderDetail(it)) },
       onPlay = { id ->
-        val name = list.firstOrNull { it.folder.id == id }?.folder?.name.orEmpty()
-        scope.launch {
-          play(PlayRequest(db.videos().idsInFolder(id), label = name, folderId = id, kind = PlayKind.All))
-        }
+        scope.launch { play(PlayRequest(db.videos().idsInFolder(id), folderId = id, kind = PlayKind.All)) }
       },
       onSort = { nav.go(SortCreators) },
       onNewFolder = newFolder,

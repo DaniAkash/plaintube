@@ -9,10 +9,13 @@ import androidx.compose.foundation.gestures.rememberDraggableState
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -20,9 +23,9 @@ import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -50,18 +53,17 @@ import com.daniakash.plaintube.components.controls.KeyStyle
 import com.daniakash.plaintube.components.controls.PlainIconButton
 import com.daniakash.plaintube.components.creator.CreatorCoin
 import com.daniakash.plaintube.components.folder.folderColorOf
-import com.daniakash.plaintube.components.player.ClearQueueKey
 import com.daniakash.plaintube.components.player.playerSize
 import com.daniakash.plaintube.components.player.playerSlot
-import com.daniakash.plaintube.modules.db.FolderSummary
+import com.daniakash.plaintube.modules.db.FolderEntity
 import com.daniakash.plaintube.modules.playback.PlayQueue
+import com.daniakash.plaintube.modules.playback.WatchTab
 import com.daniakash.plaintube.ui.format.duration
 import com.daniakash.plaintube.ui.format.timeAgo
 import com.daniakash.plaintube.ui.icons.LucideChevronDown
 import com.daniakash.plaintube.ui.icons.LucideClock
 import com.daniakash.plaintube.ui.icons.LucideExternalLink
 import com.daniakash.plaintube.ui.icons.LucideFolder
-import com.daniakash.plaintube.ui.icons.LucideListPlay
 import com.daniakash.plaintube.ui.icons.LucideListPlus
 import com.daniakash.plaintube.ui.icons.LucidePause
 import com.daniakash.plaintube.ui.icons.LucidePlay
@@ -85,6 +87,9 @@ private const val OPEN_TILT = 12f
 private const val STEP_TURN = 28f
 private const val STEP_DIM = 0.7f
 private val SWIPE_TO_DOCK = 48.dp
+private val TabsHeight = 55.dp
+private val QueueRowHeight = 62.dp
+private val RowHeight = 78.dp
 
 /** What the watch view can ask for. */
 data class WatchActions(
@@ -95,9 +100,12 @@ data class WatchActions(
   val onFromStart: () -> Unit,
   val onJump: (String) -> Unit,
   val onPlay: (String, Long?) -> Unit,
-  val onPlayNext: (String) -> Unit,
-  val onQueueFolder: (FolderSummary) -> Unit,
+  val onAdd: (String) -> Unit,
+  val onRemove: (String) -> Unit,
+  val onQueueFolder: (Long) -> Unit,
   val onClear: () -> Unit,
+  val onTab: (WatchTab) -> Unit,
+  val onFile: (String, FolderEntity) -> Unit,
   val onCreator: (String) -> Unit,
   val onOpenInYouTube: (String) -> Unit,
   val onSaveToFolder: (String) -> Unit,
@@ -107,14 +115,15 @@ data class WatchActions(
 
 /**
  * The open player: YouTube's player on its dark stage, PlainTube's own controls under it, then the video's details and
- * what comes next. [content] is the player. [openness] runs from 0 (hidden below) to 1; only the part under the player
- * tilts with it.
+ * tabs for the queue, the channel and its folders. [memory] is where that part is scrolled to. [openness] runs from 0
+ * (hidden below) to 1; only the part under the player tilts with it.
  */
 @Composable
 fun WatchView(
   queue: PlayQueue,
   playing: Boolean,
   data: WatchData,
+  memory: WatchMemory,
   now: Long,
   actions: WatchActions,
   openness: () -> Float,
@@ -138,37 +147,64 @@ fun WatchView(
       },
     ) {
       Controls(queue, playing, actions)
-      Column(
-        Modifier.weight(1f)
-          .verticalScroll(rememberScrollState())
-          .windowInsetsPadding(WindowInsets.navigationBars)
-          .padding(start = 14.dp, end = 14.dp, top = 12.dp, bottom = 22.dp),
-      ) {
-        if (queue.ended) EndNote(queue, data.upNext, actions)
-        Details(queue, data, now, actions)
-        Row(
-          Modifier.padding(top = 10.dp).horizontalScroll(rememberScrollState()),
-          horizontalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-          Key(
-            "Playlist",
-            onClick = { actions.onAddToPlaylist(queue.current) },
-            size = KeySize.Small,
-            icon = LucideListPlus,
-          )
-          Key(
-            "Watch later",
-            onClick = { actions.onToggleWatchLater(queue.current) },
-            modifier = Modifier.semantics { stateDescription = if (data.inWatchLater) "Saved" else "Not saved" },
-            style = if (data.inWatchLater) KeyStyle.Primary else KeyStyle.Default,
-            size = KeySize.Small,
-            icon = LucideClock,
-          )
-          Key("Folder", onClick = { actions.onSaveToFolder(queue.current) }, size = KeySize.Small, icon = LucideFolder)
-        }
-        More(queue, data, now, actions)
-      }
+      WatchBody(queue, data, memory, now, actions, Modifier.weight(1f))
     }
+  }
+}
+
+/** Where the tabs are in the watch view's column: after the one item with everything above them. */
+internal const val TABS_ITEM = 1
+
+@Composable
+private fun WatchBody(
+  queue: PlayQueue,
+  data: WatchData,
+  memory: WatchMemory,
+  now: Long,
+  actions: WatchActions,
+  modifier: Modifier,
+) {
+  val rows = rememberTabRows(data.tab, data.source.creatorId, memory)
+  val navigation = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+  BoxWithConstraints(modifier) {
+    val height = if (data.tab == WatchTab.Queue) QueueRowHeight * queue.ids.size else RowHeight * (rows?.size ?: 0)
+    // A short list still reaches far enough down for its tabs to stay where another tab left them.
+    val filler = (maxHeight - TabsHeight - height).coerceAtLeast(0.dp)
+    LazyColumn(
+      Modifier.fillMaxSize(),
+      state = memory.list,
+      contentPadding = PaddingValues(bottom = 22.dp + navigation),
+    ) {
+      item(key = "details") {
+        Column(Modifier.padding(start = 14.dp, end = 14.dp, top = 12.dp, bottom = 10.dp)) {
+          if (queue.ended) EndNote(queue, data.upNext, actions)
+          Details(queue, data, now, actions)
+          SaveKeys(queue.current, data.inWatchLater, actions)
+        }
+      }
+      stickyHeader(key = "tabs") { WatchTabsBar(data, queue.ids.size, actions.onTab) }
+      tabPanel(queue, data, rows, now, actions)
+      item(key = "filler") { Spacer(Modifier.height(filler)) }
+    }
+  }
+}
+
+@Composable
+private fun SaveKeys(videoId: String, inWatchLater: Boolean, actions: WatchActions) {
+  Row(
+    Modifier.padding(top = 10.dp).horizontalScroll(rememberScrollState()),
+    horizontalArrangement = Arrangement.spacedBy(8.dp),
+  ) {
+    Key("Playlist", onClick = { actions.onAddToPlaylist(videoId) }, size = KeySize.Small, icon = LucideListPlus)
+    Key(
+      "Watch later",
+      onClick = { actions.onToggleWatchLater(videoId) },
+      modifier = Modifier.semantics { stateDescription = if (inWatchLater) "Saved" else "Not saved" },
+      style = if (inWatchLater) KeyStyle.Primary else KeyStyle.Default,
+      size = KeySize.Small,
+      icon = LucideClock,
+    )
+    Key("Folder", onClick = { actions.onSaveToFolder(videoId) }, size = KeySize.Small, icon = LucideFolder)
   }
 }
 
@@ -273,7 +309,7 @@ private fun Details(queue: PlayQueue, data: WatchData, now: Long, actions: Watch
       horizontalArrangement = Arrangement.spacedBy(10.dp),
       verticalAlignment = Alignment.CenterVertically,
     ) {
-      val name = row?.creatorName ?: "Unknown channel"
+      val name = row?.creatorName ?: UNKNOWN_CHANNEL
       CreatorCoin(name, colors.folders.getValue(folderColorOf(row?.creatorColor.orEmpty())))
       Column {
         Text(name, style = MaterialTheme.typography.labelLarge.copy(fontSize = 14.sp))
@@ -284,40 +320,5 @@ private fun Details(queue: PlayQueue, data: WatchData, now: Long, actions: Watch
         )
       }
     }
-  }
-}
-
-@Composable
-private fun More(queue: PlayQueue, data: WatchData, now: Long, actions: WatchActions) {
-  val more = data.more
-  Row(Modifier.fillMaxWidth().padding(top = 18.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-    Text(
-      more.title,
-      style = MaterialTheme.typography.titleSmall.copy(fontSize = 16.sp),
-      modifier = Modifier.weight(1f).semantics { heading() },
-    )
-    if (queue.isQueue) ClearQueueKey(queue.ids.size, actions.onClear)
-  }
-  more.folder?.let { folder ->
-    Key(
-      "Queue folder",
-      onClick = { actions.onQueueFolder(folder) },
-      size = KeySize.Small,
-      icon = LucideListPlay,
-      modifier = Modifier.padding(bottom = 8.dp),
-    )
-  }
-  more.rows.forEach { item ->
-    val index = item.queueIndex
-    MoreItem(
-      item.row,
-      now,
-      playingNow = index != null && index == queue.index,
-      onPlay = {
-        if (index != null) actions.onJump(item.row.video.id)
-        else actions.onPlay(item.row.video.id, more.folder?.folder?.id)
-      },
-      onPlayNext = if (index == null) ({ actions.onPlayNext(item.row.video.id) }) else null,
-    )
   }
 }

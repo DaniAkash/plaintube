@@ -18,6 +18,7 @@ import com.daniakash.plaintube.app.AppGraph
 import com.daniakash.plaintube.app.NameFolders
 import com.daniakash.plaintube.testing.TestApp
 import com.daniakash.plaintube.testing.awaitNode
+import com.daniakash.plaintube.testing.endApp
 import com.daniakash.plaintube.testing.folderNames
 import com.daniakash.plaintube.testing.hasRole
 import com.daniakash.plaintube.testing.isHeading
@@ -37,7 +38,7 @@ class NameFoldersTest {
 
   private lateinit var graph: AppGraph
 
-  @After fun close() = graph.library.close()
+  @After fun close() = endApp(compose.activityRule.scenario, graph)
 
   private fun launch() {
     graph = testGraph(folder.root)

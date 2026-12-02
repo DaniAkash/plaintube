@@ -43,7 +43,6 @@ fun PlaylistsRoute(nav: Navigator) {
             play(
               PlayRequest(
                 db.playlists().videoIds(summary.playlist.id),
-                label = summary.playlist.name,
                 kind = PlayKind.All,
               ),
             )

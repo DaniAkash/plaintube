@@ -67,6 +67,10 @@ interface FeedDao {
 
   @Query(FEED_ROW + "WHERE video.id IN (:ids)") fun observeRows(ids: List<String>): Flow<List<FeedRow>>
 
+  /** The saved queue's videos. Its length has no limit, so it is joined instead of listed by ID. */
+  @Query(FEED_ROW + "JOIN queue_video q ON q.videoId = video.id ORDER BY q.position")
+  fun observeQueue(): Flow<List<FeedRow>>
+
   @Query(
     FEED_ROW +
       "WHERE video.isShort = 0 AND " +

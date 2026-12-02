@@ -36,12 +36,11 @@ fun FolderRoute(route: FolderDetail, nav: Navigator, now: () -> Long = System::c
   FolderScreen(
     FolderView(folder, data.creators, data.videos, shown, sort, filter, remember { now() }),
     FolderActions(
-      onPlayAll = { play(PlayRequest(ids, label = folder.name, folderId = folder.id, kind = PlayKind.All)) },
+      onPlayAll = { play(PlayRequest(ids, folderId = folder.id, kind = PlayKind.All)) },
       onShuffle = {
         play(
           PlayRequest(
             shuffled(ids),
-            label = "${folder.name}, shuffled",
             folderId = folder.id,
             kind = PlayKind.Shuffled,
           ),

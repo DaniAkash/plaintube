@@ -11,13 +11,12 @@ enum class PlayKind {
 }
 
 /**
- * Asks the player to play [videoIds] from [startIndex]; [label] names the queue, such as a folder, and [folderId] is
- * the folder a video was picked from. For a tap in a playlist, [videoIds] is the whole playlist; see [answerTo].
+ * Asks the player to play [videoIds] from [startIndex]; [folderId] is the folder it was picked from. For a tap in a
+ * playlist, [videoIds] is the whole playlist; see [answerTo].
  */
 data class PlayRequest(
   val videoIds: List<String>,
   val startIndex: Int = 0,
-  val label: String = "",
   val folderId: Long? = null,
   val kind: PlayKind = PlayKind.Video,
 )

@@ -10,9 +10,11 @@ import com.daniakash.plaintube.modules.playback.PlayKind
 import com.daniakash.plaintube.modules.playback.PlayQueue
 import com.daniakash.plaintube.modules.playback.PlayRequest
 import com.daniakash.plaintube.modules.playback.SavedQueue
+import com.daniakash.plaintube.modules.playback.WatchTab
 import com.daniakash.plaintube.modules.playback.addLast
 import com.daniakash.plaintube.modules.playback.addNext
 import com.daniakash.plaintube.modules.playback.answerTo
+import com.daniakash.plaintube.modules.playback.firstTab
 import com.daniakash.plaintube.modules.playback.fromStart
 import com.daniakash.plaintube.modules.playback.jumpTo
 import com.daniakash.plaintube.modules.playback.place
@@ -60,9 +62,13 @@ internal fun QueueDeps.play(request: PlayRequest) {
   val before = player.now()
   when (val answer = answerTo(request, before.queue, open = before.place != PlayerPlace.Closed)) {
     null -> Unit
-    is PlayAnswer.Start -> player.start(answer.queue, PlayerPlace.Watching)
-    PlayAnswer.Show -> player.expand()
+    is PlayAnswer.Start -> {
+      player.openWatch(firstTab(answer.queue))
+      player.start(answer.queue, PlayerPlace.Watching)
+    }
+    PlayAnswer.Show -> if (before.place != PlayerPlace.Watching) player.openWatch(null)
     is PlayAnswer.StartKept -> {
+      if (before.place != PlayerPlace.Watching) player.openWatch(WatchTab.Queue)
       player.start(answer.queue, PlayerPlace.Watching)
       snackbars.offer("Queue kept. This plays now.", listOf(undo(before, back = true)))
     }
@@ -99,10 +105,16 @@ private fun QueueDeps.addAll(ids: List<String>) {
   }
 }
 
+/** Starts [next] where the player is, or in the watch view when it was closed. */
+private fun QueueDeps.startHere(next: PlayQueue, before: PlayerMoment) {
+  if (before.place == PlayerPlace.Closed) player.openWatch(WatchTab.Queue)
+  player.start(next, if (before.place == PlayerPlace.Closed) PlayerPlace.Watching else before.place)
+}
+
 private fun QueueDeps.playNow(ids: List<String>) {
   val before = player.now()
   val next = before.queue?.playNow(ids) ?: return
-  player.start(next, if (before.place == PlayerPlace.Closed) PlayerPlace.Watching else before.place)
+  startHere(next, before)
   val waiting = next.ids.lastIndex - next.index
   val what = if (waiting > 0) "Playing now. ${plural(waiting, "video")} up next." else "Playing now"
   snackbars.offer(what, listOf(undo(before, back = true)))
@@ -112,7 +124,7 @@ private fun QueueDeps.jump(id: String) {
   val before = player.now()
   val queue = before.queue ?: return
   val next = queue.jumpTo(queue.ids.indexOf(id)) ?: return
-  player.start(next, if (before.place == PlayerPlace.Closed) PlayerPlace.Watching else before.place)
+  startHere(next, before)
   val skipped = next.index - queue.index - 1
   snackbars.offer(
     if (skipped > 0) "Skipped ${plural(skipped, "video")}" else "Playing now",

@@ -23,18 +23,20 @@ val LocalQueuePlaces = staticCompositionLocalOf<State<QueuePlaces?>> { mutableSt
 val hasQueue: Boolean
   @Composable get() = LocalQueuePlaces.current.value != null
 
-/** The line under a video's title: where it stands in the queue when it is in it, else [text]. */
+/** The line under a video's title: [now] when given, where it stands in the queue when it is in it, or [text]. */
 @Composable
 fun VideoSubtitle(
   videoId: String,
   text: String,
   modifier: Modifier = Modifier,
   style: TextStyle = MaterialTheme.typography.bodySmall,
+  now: String? = null,
 ) {
   val colors = plainTubeColors
   val places = LocalQueuePlaces.current
   // Every card on screen reads the queue; only those whose own words change are drawn again.
-  val note by remember(places, videoId) { derivedStateOf { places.value?.note(videoId) } }
+  val queued by remember(places, videoId) { derivedStateOf { places.value?.note(videoId) } }
+  val note = now ?: queued
   val shown = note ?: text
   if (shown.isEmpty()) return
   Text(

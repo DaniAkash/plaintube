@@ -139,7 +139,7 @@ fun AppShell(
         },
         content,
       )
-      if (controller != null) ShellPlayerLayers(shellPlayer, slots, player, navigator, inPip)
+      if (controller != null) ShellPlayerLayers(shellPlayer, slots, player, navigator, snackbars, inPip)
       // Nothing of PlainTube's may cover the player, and in a picture-in-picture window the player is all there is.
       if (!inPip) {
         ShellSnackbar(snack, controller, slots, immersive = isImmersive(routes.lastOrNull() ?: start)) { snack = null }

@@ -47,6 +47,7 @@ import com.daniakash.plaintube.testing.TestApp
 import com.daniakash.plaintube.testing.awaitNode
 import com.daniakash.plaintube.testing.currentSettings
 import com.daniakash.plaintube.testing.dockPlayer
+import com.daniakash.plaintube.testing.endApp
 import com.daniakash.plaintube.testing.file
 import com.daniakash.plaintube.testing.hasRole
 import com.daniakash.plaintube.testing.playerReports
@@ -81,7 +82,7 @@ class HomeScreenTest {
 
   @After
   fun close() {
-    if (::graph.isInitialized) graph.library.close()
+    if (::graph.isInitialized) endApp(compose.activityRule.scenario, graph)
   }
 
   private val player by lazy { testPlayer(compose.activity) }

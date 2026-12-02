@@ -4,6 +4,8 @@ import androidx.compose.runtime.MutableState
 import com.daniakash.plaintube.modules.db.PlainTubeDatabase
 import com.daniakash.plaintube.modules.playback.PlayQueue
 import com.daniakash.plaintube.modules.playback.SavedQueue
+import com.daniakash.plaintube.modules.playback.WatchOpening
+import com.daniakash.plaintube.modules.playback.WatchTab
 import com.daniakash.plaintube.modules.playback.afterEnded
 import com.daniakash.plaintube.modules.playback.isPlayingOrBuffering
 import com.daniakash.plaintube.modules.playback.leaving
@@ -24,6 +26,7 @@ internal data class PlayerSession(
   val saved: SavedQueue,
   val place: MutableState<PlayerPlace>,
   val started: MutableState<Boolean>,
+  val opening: MutableState<WatchOpening>,
   val scope: CoroutineScope,
 )
 
@@ -85,7 +88,7 @@ internal fun PlayerSession.advance(endedId: String) {
  */
 internal fun PlayerSession.toggle() {
   val current = shownQueue() ?: return
-  if (place.value == PlayerPlace.Closed) place.value = PlayerPlace.Watching
+  if (place.value == PlayerPlace.Closed) openWatch(WatchTab.Queue)
   when {
     current.ended && current.hasNext -> step(1)
     current.ended -> start(current.started(), place.value, from = 0)

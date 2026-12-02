@@ -101,9 +101,7 @@ class PlaylistsScreenTest {
 
     assertEquals(cooking to 1, plays[0].videoIds to plays[0].startIndex)
     assertEquals(cooking to 0, plays[1].videoIds to plays[1].startIndex)
-    assertEquals("Things to cook", plays[1].label)
     assertEquals(cooking.toSet(), plays[2].videoIds.toSet())
-    assertEquals("Things to cook, shuffled", plays[2].label)
     compose.awaitNode(hasText("All of these are already in the queue"))
   }
 

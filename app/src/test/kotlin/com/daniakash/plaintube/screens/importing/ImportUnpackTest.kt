@@ -15,6 +15,7 @@ import com.daniakash.plaintube.modules.takeout.readPicked
 import com.daniakash.plaintube.testing.PHONE
 import com.daniakash.plaintube.testing.TestApp
 import com.daniakash.plaintube.testing.awaitNode
+import com.daniakash.plaintube.testing.endApp
 import com.daniakash.plaintube.testing.hasRole
 import com.daniakash.plaintube.testing.isHeading
 import com.daniakash.plaintube.testing.syntheticSubscriptionsCsv
@@ -36,7 +37,7 @@ class ImportUnpackTest {
   private lateinit var graph: AppGraph
   private val root = "Takeout/YouTube and YouTube Music/"
 
-  @After fun close() = graph.library.close()
+  @After fun close() = endApp(compose.activityRule.scenario, graph)
 
   private fun launch() {
     graph = testGraph(folder.root)

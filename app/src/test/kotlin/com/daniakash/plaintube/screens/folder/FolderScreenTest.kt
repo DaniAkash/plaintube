@@ -78,7 +78,6 @@ class FolderScreenTest {
     tap("Play all")
     compose.dockPlayer()
     assertEquals(listOf("a1aaaaaaaaa", "b1bbbbbbbbb"), lastQueue())
-    assertEquals("Curiosity", plays.last().label)
 
     tap("Oldest", Role.Tab)
     tap("Queue all")
@@ -95,7 +94,6 @@ class FolderScreenTest {
     tap("Alpha", Role.Tab)
     tap("Shuffle")
     assertEquals(setOf("a1aaaaaaaaa", "b1bbbbbbbbb"), lastQueue().toSet())
-    assertEquals("Curiosity, shuffled", plays.last().label)
   }
 
   @Test

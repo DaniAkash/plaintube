@@ -12,6 +12,13 @@ interface PinDao {
   @Query("SELECT folderId FROM folder_video WHERE videoId = :videoId")
   fun observeFolderIds(videoId: String): Flow<List<Long>>
 
+  /** The folders that show [videoId]: those its channel is in and those it was saved to. */
+  @Query(
+    "SELECT folderId FROM folder_creator WHERE creatorId = :creatorId " +
+      "UNION SELECT folderId FROM folder_video WHERE videoId = :videoId",
+  )
+  fun observeFoldersHolding(videoId: String, creatorId: String?): Flow<List<Long>>
+
   @Insert(onConflict = OnConflictStrategy.IGNORE) suspend fun pin(link: FolderVideoEntity)
 
   @Query("DELETE FROM folder_video WHERE folderId = :folderId AND videoId = :videoId")
