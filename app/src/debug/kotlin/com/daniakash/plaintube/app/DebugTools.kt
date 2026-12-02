@@ -4,6 +4,8 @@ import android.content.Context
 import android.util.Log
 import android.webkit.WebView
 import androidx.compose.runtime.Composable
+import androidx.room.InvalidationTracker
+import com.daniakash.plaintube.modules.db.PlainTubeDatabase
 import com.daniakash.plaintube.modules.feeds.ChannelFetch
 import com.daniakash.plaintube.modules.feeds.ChannelVideoSource
 import com.daniakash.plaintube.screens.playerlab.PlayerLabScreen
@@ -51,6 +53,19 @@ fun debugFeedSource(real: ChannelVideoSource, context: Context): ChannelVideoSou
 /** Debug builds log feed refresh steps when the PlainTubeFeeds tag is enabled. */
 fun traceFeeds(message: String) {
   if (Log.isLoggable(FEEDS_TAG, Log.DEBUG)) Log.d(FEEDS_TAG, message)
+}
+
+/** Debug builds count every change Room announces to the video table, logged under the PlainTubeFeeds tag. */
+fun traceInvalidations(library: PlainTubeDatabase) {
+  var count = 0
+  library.invalidationTracker.addObserver(
+    object : InvalidationTracker.Observer("video") {
+      override fun onInvalidated(tables: Set<String>) {
+        count++
+        traceFeeds("video invalidated, $count so far")
+      }
+    },
+  )
 }
 
 private const val DEBUG_FEEDS_FILE = "debug-feeds"

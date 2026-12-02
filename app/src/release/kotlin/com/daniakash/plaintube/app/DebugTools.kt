@@ -2,6 +2,7 @@ package com.daniakash.plaintube.app
 
 import android.content.Context
 import androidx.compose.runtime.Composable
+import com.daniakash.plaintube.modules.db.PlainTubeDatabase
 import com.daniakash.plaintube.modules.feeds.ChannelVideoSource
 
 /** Release builds have no debug screens. */
@@ -21,3 +22,5 @@ fun enableDebugTools() = Unit
 @Suppress("UnusedParameter") fun debugFeedSource(real: ChannelVideoSource, context: Context): ChannelVideoSource = real
 
 @Suppress("UnusedParameter") fun traceFeeds(message: String) = Unit
+
+@Suppress("UnusedParameter") fun traceInvalidations(library: PlainTubeDatabase) = Unit

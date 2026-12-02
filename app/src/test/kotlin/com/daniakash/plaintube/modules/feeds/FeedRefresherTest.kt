@@ -163,7 +163,7 @@ class FeedRefresherTest {
     first.pause()
     job.join()
     val saved = db.channelChecks().getAll(many(20)).map { it.creatorId }.toSet()
-    assertTrue("answers in before the pause are kept", saved.size >= RESULTS_PER_SAVE)
+    assertTrue("answers in before the pause are kept", saved.size >= 4)
 
     // A new refresher on the same database is what the app sees after its process was killed.
     val shown = mutableListOf<FeedStatus>()

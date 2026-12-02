@@ -34,9 +34,18 @@ private fun newProcessGraph(app: Context): AppGraph {
     AppGraph(
       library = library,
       settings = store,
-      feeds = feedRefresher(scope, library, store, debugFeedSource(youTubeFeedSource(http), app), networkWatch(app)),
+      feeds =
+        feedRefresher(
+          scope,
+          library,
+          store,
+          debugFeedSource(youTubeFeedSource(http), app),
+          networkWatch(app),
+          trace = ::traceFeeds,
+        ),
       stores = deviceStores(app, http),
     )
+  traceInvalidations(library)
   scheduleFeeds(ProcessLifecycleOwner.get().lifecycle, scope, graph)
   return graph
 }

@@ -5,6 +5,8 @@ import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.daniakash.plaintube.modules.db.ChannelCheckEntity
+import com.daniakash.plaintube.modules.db.CreatorEntity
 import com.daniakash.plaintube.modules.db.PlainTubeDatabase
 import com.daniakash.plaintube.modules.db.VideoEntity
 import com.daniakash.plaintube.modules.db.WatchHistoryEntity
@@ -70,6 +72,26 @@ class RetentionTest {
     val saved = db.videos().get("saved000001")!!
     assertEquals(Triple("", null, null), Triple(saved.title, saved.publishedAt, saved.durationSec))
     assertEquals("Title fresh000001", db.videos().get("fresh000001")!!.title)
+  }
+
+  @Test
+  fun videosTheirCreatorsFeedStillListsCountAsRefreshed() = runTest {
+    db.creators().upsert(listOf(CreatorEntity("UCa", "A", "https://www.youtube.com/channel/UCa", "Sky", 1, "takeout")))
+    db.channelChecks().upsert(listOf(ChannelCheckEntity("UCa", lastSuccessAt = now - 2 * day, nextDueAt = now)))
+    // Sixteen uploads written 40 days ago; the feed lists the newest fifteen.
+    db
+      .videos()
+      .upsert((1..16).map { video("listed${it.toString().padStart(5, '0')}", 40).copy(publishedAt = it.toLong()) })
+
+    val store = settings()
+    val result = keepWithinThirtyDays(db, store, stores, now)
+
+    assertEquals(1 to 0, result.deleted to result.hidden)
+    assertNull(db.videos().get("listed00001"))
+    assertEquals("Title listed00002", db.videos().get("listed00002")!!.title)
+
+    db.channelChecks().upsert(listOf(ChannelCheckEntity("UCa", lastSuccessAt = now - 31 * day, nextDueAt = now)))
+    assertEquals(15, keepWithinThirtyDays(db, store, stores, now).deleted)
   }
 
   @Test

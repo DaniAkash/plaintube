@@ -15,10 +15,11 @@ const val KEEP_YOUTUBE_DATA_MS = 30L * 24 * 60 * 60 * 1000
 data class RetentionResult(val deleted: Int, val hidden: Int, val cachesCleared: Boolean)
 
 /**
- * Runs when the app opens, after the feed refresh has had its chance to renew video details. Videos last fetched more
- * than 30 days ago are deleted, unless a playlist, folder or the history keeps them; those keep their ID but lose their
- * title, date and length until a refresh brings them back. The thumbnail and feed caches are emptied at least every 30
- * days.
+ * Runs when the app opens, after the feed refresh has had its chance to renew video details. A video counts as
+ * refreshed when it was written in the last 30 days, or when its creator's feed was read in that time and still lists
+ * it. Videos not refreshed within 30 days are deleted, unless a playlist, folder or the history keeps them; those keep
+ * their ID but lose their title, date and length until a refresh brings them back. The thumbnail and feed caches are
+ * emptied at least every 30 days.
  */
 suspend fun keepWithinThirtyDays(
   library: PlainTubeDatabase,

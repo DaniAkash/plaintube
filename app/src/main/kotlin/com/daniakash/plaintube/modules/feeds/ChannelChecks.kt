@@ -58,8 +58,9 @@ fun jittered(interval: Long, random: Random): Long {
 }
 
 /**
- * The check row for [channelId] once [fetch] came back at [now], from its [previous] row if it had one. A new upload
- * moves the channel to the interval its age calls for straight away.
+ * The check row for [channelId] once [fetch] came back at [now], from its [previous] row if it had one; [unchanged]
+ * when the feed listed exactly what it did last time. A new upload moves the channel to the interval its age calls for
+ * straight away.
  */
 fun nextCheck(
   previous: ChannelCheckEntity?,
@@ -67,6 +68,7 @@ fun nextCheck(
   fetch: ChannelFetch,
   now: Long,
   random: Random = Random.Default,
+  unchanged: Boolean = false,
 ): ChannelCheckEntity {
   val base = (previous ?: ChannelCheckEntity(channelId)).copy(lastCheckedAt = now)
   return when (fetch) {
@@ -77,7 +79,7 @@ fun nextCheck(
         newestVideoAt = newest,
         failures = 0,
         notFoundRun = 0,
-        lastStatus = CheckStatus.Ok,
+        lastStatus = if (unchanged) CheckStatus.Unchanged else CheckStatus.Ok,
         nextDueAt = now + jittered(checkInterval(newest, now), random),
       )
     }

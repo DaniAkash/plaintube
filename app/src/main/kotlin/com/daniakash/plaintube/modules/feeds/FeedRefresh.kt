@@ -8,7 +8,9 @@ import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.Semaphore
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 
 /** Channels asked at the same time. */
@@ -20,8 +22,9 @@ const val CHECKS_PER_ROUND = 50
 /** At most this many channels are checked each time the app opens or the user pulls to refresh. */
 const val RUN_BUDGET = 300
 
-/** Results saved together in one transaction. */
-const val RESULTS_PER_SAVE = 4
+/** Results saved together in one transaction, or whatever came in within [SAVE_EVERY_MS], whichever is first. */
+const val RESULTS_PER_SAVE = 20
+const val SAVE_EVERY_MS = 5_000L
 
 /** A refresh stops when this many of the last [CIRCUIT_WINDOW] answers were failures. */
 const val CIRCUIT_FAILURES = 5
@@ -78,10 +81,10 @@ data class CheckQueue(
 
 /**
  * Checks the channels [queue] says are due, in rounds of [CHECKS_PER_ROUND] with a rest between rounds, at most
- * [budget] in all. Answers are recorded a few at a time, and whatever was answered is recorded even when the refresh is
- * cancelled, so the next refresh carries on with what is still due. A failure while [network] is offline is not held
- * against the channel: the refresh waits for a connection, reporting it through [onWaiting], and asks again. Stops at
- * once when YouTube refuses, and when too many recent requests failed.
+ * [budget] in all. Answers are recorded [RESULTS_PER_SAVE] at a time or every [SAVE_EVERY_MS], and whatever was
+ * answered is recorded even when the refresh is cancelled, so the next refresh carries on with what is still due. A
+ * failure while [network] is offline is not held against the channel: the refresh waits for a connection, reporting it
+ * through [onWaiting], and asks again. Stops at once when YouTube refuses, and when too many recent requests failed.
  */
 suspend fun checkDueChannels(
   queue: CheckQueue,
@@ -91,17 +94,16 @@ suspend fun checkDueChannels(
   network: NetworkWatch = AlwaysOnline,
   onWaiting: (Boolean) -> Unit = {},
   onChecked: (ChannelResult) -> Unit = {},
-): RefreshResult {
+): RefreshResult = coroutineScope {
   val tried = mutableSetOf<String>()
   val answered = mutableSetOf<String>()
-  val pending = mutableListOf<ChannelResult>()
+  val saves = pendingSaves(queue.record)
   var tally = RefreshTally()
-  suspend fun save() {
-    if (pending.isEmpty()) return
-    val batch = pending.toList()
-    pending.clear()
-    // A save that has started always finishes, even when the refresh is paused meanwhile.
-    withContext(NonCancellable) { queue.record(batch) }
+  val ticker = launch {
+    while (true) {
+      delay(SAVE_EVERY_MS)
+      saves.flush()
+    }
   }
   try {
     while (tally.stop == null && answered.size < budget) {
@@ -111,32 +113,60 @@ suspend fun checkDueChannels(
       tried += round
       var offline = false
       checkRound(round, source, random) { result ->
-        if (result.fetch is ChannelFetch.Failed && !network.online()) {
-          offline = true
-          return@checkRound false
+        offline = result.fetch is ChannelFetch.Failed && !network.online()
+        if (!offline) {
+          answered += result.channelId
+          tally = tally.after(result.fetch)
+          if (result.fetch !is ChannelFetch.Refused) {
+            onChecked(result)
+            saves.add(result)
+          }
         }
-        answered += result.channelId
-        tally = tally.after(result.fetch)
-        if (result.fetch !is ChannelFetch.Refused) {
-          pending += result
-          onChecked(result)
-        }
-        if (pending.size >= RESULTS_PER_SAVE) save()
-        tally.stop == null
+        !offline && tally.stop == null
       }
-      save()
+      saves.flush()
       if (offline) {
         tried.removeAll(round.toSet() - answered)
-        onWaiting(true)
-        network.awaitOnline()
-        onWaiting(false)
+        waitForNetwork(network, onWaiting)
       }
     }
   } finally {
-    save()
+    ticker.cancel()
+    saves.flush()
   }
-  val stop = tally.stop ?: return RefreshResult.Done(tally.checked)
-  return RefreshResult.Stopped(stop, tally.checked, tally.retryAfterMs)
+  tally.stop?.let { RefreshResult.Stopped(it, tally.checked, tally.retryAfterMs) } ?: RefreshResult.Done(tally.checked)
+}
+
+private suspend fun waitForNetwork(network: NetworkWatch, onWaiting: (Boolean) -> Unit) {
+  onWaiting(true)
+  network.awaitOnline()
+  onWaiting(false)
+}
+
+/** Answers waiting to be saved: [add] saves once [RESULTS_PER_SAVE] are waiting, [flush] saves whatever is waiting. */
+private data class PendingSaves(val add: suspend (ChannelResult) -> Unit, val flush: suspend () -> Unit)
+
+private fun pendingSaves(record: suspend (List<ChannelResult>) -> Unit): PendingSaves {
+  val pending = mutableListOf<ChannelResult>()
+  val saving = Mutex()
+  // A save that has started always finishes, even when the refresh is paused meanwhile.
+  suspend fun flush() =
+    withContext(NonCancellable) {
+      saving.withLock {
+        if (pending.isNotEmpty()) {
+          val batch = pending.toList()
+          pending.clear()
+          record(batch)
+        }
+      }
+    }
+  return PendingSaves(
+    add = {
+      pending += it
+      if (pending.size >= RESULTS_PER_SAVE) flush()
+    },
+    flush = ::flush,
+  )
 }
 
 /**

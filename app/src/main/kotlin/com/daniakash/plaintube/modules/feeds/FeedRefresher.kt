@@ -51,6 +51,7 @@ private data class RefreshContext(
   val now: () -> Long,
   val random: Random,
   val zone: ZoneId,
+  val trace: (String) -> Unit,
 )
 
 /**
@@ -73,11 +74,16 @@ private suspend fun RefreshContext.checkDue(status: MutableState<FeedStatus>, bu
   val checks = library.channelChecks()
   val total = checks.followedCount()
   status.value = FeedStatus(running = true, checked = total - due, total = total)
+  var saved = SaveCounts(0, 0, 0)
+  var saves = 0
   val queue =
     CheckQueue(
       next = { limit, skip -> checks.due(now(), limit + skip.size).filterNot { it in skip }.take(limit) },
       record = { results ->
-        library.recordChecks(results, now(), random)
+        val counts = library.recordChecks(results, now(), random)
+        saved =
+          SaveCounts(saved.checks + counts.checks, saved.videos + counts.videos, saved.unchanged + counts.unchanged)
+        saves++
         settings.updateFeedLimits { it.afterRequests(results.size, localDay(now(), zone)) }
       },
     )
@@ -92,6 +98,13 @@ private suspend fun RefreshContext.checkDue(status: MutableState<FeedStatus>, bu
     ) {
       status.value = status.value.copy(checked = (status.value.checked + 1).coerceAtMost(total))
     }
+  val summary =
+    listOf(
+      "${saved.checks} checks saved in $saves saves",
+      "${saved.unchanged} unchanged",
+      "${saved.videos} video rows written",
+    )
+  trace("refresh $result: ${summary.joinToString(", ")}")
   val refused = (result as? RefreshResult.Stopped)?.takeIf { it.reason == StopReason.Refused }
   if (refused != null) {
     settings.updateFeedLimits {
@@ -123,8 +136,9 @@ fun feedRefresher(
   now: () -> Long = System::currentTimeMillis,
   random: Random = Random.Default,
   zone: ZoneId = ZoneId.systemDefault(),
+  trace: (String) -> Unit = {},
 ): FeedRefresher {
-  val context = RefreshContext(library, settings, source, network, now, random, zone)
+  val context = RefreshContext(library, settings, source, network, now, random, zone, trace)
   val status = mutableStateOf(FeedStatus())
   var job: Job? = null
 
