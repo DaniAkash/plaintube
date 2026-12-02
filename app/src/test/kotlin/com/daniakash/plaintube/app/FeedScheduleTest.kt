@@ -5,11 +5,15 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.LifecycleRegistry
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.daniakash.plaintube.modules.db.CreatorEntity
+import com.daniakash.plaintube.modules.db.VideoEntity
 import com.daniakash.plaintube.modules.feeds.FeedRefresher
 import com.daniakash.plaintube.modules.feeds.FeedStatus
 import com.daniakash.plaintube.testing.testGraph
+import kotlinx.coroutines.CompletableJob
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runCurrent
@@ -27,7 +31,7 @@ class FeedScheduleTest {
   @get:Rule val folder = TemporaryFolder()
 
   private val events = mutableListOf<String>()
-  private val running = mutableListOf<Job>()
+  private val running = mutableListOf<CompletableJob>()
   private val feeds =
     FeedRefresher(
       mutableStateOf(FeedStatus()),
@@ -52,9 +56,34 @@ class FeedScheduleTest {
     }
 
   private var onboarded = true
+  private val now = 100L * 24 * 60 * 60 * 1000
+
+  private suspend fun seedOldVideo() {
+    graph.library
+      .creators()
+      .upsert(listOf(CreatorEntity("UCa", "A", "https://www.youtube.com/channel/UCa", "Sky", 1, "takeout")))
+    graph.library
+      .videos()
+      .upsert(listOf(VideoEntity("old00000001", "Old", publishedAt = 5, creatorId = "UCa", fetchedAt = 1)))
+  }
+
+  private suspend fun feed() = graph.library.videos().observeFeed(limit = 10).first().map { it.id }
+
+  private suspend fun awaitEmptyFeed() {
+    graph.library.videos().observeFeed(limit = 10).first { it.isEmpty() }
+  }
 
   private fun TestScope.schedule() =
-    scheduleFeeds(owner.lifecycle, backgroundScope, graph, now = { 1 }, onboarded = { onboarded })
+    scheduleFeeds(
+      owner.lifecycle,
+      backgroundScope,
+      graph,
+      now = {
+        events += "clean up"
+        now
+      },
+      onboarded = { onboarded },
+    )
 
   private fun move(state: Lifecycle.State) {
     owner.lifecycle.currentState = state
@@ -98,5 +127,41 @@ class FeedScheduleTest {
       move(Lifecycle.State.STARTED)
       runCurrent()
       assertEquals(emptyList<String>(), events)
+    }
+
+  @Test
+  fun oldVideosAreDeletedOnceTheRefreshIsDone() =
+    runTest(StandardTestDispatcher()) {
+      seedOldVideo()
+      graph.screenDrawn.value = true
+      schedule()
+      move(Lifecycle.State.STARTED)
+      runCurrent()
+      assertEquals(listOf("start"), events)
+      assertEquals(listOf("old00000001"), feed())
+
+      running.single().complete()
+      awaitEmptyFeed()
+      assertEquals(listOf("start", "clean up"), events)
+    }
+
+  @Test
+  fun leavingDuringARefreshCleansNothingUpAndTheNextVisitCleansUpOnce() =
+    runTest(StandardTestDispatcher()) {
+      seedOldVideo()
+      graph.screenDrawn.value = true
+      schedule()
+      move(Lifecycle.State.STARTED)
+      runCurrent()
+      move(Lifecycle.State.CREATED)
+      runCurrent()
+      assertEquals(listOf("start", "pause"), events)
+      assertEquals(listOf("old00000001"), feed())
+
+      move(Lifecycle.State.STARTED)
+      runCurrent()
+      running.last().complete()
+      awaitEmptyFeed()
+      assertEquals(listOf("start", "pause", "start", "clean up"), events)
     }
 }
