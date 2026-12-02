@@ -77,7 +77,10 @@ class FeedRefresherTest {
     assertEquals(CheckStatus.Ok, alpha.lastStatus)
     assertEquals(1_000L, alpha.lastSuccessAt)
     assertEquals(400L, alpha.newestVideoAt)
-    assertEquals(1_000 + CHECK_INTERVAL_MS, alpha.nextDueAt)
+    assertTrue(
+      "a creator who uploaded today is checked again in about 6 hours",
+      alpha.nextDueAt - 1_000 in (5.4 * hour).toLong()..(6.6 * hour).toLong(),
+    )
     assertEquals(null, db.channelChecks().get("UChistory"))
     assertEquals(FeedStatus(), refresher.status.value)
   }
@@ -94,8 +97,25 @@ class FeedRefresherTest {
     refresher.refreshIfStale()?.join()
     assertEquals(emptyList<String>(), asked)
 
-    now += CHECK_INTERVAL_MS
+    now += 6 * hour
     refresher.refreshIfStale()?.join()
+    assertEquals(setOf("UCalpha", "UCbeta"), asked.toSet())
+  }
+
+  @Test
+  fun aPullWithinFifteenMinutesChecksNothingAlreadyChecked() = runTest {
+    seed()
+    var now = 1_000L
+    val refresher = feedRefresher(this, db, source, now = { now })
+    refresher.refreshIfStale()?.join()
+    asked.clear()
+
+    now += 10 * 60 * 1000
+    refresher.refreshNow()?.join()
+    assertEquals(emptyList<String>(), asked)
+
+    now += 6 * 60 * 1000
+    refresher.refreshNow()?.join()
     assertEquals(setOf("UCalpha", "UCbeta"), asked.toSet())
   }
 

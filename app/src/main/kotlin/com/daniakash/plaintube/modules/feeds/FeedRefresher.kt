@@ -56,7 +56,7 @@ private suspend fun RefreshContext.run(status: MutableState<FeedStatus>): Refres
   val queue =
     CheckQueue(
       next = { limit, skip -> checks.due(now(), limit + skip.size).filterNot { it in skip }.take(limit) },
-      record = { results -> library.recordChecks(results, now()) },
+      record = { results -> library.recordChecks(results, now(), random) },
     )
   val result =
     checkDueChannels(queue, source, random = random) {
@@ -68,7 +68,9 @@ private suspend fun RefreshContext.run(status: MutableState<FeedStatus>): Refres
 
 /**
  * Refreshes followed creators' uploads from [source] in [scope], one due channel at a time, so a refresh that is paused
- * or cut short carries on where it stopped. After YouTube refuses, further refreshes wait an hour, even when asked for.
+ * or cut short carries on where it stopped. Opening the app checks what is due; pulling to refresh also makes due every
+ * channel not checked in the last 15 minutes. After YouTube refuses, further refreshes wait an hour, even when asked
+ * for.
  */
 fun feedRefresher(
   scope: CoroutineScope,
@@ -82,14 +84,17 @@ fun feedRefresher(
   var job: Job? = null
   var refusedUntil = 0L
 
-  fun start(): Job? {
+  suspend fun dueFromPull() = library.channelChecks().dueNow(now(), checkedBefore = now() - PULL_RECHECK_MS)
+
+  fun start(pulled: Boolean): Job? {
     val running = job?.takeIf { it.isActive }
     return when {
-      running != null -> running
+      running != null -> running.also { if (pulled) scope.launch { dueFromPull() } }
       now() < refusedUntil -> null
       else ->
         scope
           .launch {
+            if (pulled) dueFromPull()
             val result = context.run(status)
             if ((result as? RefreshResult.Stopped)?.reason == StopReason.Refused) {
               refusedUntil = now() + REFUSED_COOLDOWN_MS
@@ -105,5 +110,10 @@ fun feedRefresher(
     if (status.value.running) status.value = FeedStatus()
   }
 
-  return FeedRefresher(status, refreshIfStale = ::start, refreshNow = ::start, ::pause)
+  return FeedRefresher(
+    status,
+    refreshIfStale = { start(pulled = false) },
+    refreshNow = { start(pulled = true) },
+    ::pause,
+  )
 }

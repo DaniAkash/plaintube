@@ -3,6 +3,7 @@ package com.daniakash.plaintube.modules.feeds
 import androidx.room.withTransaction
 import com.daniakash.plaintube.modules.db.PlainTubeDatabase
 import com.daniakash.plaintube.modules.db.VideoEntity
+import kotlin.random.Random
 
 private const val IDS_PER_QUERY = 500
 
@@ -33,11 +34,15 @@ suspend fun PlainTubeDatabase.storeFeedVideos(videos: List<FeedVideo>, now: Long
  * Saves a batch of answers in one transaction: the uploads they listed, and each channel's check row. Answers for
  * creators deleted meanwhile are dropped.
  */
-suspend fun PlainTubeDatabase.recordChecks(results: List<ChannelResult>, now: Long) = withTransaction {
+suspend fun PlainTubeDatabase.recordChecks(
+  results: List<ChannelResult>,
+  now: Long,
+  random: Random = Random.Default,
+) = withTransaction {
   val existing = channelChecks().existingCreators(results.map { it.channelId }).toSet()
   val kept = results.filter { it.channelId in existing }
   val videos = kept.flatMap { (it.fetch as? ChannelFetch.Videos)?.videos.orEmpty() }
   if (videos.isNotEmpty()) storeFeedVideos(videos, now)
   val previous = channelChecks().getAll(kept.map { it.channelId }).associateBy { it.creatorId }
-  channelChecks().upsert(kept.map { nextCheck(previous[it.channelId], it.channelId, it.fetch, now) })
+  channelChecks().upsert(kept.map { nextCheck(previous[it.channelId], it.channelId, it.fetch, now, random) })
 }

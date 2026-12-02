@@ -26,6 +26,13 @@ interface ChannelCheckDao {
 
   @Query("SELECT MAX(lastSuccessAt) FROM channel_check") suspend fun lastSuccessAt(): Long?
 
+  /** Makes every channel not checked since [checkedBefore] due at [now]. */
+  @Query(
+    "UPDATE channel_check SET nextDueAt = :now WHERE nextDueAt > :now " +
+      "AND (lastCheckedAt IS NULL OR lastCheckedAt < :checkedBefore)",
+  )
+  suspend fun dueNow(now: Long, checkedBefore: Long): Int
+
   @Query("SELECT COUNT(*) FROM creator WHERE followed = 1") suspend fun followedCount(): Int
 
   /** Which of [ids] are still creators, so answers for one deleted meanwhile are not saved. */
