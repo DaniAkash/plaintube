@@ -240,11 +240,12 @@ private fun Controls(queue: PlayQueue, playing: Boolean, actions: WatchActions) 
     horizontalArrangement = Arrangement.spacedBy(6.dp),
     verticalAlignment = Alignment.CenterVertically,
   ) {
-    PlainIconButton(LucideChevronDown, "Dock the player", actions.onDock)
-    PlainIconButton(LucideSkipBack, "Previous video", { actions.onStep(-1) }, enabled = queue.hasPrevious)
-    PlainIconButton(if (playing) LucidePause else LucidePlay, if (playing) "Pause" else "Play", actions.onTogglePlay)
-    PlainIconButton(LucideSkipForward, "Next video", { actions.onStep(1) }, enabled = queue.hasNext)
-    Spacer(Modifier.weight(1f))
+    Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+      PlainIconButton(LucideChevronDown, "Dock the player", actions.onDock)
+      PlainIconButton(LucideSkipBack, "Previous video", { actions.onStep(-1) }, enabled = queue.hasPrevious)
+      PlainIconButton(if (playing) LucidePause else LucidePlay, if (playing) "Pause" else "Play", actions.onTogglePlay)
+      PlainIconButton(LucideSkipForward, "Next video", { actions.onStep(1) }, enabled = queue.hasNext)
+    }
     Key(
       "Open in YouTube",
       onClick = { actions.onOpenInYouTube(queue.current) },
