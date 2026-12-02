@@ -18,7 +18,7 @@ These limits are PlainTube's choice, not YouTube's. The YouTube app has the full
 
 PlainTube has no server and no API key. To find new videos it reads each followed creator's public channel feed (`youtube.com/feeds/videos.xml`) on the phone, only when you open the app and the lists are more than six hours old, or when you pull to refresh. It never refreshes in the background, and it fetches a few channels at a time with short pauses in between. Thumbnails load from YouTube's image server.
 
-This feed is public but not documented as part of YouTube API Services. A request asking YouTube for written permission to use it, through the YouTube API Services compliance process, is open. If YouTube says no, the feed will be replaced or removed.
+This feed is public but not documented as part of YouTube API Services. Before the first release, YouTube will be asked for written permission to use it through the YouTube API Services compliance process. If YouTube says no, the feed will be replaced or removed.
 
 ## Privacy
 
