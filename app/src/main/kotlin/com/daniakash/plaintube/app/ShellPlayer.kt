@@ -111,9 +111,7 @@ fun ShellWatch(
       onReplay = controller.replay,
       onJump = controller.jump,
       onPlay = { id, folderId -> controller.play(PlayRequest(listOf(id), folderId = folderId)) },
-      onPlayNext = { id ->
-        snackbars.show(if (controller.playNext(id)) "Plays next" else "Already in your queue", null)
-      },
+      onPlayNext = { id -> snackbars.show(if (controller.playNext(id)) "Plays next" else "Already queued", null) },
       onQueueFolder = { summary ->
         scope.launch {
           val ids = library.videos().idsInFolder(summary.folder.id)

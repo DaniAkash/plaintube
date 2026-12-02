@@ -66,7 +66,7 @@ class FoldersScreenTest {
   fun noFoldersOffersToCreateOne() {
     launch {}
     compose.awaitNode(hasText("No folders yet"))
-    compose.onNodeWithText("Create a folder").performClick()
+    compose.onNodeWithText("New folder").performClick()
     compose.awaitNode(isHeading("New folder"))
   }
 
@@ -78,10 +78,10 @@ class FoldersScreenTest {
       file(ids[0], 0)
       seedVideo("a1aaaaaaaaa", "Rockets", "UCtest0", at = 300, seconds = 100)
     }
-    compose.awaitNode(hasText("1 creator unsorted. File them now?"))
-    compose.onNode(hasText("Code") and hasText("0 creators, 0 videos")).assertExists()
+    compose.awaitNode(hasText("1 unsorted channel"))
+    compose.onNode(hasText("Code") and hasText("0 channels, 0 videos")).assertExists()
     compose.onNodeWithContentDescription("Previous folder").performClick()
-    compose.awaitNode(hasText("1 creator, 1 video"))
+    compose.awaitNode(hasText("1 channel, 1 video"))
     compose.onNode(hasText("Play all") and hasRole(Role.Button)).performClick()
     compose.waitUntil(5_000) { plays.isNotEmpty() }
     assertEquals(listOf("a1aaaaaaaaa"), plays.single().videoIds)
@@ -97,7 +97,7 @@ class FoldersScreenTest {
       seedCreators("Alpha")
       seedFolders("Curiosity", "Code")
     }
-    compose.awaitNode(hasText("1 creator unsorted. File them now?"))
+    compose.awaitNode(hasText("1 unsorted channel"))
     compose.onNode(hasText("Code") and hasRole(Role.Button)).performScrollTo().performClick()
     compose.awaitNode(isHeading("Code"))
   }
@@ -129,7 +129,7 @@ class FoldersScreenTest {
   private fun folderOrder() = runBlocking { graph.library.folders().observeSummaries().first().map { it.folder.name } }
 
   private fun card(name: String) =
-    compose.onNode(hasText(name) and hasRole(Role.Button) and hasText("creators", substring = true))
+    compose.onNode(hasText(name) and hasRole(Role.Button) and hasText("channels", substring = true))
 
   @Test
   fun screenReadersMoveAFolderAndHomesTabsFollow() {

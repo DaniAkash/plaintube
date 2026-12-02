@@ -5,7 +5,6 @@ import androidx.compose.runtime.rememberCoroutineScope
 import com.daniakash.plaintube.app.Creator
 import com.daniakash.plaintube.app.DebugLinks
 import com.daniakash.plaintube.app.History
-import com.daniakash.plaintube.app.ImportPick
 import com.daniakash.plaintube.app.Navigator
 import com.daniakash.plaintube.app.PlaylistDetail
 import com.daniakash.plaintube.app.SortCreators
@@ -28,7 +27,6 @@ fun LibraryRoute(nav: Navigator) {
     LibraryActions(
       onWatchLater = { scope.launch { nav.go(PlaylistDetail(db.ensureWatchLater().id)) } },
       onHistory = { nav.go(History) },
-      onReimport = { nav.go(ImportPick) },
       onSort = { nav.go(SortCreators) },
       onCreator = { nav.go(Creator(it)) },
       onShow = { creator -> showChannel(scope, db, snackbars, creator.id, creator.name) },

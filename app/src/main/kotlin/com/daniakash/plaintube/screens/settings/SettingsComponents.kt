@@ -168,7 +168,7 @@ fun PictureInPictureRow(checked: Boolean, onCheckedChange: (Boolean) -> Unit) {
         style = MaterialTheme.typography.bodyLarge.copy(fontWeight = MaterialTheme.typography.labelLarge.fontWeight),
       )
       Text(
-        "Android 12 and later. Leave the app and the video keeps playing in a small window you can see.",
+        "Keep watching in a small window when you leave the app.",
         style = MaterialTheme.typography.bodySmall,
         color = colors.muted,
       )

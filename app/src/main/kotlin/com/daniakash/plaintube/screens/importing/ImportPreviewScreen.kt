@@ -35,7 +35,7 @@ import com.daniakash.plaintube.ui.icons.LucideChevronLeft
 
 /** The four views of an export before it is added. */
 enum class PreviewTab(val label: String) {
-  Creators("Creators"),
+  Creators("Channels"),
   Playlists("Playlists"),
   History("History"),
   Files("Files"),
@@ -59,7 +59,7 @@ fun ImportPreviewScreen(
     scrollable = false,
     footer = {
       Key(
-        "Add ${plural(count, "creator")}",
+        "Add ${plural(count, "channel")}",
         onClick = actions.onAdd,
         style = KeyStyle.Primary,
         size = KeySize.Wide,
@@ -94,9 +94,9 @@ private fun LazyListScope.previewHeader(draft: ImportDraft, tab: PreviewTab, act
   item {
     PlainIconButton(LucideChevronLeft, "Back", actions.onBack)
     Spacer(Modifier.height(12.dp))
-    PageTitle("Here is what we found")
+    PageTitle("Review your import")
     PageSub(
-      "Read from your file on this phone. Switch off anyone you no longer follow.",
+      "Turn off channels you no longer follow.",
       size = 14.sp,
     )
   }
@@ -126,10 +126,9 @@ private fun LazyListScope.historyRows(draft: ImportDraft, now: Long, onKeepHisto
   }
   item {
     SwitchRow(
-      "Mark what I already watched",
+      "Mark videos I've watched",
       checked = draft.keepHistory,
       onCheckedChange = onKeepHistory,
-      detail = "Kept on this phone only.",
     )
   }
   items(history.take(HISTORY_SAMPLE)) { HistoryRow(it, now) }

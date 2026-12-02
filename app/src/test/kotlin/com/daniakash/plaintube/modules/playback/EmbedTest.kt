@@ -52,7 +52,7 @@ class EmbedTest {
     assertEquals(playerErrorReason(101), playerErrorReason(150))
     assertEquals("YouTube didn't accept PlainTube's player for this video.", playerErrorReason(153))
     assertEquals(playerErrorReason(152), playerErrorReason(153))
-    assertEquals("The link to this video isn't valid.", playerErrorReason(2))
+    assertEquals("This video link isn't valid.", playerErrorReason(2))
     assertEquals("YouTube's player stopped with error 7.", playerErrorReason(7))
   }
 

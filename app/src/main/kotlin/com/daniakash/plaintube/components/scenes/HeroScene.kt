@@ -41,11 +41,11 @@ private data class HeroFolder(
 private val HeroCamera = SceneCamera(y = 0.7f, z = 6.7f, lookY = 0.34f)
 private val Trio =
   listOf(
-    HeroFolder("Code", FolderColor.Sky, "12 creators", x = -0.72f, y = 0.98f, z = -1.1f, ry = 0.38f, rz = 0.05f),
+    HeroFolder("Code", FolderColor.Sky, "12 channels", x = -0.72f, y = 0.98f, z = -1.1f, ry = 0.38f, rz = 0.05f),
     HeroFolder(
       "Kitchen",
       FolderColor.Tangerine,
-      "6 creators",
+      "6 channels",
       x = 0.7f,
       y = 0.74f,
       z = -0.45f,
@@ -55,7 +55,7 @@ private val Trio =
     HeroFolder(
       "Curiosity",
       FolderColor.Sunflower,
-      "9 creators",
+      "9 channels",
       x = -0.06f,
       y = 0.08f,
       z = 0.55f,

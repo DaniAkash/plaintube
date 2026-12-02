@@ -71,11 +71,11 @@ fun sinceText(at: Long, now: Long): String {
 /** The one line Home shows about checking for new videos. */
 fun statusLine(status: FeedStatus, now: Long): StatusLine {
   val progress = if (status.total > 0) status.checked.toFloat() / status.total else 0f
-  val count = "${status.checked} of ${status.total} up to date"
+  val count = "${status.checked} of ${status.total}"
   return when {
     status.running && status.waitingForNetwork -> StatusLine("Waiting for a connection \u00b7 $count", progress)
     status.running -> StatusLine("Checking for new videos \u00b7 $count", progress)
-    status.stopped == StopReason.Refused -> StatusLine("Paused, YouTube asked to slow down", null, error = true)
+    status.stopped == StopReason.Refused -> StatusLine("Paused at YouTube's request", null, error = true)
     status.stopped == StopReason.Failing ->
       StatusLine("Couldn't reach YouTube. Pull down to try again.", null, error = true)
     status.updatedAt != null -> StatusLine("Updated ${sinceText(status.updatedAt, now)}", null)
@@ -121,7 +121,7 @@ fun RefreshStatusLine(status: FeedStatus, now: Long, modifier: Modifier = Modifi
 @Composable
 fun VideoCard(card: FeedCard, now: Long, onPlay: () -> Unit, onCreator: (() -> Unit)?, modifier: Modifier = Modifier) {
   val colors = plainTubeColors
-  val title = card.title.ifBlank { "Title loads when you are online" }
+  val title = card.title.ifBlank { "Title not loaded yet" }
   val name = card.creatorName.orEmpty()
   Column(modifier.pressTilt().fillMaxWidth()) {
     VideoThumb(
@@ -142,7 +142,7 @@ fun VideoCard(card: FeedCard, now: Long, onPlay: () -> Unit, onCreator: (() -> U
           colors.folders.getValue(folderColorOf(card.creatorColor.orEmpty())),
           modifier =
             Modifier.clip(CircleShape).clickable(role = Role.Button, onClick = onCreator).semantics {
-              contentDescription = name.ifEmpty { "Creator" }
+              contentDescription = name.ifEmpty { "Channel" }
             },
         )
       }
@@ -170,7 +170,7 @@ fun VideoCard(card: FeedCard, now: Long, onPlay: () -> Unit, onCreator: (() -> U
 /** A narrow card for the pick-up row: still with a progress bar, title, creator and age. */
 @Composable
 fun SmallVideoCard(card: FeedCard, now: Long, onPlay: () -> Unit, modifier: Modifier = Modifier) {
-  val title = card.title.ifBlank { "Title loads when you are online" }
+  val title = card.title.ifBlank { "Title not loaded yet" }
   Column(
     modifier.pressTilt().clickable(role = Role.Button, onClickLabel = "Play $title", onClick = onPlay),
   ) {

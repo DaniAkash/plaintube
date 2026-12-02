@@ -1,22 +1,22 @@
 # PlainTube
 
-PlainTube is an Android app for watching the YouTube creators you already follow, and nothing else. You bring your subscriptions over from a Google Takeout export, sort the creators into folders, and watch their latest videos newest first.
+PlainTube is an Android app for watching the YouTube channels you already follow, and nothing else. You bring your subscriptions over from a Google Takeout export, sort the channels into folders, and watch their latest videos newest first.
 
 PlainTube works with YouTube. It uses YouTube API Services and is not affiliated with or endorsed by YouTube or Google.
 
-## What it is, and what it is not
+## What it does
 
-- **No algorithm.** Upload date is the whole ranking. There is no recommendation, no trending page and no autoplay spiral.
+- **Newest first.** Videos are listed by upload date. PlainTube shows no recommendations or trending videos.
 - **No Shorts.** Videos YouTube serves as Shorts are left out of every feed.
-- **Your folders.** Creators live in folders you name, such as Kitchen, Code or Wind down. Play a folder, or browse its newest videos.
-- **YouTube's own player.** Videos play in the official embedded player, with its controls and its ads, never smaller than YouTube allows inside the app. It docks while you browse and pauses when you leave the app or turn the screen off. Picture-in-picture is an option on Android 12 and later, off by default.
+- **Your folders.** Channels live in folders you name, such as Kitchen, Code or Wind down, in the order you drag them into. Play a folder, or browse its newest videos. A channel can be hidden and brought back, and a new one added from its channel link.
+- **YouTube's own player.** Videos play in the official embedded player, with its controls and its ads, never smaller than YouTube allows inside the app. It docks while you browse and pauses when it is out of sight. On Android 12 and later, leaving the app moves the video to picture-in-picture. You can turn this off in settings.
 - **The YouTube app is one tap away.** Any video can be opened in the YouTube app, where Premium features such as background play work.
 
 These limits are PlainTube's choice, not YouTube's. The YouTube app has the full experience.
 
 ## How videos are fetched
 
-PlainTube has no server and no API key. To find new videos it reads each followed creator's public channel feed (`youtube.com/feeds/videos.xml`) on the phone, and only while the app is open. Each creator has its own next check: every 6 hours when their newest upload is under 2 days old, daily under 14 days, every 3 days under 90 days, and weekly for quiet channels. Opening the app checks the creators that are due, oldest first; pulling to refresh also checks any creator not checked in the last 15 minutes. Leaving the app pauses checking, and the next open carries on with what is still due instead of starting over. It never refreshes in the background. Thumbnails load from YouTube's image server.
+PlainTube has no server and no API key. To find new videos it reads each followed channel's public channel feed (`youtube.com/feeds/videos.xml`) on the phone, and only while the app is open. Each channel has its own next check: every 6 hours when their newest upload is under 2 days old, daily under 14 days, every 3 days under 90 days, and weekly for quiet channels. Opening the app checks the channels that are due, oldest first; pulling to refresh also checks any channel not checked in the last 15 minutes. Leaving the app pauses checking, and the next open carries on with what is still due instead of starting over. It never refreshes in the background. Thumbnails load from YouTube's image server.
 
 Checking is kept light: 3 channels at a time with short random pauses and a longer rest every 50, at most 300 channels each time the app opens and 2,500 requests a day. A channel that fails waits longer after each failure, up to a day. If YouTube answers 403 or 429, checking stops and waits at least an hour, doubling with each refusal in a row up to a day, or as long as YouTube's Retry-After asks; that pause is saved, so restarting the app does not lift it. While the phone is offline, checking waits for the connection instead of counting failures. A feed that lists exactly what it did last time writes nothing to the library.
 
@@ -24,7 +24,7 @@ This feed is public but not documented as part of YouTube API Services. Before t
 
 ## Privacy
 
-Everything PlainTube keeps (your library, folders, playlists, history and settings) stays on your phone. There is no account, no analytics, no crash reporting and no ads SDK. Cookies are off in the player, and every video is treated as made for kids for tracking purposes. Read [PRIVACY.md](PRIVACY.md) and [TERMS.md](TERMS.md) for the details.
+Everything PlainTube keeps (your library, folders, playlists, history and settings) stays on your phone. PlainTube has no account, analytics, crash reporting or ads SDK. Cookies are off in the player, and every video is treated as made for kids for tracking purposes. Read [PRIVACY.md](PRIVACY.md) and [TERMS.md](TERMS.md) for the details.
 
 ## Building
 

@@ -22,9 +22,9 @@ fun zipEntries(input: InputStream): Sequence<Pair<String, InputStream>> = sequen
 
 private fun unreadableReason(files: List<PickedFile>): String =
   if (files.any { Tarball.containsMatchIn(it.name) }) {
-    "PlainTube reads .zip, not .tgz. In Takeout, choose the .zip file type and export again."
+    "PlainTube needs a .zip file. Export again and choose .zip."
   } else {
-    "That file has nothing to read. Pick your Takeout .zip, or a .csv, .json or .html file from inside it."
+    "PlainTube can't read this file. Choose your Takeout .zip."
   }
 
 private fun entriesOf(file: PickedFile): Sequence<Pair<String, InputStream>> =
@@ -38,7 +38,7 @@ private fun summarizeFiles(files: List<PickedFile>, knownShorts: Set<String>): T
   try {
     summarizeTakeout(files.asSequence().flatMap(::entriesOf), knownShorts)
   } catch (_: ZipException) {
-    throw TakeoutReadError("That zip could not be opened. Download it from Takeout again and retry.")
+    throw TakeoutReadError("This .zip won't open. Download it from Takeout again.")
   }
 
 /** Reads what the user picked: a Takeout zip, or loose files from inside one. */
@@ -48,7 +48,7 @@ fun readPicked(files: List<PickedFile>, knownShorts: Set<String> = emptySet()): 
   val summary = summarizeFiles(readable, knownShorts)
   if (summary.isEmpty) {
     throw TakeoutReadError(
-      "We could not find YouTube data in that file. Check that YouTube and YouTube Music was ticked in Takeout.",
+      "This file has no YouTube data. In Takeout, select YouTube and YouTube Music.",
     )
   }
   return summary

@@ -27,4 +27,4 @@ fun mosaicSlots(videoIds: List<String>): List<String?> =
   else videoIds.take(COVER_SLOTS) + List(COVER_SLOTS - videoIds.size.coerceAtMost(COVER_SLOTS)) { null }
 
 /** Takeout playlists say where they came from; the rest are the user's own. */
-fun playlistBadge(source: String): String = if (source == "takeout") "Takeout" else "Yours"
+fun playlistBadge(source: String): String? = if (source == "takeout") "Imported" else null

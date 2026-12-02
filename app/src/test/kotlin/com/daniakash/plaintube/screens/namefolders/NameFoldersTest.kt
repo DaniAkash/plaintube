@@ -43,7 +43,7 @@ class NameFoldersTest {
     graph = testGraph(folder.root)
     graph.seedCreators("Alpha", "Beta", "Gamma")
     compose.setContent { TestApp(graph, start = NameFolders) }
-    compose.awaitNode(hasText("Sort 3 creators"))
+    compose.awaitNode(hasText("Sort 3 channels"))
   }
 
   private val field = hasSetTextAction() and hasContentDescription("Folder name")
@@ -51,18 +51,18 @@ class NameFoldersTest {
   @Test
   fun startersAndTypedNamesBecomeFolders() {
     launch()
-    compose.onNodeWithText("Sort 3 creators").assertIsNotEnabled()
+    compose.onNodeWithText("Sort 3 channels").assertIsNotEnabled()
     compose.onNode(hasText("Curiosity") and hasRole(Role.Tab)).performClick()
-    compose.awaitNode(hasText("0 creators, 0 videos"))
+    compose.awaitNode(hasText("0 channels, 0 videos"))
     compose.onNode(hasText("Curiosity") and hasRole(Role.Tab)).assertDoesNotExist()
 
     compose.onNode(field).performTextInput("Late night")
     compose.onNode(hasText("Add") and hasRole(Role.Button)).performClick()
     compose.awaitNode(hasText("Late night"))
     assertEquals(listOf("Curiosity", "Late night"), graph.folderNames())
-    compose.onNodeWithText("Sort 3 creators").assertIsEnabled()
+    compose.onNodeWithText("Sort 3 channels").assertIsEnabled()
 
-    compose.onNodeWithText("Sort 3 creators").performClick()
+    compose.onNodeWithText("Sort 3 channels").performClick()
     compose.awaitNode(isHeading("Where does Alpha go?"))
   }
 

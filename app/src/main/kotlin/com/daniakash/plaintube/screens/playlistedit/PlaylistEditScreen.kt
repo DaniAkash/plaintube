@@ -64,8 +64,8 @@ import com.daniakash.plaintube.ui.theme.plainTubeColors
 import com.daniakash.plaintube.ui.theme.shadowS1
 
 /**
- * Builds a playlist: its name, the videos in it with move and remove, Play this playlist, then the user's own library
- * to add from, searchable and filtered by folder.
+ * Builds a playlist: its name, the videos in it with move and remove, Play, then the user's own library to add from,
+ * searchable and filtered by folder.
  */
 @Composable
 fun PlaylistEditScreen(
@@ -80,7 +80,7 @@ fun PlaylistEditScreen(
   LazyColumn(modifier.fillMaxSize(), contentPadding = PaddingValues(start = 14.dp, end = 14.dp, bottom = 24.dp)) {
     item(key = "head") { Head(playlist, data.items, actions) }
     if (data.items.isEmpty()) {
-      item(key = "empty") { Note("Tap the plus on any video below to stack it here.") }
+      item(key = "empty") { Note("Tap + on a video below to add it.") }
     } else {
       itemsIndexed(data.items, key = { _, row -> "in-${row.video.id}" }) { index, row ->
         PlaylistItem(row, index, data.items.size, now, actions)
@@ -88,7 +88,7 @@ fun PlaylistEditScreen(
     }
     item(key = "play") {
       Key(
-        "Play this playlist",
+        "Play",
         actions.onPlay,
         Modifier.padding(top = 12.dp),
         KeyStyle.Primary,
@@ -130,7 +130,7 @@ private fun LazyListScope.addSection(
 ) {
   item(key = "add-head") {
     Column {
-      Section("Add videos", "From your library only.", Modifier.padding(top = 6.dp))
+      Section("Add videos", null, Modifier.padding(top = 6.dp))
       NameField(
         filter.text,
         { actions.onFilter(filter.copy(text = it)) },
@@ -143,7 +143,7 @@ private fun LazyListScope.addSection(
     }
   }
   if (data.results.isEmpty()) {
-    item(key = "no-results") { Note("Nothing in your library matches that.") }
+    item(key = "no-results") { Note("No matches.") }
   } else {
     items(data.results, key = { "lib-${it.video.id}" }) { row ->
       val on = row.video.id in inside
@@ -237,11 +237,11 @@ private fun AddButton(on: Boolean, onToggle: () -> Unit) {
 }
 
 @Composable
-private fun Section(title: String, detail: String, modifier: Modifier = Modifier) {
+private fun Section(title: String, detail: String?, modifier: Modifier = Modifier) {
   val colors = plainTubeColors
   Row(modifier.fillMaxWidth().padding(top = 18.dp, bottom = 10.dp), verticalAlignment = Alignment.Bottom) {
     Text(title, style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f).semantics { heading() })
-    Text(detail, style = MaterialTheme.typography.bodySmall, color = colors.faint)
+    if (detail != null) Text(detail, style = MaterialTheme.typography.bodySmall, color = colors.faint)
   }
 }
 

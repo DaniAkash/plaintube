@@ -139,7 +139,7 @@ class HomeScreenTest {
     compose.waitUntil(PAGED) { visiblePlays() == listOf("Play Bread") }
 
     compose.onNode(hasText("Empty") and hasRole(Role.Tab)).performClick()
-    compose.awaitNode(hasText("This folder has no creators. Add some from Folders."), PAGED)
+    compose.awaitNode(hasText("No channels in this folder. Add some from Folders."), PAGED)
 
     compose.onNode(hasText("All") and hasRole(Role.Tab)).performClick()
     compose.waitUntil(PAGED) { visiblePlays() == listOf("Play Rockets", "Play Bread") }
@@ -207,14 +207,13 @@ class HomeScreenTest {
   }
 
   @Test
-  fun youTubeGetsCreditAtTheEndOfTheFeed() {
+  fun youTubeIsNamedAsTheSourceUnderTheTabs() {
     launch()
     compose.awaitNode(hasContentDescription("Play Rockets"), PAGED)
+    compose.onNodeWithContentDescription("Videos from YouTube. Opens YouTube.").assertHasClickAction()
     compose
       .onNode(hasScrollToKeyAction() and SemanticsMatcher.keyIsDefined(SemanticsProperties.VerticalScrollAxisRange))
-      .performScrollToNode(hasContentDescription("developed with YouTube, opens YouTube"))
-    compose.onNodeWithContentDescription("developed with YouTube, opens YouTube").assertHasClickAction()
-    compose.onNodeWithText("That is everything from your creators. Nothing else gets added.").assertExists()
+      .performScrollToNode(hasText("That's everything."))
   }
 
   @Test
@@ -226,14 +225,14 @@ class HomeScreenTest {
     assertEquals("Updated 5 min ago", statusLine(FeedStatus(updatedAt = now - 5 * minute), now).text)
     assertEquals("Updated 3 h ago", statusLine(FeedStatus(updatedAt = now - 200 * minute), now).text)
     val running = statusLine(FeedStatus(running = true, checked = 250, total = 1000), now)
-    assertEquals("Checking for new videos \u00b7 250 of 1000 up to date", running.text)
+    assertEquals("Checking for new videos \u00b7 250 of 1000", running.text)
     assertEquals(0.25f, running.progress)
     assertEquals(
-      "Waiting for a connection \u00b7 250 of 1000 up to date",
+      "Waiting for a connection \u00b7 250 of 1000",
       statusLine(FeedStatus(running = true, checked = 250, total = 1000, waitingForNetwork = true), now).text,
     )
     val paused = statusLine(FeedStatus(stopped = StopReason.Refused, updatedAt = now), now)
-    assertEquals("Paused, YouTube asked to slow down", paused.text)
+    assertEquals("Paused at YouTube's request", paused.text)
     assertEquals(true, paused.error)
     assertEquals(
       "Couldn't reach YouTube. Pull down to try again.",

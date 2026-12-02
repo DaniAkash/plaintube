@@ -63,7 +63,7 @@ private fun SheetDeps.flipWatchLater(id: String) {
   }
 }
 
-/** The video menu, Save to a folder and the YouTube app handoff, as sheets over the current screen. */
+/** The video menu, Save to folder and the YouTube app handoff, as sheets over the current screen. */
 @Composable
 fun rememberVideoActions(
   library: PlainTubeDatabase,
@@ -107,7 +107,7 @@ private fun ColumnScope.MenuContent(id: String, deps: SheetDeps) {
           if (deps.controller.queue == null) {
             deps.play(PlayRequest(listOf(id)))
           } else {
-            deps.snackbars.show(if (deps.controller.playNext(id)) "Plays next" else "Already in your queue", null)
+            deps.snackbars.show(if (deps.controller.playNext(id)) "Plays next" else "Already queued", null)
           }
         },
         onAddToPlaylist = { deps.sheets.open { AddToPlaylistContent(id, deps) } },

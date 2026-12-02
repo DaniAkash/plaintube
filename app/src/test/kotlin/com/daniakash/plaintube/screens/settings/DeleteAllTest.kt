@@ -68,8 +68,8 @@ class DeleteAllTest {
     launch()
     deleteRow().performScrollTo().performClick()
     compose.awaitNode(isHeading("Delete all PlainTube data?"))
-    compose.onNode(hasText("It does not change anything stored by YouTube", substring = true)).assertExists()
-    compose.onNode(hasText("Keep it") and hasRole(Role.Button)).performClick()
+    compose.onNode(hasText("Your YouTube data is not affected.", substring = true)).assertExists()
+    compose.onNode(hasText("Cancel") and hasRole(Role.Button)).performClick()
     compose.waitUntil(5_000) {
       compose.onAllNodes(isHeading("Delete all PlainTube data?")).fetchSemanticsNodes().isEmpty()
     }
@@ -81,10 +81,10 @@ class DeleteAllTest {
     launch()
     deleteRow().performScrollTo().performClick()
     compose.awaitNode(isHeading("Delete all PlainTube data?"))
-    compose.onNode(hasText("Delete everything") and hasRole(Role.Button)).performClick()
+    compose.onNode(hasText("Delete") and hasRole(Role.Button)).performClick()
 
-    compose.awaitNode(hasText("All PlainTube data deleted from this phone"))
-    compose.awaitNode(hasText("Import my subscriptions") and hasRole(Role.Button))
+    compose.awaitNode(hasText("PlainTube data deleted"))
+    compose.awaitNode(hasText("Get started") and hasRole(Role.Button))
     runBlocking {
       assertTrue(graph.library.creators().all().isEmpty())
       assertTrue(graph.library.library().folders().isEmpty())

@@ -25,6 +25,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.daniakash.plaintube.components.attribution.FromYouTube
 import com.daniakash.plaintube.components.controls.Key
 import com.daniakash.plaintube.components.controls.KeySize
 import com.daniakash.plaintube.components.controls.KeyStyle
@@ -71,7 +72,7 @@ fun CreatorScreen(
           Key("Hide", onClick = actions.onHide, style = KeyStyle.Ghost, modifier = Modifier.weight(1f))
         }
         Key(
-          "Remove from PlainTube",
+          "Remove",
           onClick = actions.onRemove,
           style = KeyStyle.Ghost,
           modifier = Modifier.weight(1f),
@@ -103,6 +104,7 @@ private fun LazyGridScope.creatorHeader(
           textAlign = TextAlign.Center,
         )
         Text(creator.id, style = MonoStyle.copy(fontSize = 11.sp), color = colors.faint)
+        FromYouTube()
         if (creator.hidden) HiddenNote(actions.onShow)
         if (gone) {
           Text(
@@ -113,7 +115,7 @@ private fun LazyGridScope.creatorHeader(
           )
         }
       }
-      Section("In these folders")
+      Section("Folders")
       FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         folders.forEach { summary ->
           val id = summary.folder.id
@@ -167,13 +169,6 @@ private fun Section(title: String, modifier: Modifier = Modifier) {
 @Composable
 private fun NoVideos() {
   Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-    Text("No videos saved yet", style = MaterialTheme.typography.titleSmall)
-    Text(
-      "New uploads arrive from this channel's public feed when you are online. No sign-in needed.",
-      style = MaterialTheme.typography.bodyMedium,
-      color = plainTubeColors.muted,
-      textAlign = TextAlign.Center,
-      modifier = Modifier.padding(top = 4.dp),
-    )
+    Text("No videos yet", style = MaterialTheme.typography.titleSmall)
   }
 }

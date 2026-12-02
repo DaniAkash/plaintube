@@ -6,6 +6,7 @@ import androidx.activity.ComponentActivity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isSelected
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
@@ -53,12 +54,13 @@ class SettingsScreenTest {
   @Test
   fun saysWhatPlainTubeIsAndIsNot() {
     launch()
-    compose.onNodeWithText("Works with YouTube. Not affiliated with or endorsed by YouTube.").assertExists()
-    compose.onNode(hasText("Our limits, not YouTube's", substring = true)).assertExists()
-    compose.onNode(hasText("refreshed at least every 30 days", substring = true)).assertExists()
-    compose.onNode(hasText("Nothing runs in the background", substring = true)).assertExists()
-    compose.onNode(hasText("checking pauses for at least an hour", substring = true)).assertExists()
-    compose.onNode(hasText("developed with YouTube") and hasRole(Role.Button)).assertExists()
+    compose.onNodeWithText("PlainTube is not affiliated with or endorsed by YouTube.").assertExists()
+    compose.onNode(hasText("This limit is PlainTube's choice, not YouTube's.", substring = true)).assertExists()
+    compose.onNode(hasText("Open YouTube") and hasRole(Role.Button)).assertExists()
+    compose.onNode(hasText("public feed on youtube.com while the app is open", substring = true)).assertExists()
+    compose
+      .onNode(hasContentDescription("developed with YouTube, opens YouTube") and hasRole(Role.Button))
+      .assertExists()
   }
 
   @Test

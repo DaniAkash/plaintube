@@ -49,7 +49,7 @@ fun ImportPickScreen(
 ) {
   OnboardingPage(modifier = modifier, onBack = onBack) {
     PageTitle("Choose your Takeout file")
-    PageSub("It stays on this phone. Nothing gets uploaded, and there is no account to create.")
+    PageSub("PlainTube reads it on this phone. Nothing is uploaded.")
     DropZone(reading, onChoose)
     if (error != null) ErrorNote(error)
   }

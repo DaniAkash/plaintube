@@ -79,10 +79,10 @@ class SearchScreenTest {
     compose.awaitNode(hasText("Alpha") and hasText("Curiosity") and hasRole(Role.Button))
 
     search("cur")
-    compose.awaitNode(hasText("Curiosity") and hasText("1 creator, 1 video") and hasRole(Role.Button))
+    compose.awaitNode(hasText("Curiosity") and hasText("1 channel, 1 video") and hasRole(Role.Button))
 
     search("zzz")
-    compose.awaitNode(hasText("Nothing in your library matches “zzz”."))
+    compose.awaitNode(hasText("No matches for “zzz”."))
 
     search("co")
     compose.awaitNode(hasText("Code") and hasRole(Role.Button))

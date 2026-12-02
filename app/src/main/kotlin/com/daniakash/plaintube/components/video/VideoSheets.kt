@@ -81,8 +81,8 @@ fun ColumnScope.VideoMenuSheet(title: String, creatorName: String?, marks: Video
   SheetHeading(title, creatorName, size = 17f)
   Column(Modifier.padding(top = 6.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
     MenuRow(LucideSkipForward, "Play next", actions.onPlayNext)
-    MenuRow(LucideListPlus, "Add to a playlist", actions.onAddToPlaylist)
-    MenuRow(LucideFolder, "Save to a folder", actions.onSaveToFolder)
+    MenuRow(LucideListPlus, "Add to playlist", actions.onAddToPlaylist)
+    MenuRow(LucideFolder, "Save to folder", actions.onSaveToFolder)
     MenuRow(
       LucideClock,
       if (marks.inWatchLater) "Remove from Watch later" else "Watch later",
@@ -91,20 +91,20 @@ fun ColumnScope.VideoMenuSheet(title: String, creatorName: String?, marks: Video
     MenuRow(LucideCheck, if (marks.watched) "Mark as not watched" else "Mark as watched", actions.onToggleWatched)
     if (actions.onCreator != null && creatorName != null) MenuRow(LucideUser, "Go to $creatorName", actions.onCreator)
     if (actions.onHideChannel != null) MenuRow(LucideBan, "Hide channel", actions.onHideChannel)
-    MenuRow(LucideExternalLink, "Open in the YouTube app", actions.onOpenInYouTube)
+    MenuRow(LucideExternalLink, "Open in YouTube", actions.onOpenInYouTube)
   }
 }
 
-/** One folder in the Save to a folder sheet; [viaCreator] folders already hold the video through its creator. */
+/** One folder in the Save to folder sheet; [viaCreator] folders already hold the video through its creator. */
 data class FolderPick(val id: Long, val name: String, val checked: Boolean, val viaCreator: Boolean)
 
 /** Keeps one video in chosen folders, even when its creator lives somewhere else. */
 @Composable
 fun ColumnScope.SaveToFolderSheet(picks: List<FolderPick>, onToggle: (Long, Boolean) -> Unit, onDone: () -> Unit) {
-  SheetHeading("Save to a folder", "Keep this one video in a folder, even when the creator lives somewhere else.")
+  SheetHeading("Save to folder", "Adds only this video to the folder.")
   Column(Modifier.padding(top = 6.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
     if (picks.isEmpty()) {
-      Text("Make a folder first.", style = MaterialTheme.typography.bodyMedium, color = plainTubeColors.muted)
+      Text("No folders yet.", style = MaterialTheme.typography.bodyMedium, color = plainTubeColors.muted)
     }
     picks.forEach { pick -> FolderCheckRow(pick, onToggle) }
   }
@@ -117,7 +117,7 @@ fun ColumnScope.SaveToFolderSheet(picks: List<FolderPick>, onToggle: (Long, Bool
   )
 }
 
-/** One playlist in the Add to a playlist sheet. */
+/** One playlist in the Add to playlist sheet. */
 data class PlaylistPick(val id: String, val name: String, val count: Int, val checked: Boolean)
 
 /** Puts one video in any playlists, or starts a new playlist with it. */
@@ -130,7 +130,7 @@ fun ColumnScope.AddToPlaylistSheet(
   onDone: () -> Unit,
 ) {
   var name by remember { mutableStateOf("") }
-  SheetHeading("Add to a playlist", title)
+  SheetHeading("Add to playlist", title)
   Column(Modifier.padding(top = 6.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
     picks.forEach { pick ->
       CheckRow(pick.name, pick.checked, enabled = true, badge = pick.count.toString()) { onToggle(pick.id, it) }
@@ -173,11 +173,9 @@ fun ColumnScope.HandoffSheet(
   onStay: () -> Unit,
   onOpen: () -> Unit,
 ) {
-  val lead =
-    if (fromButton) "PlainTube hands this video to the YouTube app." else "You chose to open videos in the YouTube app."
   SheetHeading(
-    "Open in the YouTube app",
-    "$lead If you have YouTube Premium, its features, such as background play, work there.",
+    "Open in YouTube",
+    if (fromButton) "This video opens in the YouTube app." else "Your setting opens videos in the YouTube app.",
   )
   Row(
     Modifier.fillMaxWidth().padding(top = 10.dp, bottom = 4.dp),
@@ -193,8 +191,8 @@ fun ColumnScope.HandoffSheet(
     )
   }
   Row(Modifier.fillMaxWidth().padding(top = 14.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-    Key(if (fromButton) "Stay here" else "Play here instead", onClick = onStay)
-    Key("Open the YouTube app", onClick = onOpen, style = KeyStyle.Primary, modifier = Modifier.weight(1f))
+    Key(if (fromButton) "Cancel" else "Play here instead", onClick = onStay)
+    Key("Open YouTube", onClick = onOpen, style = KeyStyle.Primary, modifier = Modifier.weight(1f))
   }
 }
 
@@ -239,7 +237,7 @@ private fun FolderCheckRow(pick: FolderPick, onToggle: (Long, Boolean) -> Unit) 
     pick.name,
     pick.checked,
     enabled = !pick.viaCreator,
-    badge = if (pick.viaCreator) "Via creator" else null,
+    badge = if (pick.viaCreator) "Via channel" else null,
     onToggle = { onToggle(pick.id, it) },
   )
 }

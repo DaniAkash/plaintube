@@ -209,16 +209,14 @@ private fun EndNote(actions: WatchActions) {
       .background(colors.surface, EndShape)
       .padding(12.dp),
   ) {
-    Text("That is the end", style = MaterialTheme.typography.titleSmall.copy(fontSize = 15.sp))
     Text(
-      "Nothing plays next unless you pick it.",
-      style = MaterialTheme.typography.bodySmall,
-      color = colors.muted,
-      modifier = Modifier.padding(top = 3.dp, bottom = 10.dp),
+      "End of queue",
+      style = MaterialTheme.typography.titleSmall.copy(fontSize = 15.sp),
+      modifier = Modifier.padding(bottom = 10.dp),
     )
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
       Key("Replay", onClick = actions.onReplay, size = KeySize.Small)
-      Key("Back to my library", onClick = actions.onDock, size = KeySize.Small)
+      Key("Done", onClick = actions.onDock, size = KeySize.Small)
     }
   }
 }
@@ -259,12 +257,12 @@ private fun Details(queue: PlayQueue, data: WatchData, now: Long, actions: Watch
       horizontalArrangement = Arrangement.spacedBy(10.dp),
       verticalAlignment = Alignment.CenterVertically,
     ) {
-      val name = row?.creatorName ?: "Unknown creator"
+      val name = row?.creatorName ?: "Unknown channel"
       CreatorCoin(name, colors.folders.getValue(folderColorOf(row?.creatorColor.orEmpty())))
       Column {
         Text(name, style = MaterialTheme.typography.labelLarge.copy(fontSize = 14.sp))
         Text(
-          data.folderNames.joinToString(", ").ifEmpty { "Not in a folder yet" },
+          data.folderNames.joinToString(", ").ifEmpty { "No folder" },
           style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp),
           color = colors.muted,
         )
@@ -275,22 +273,15 @@ private fun Details(queue: PlayQueue, data: WatchData, now: Long, actions: Watch
 
 @Composable
 private fun More(queue: PlayQueue, data: WatchData, now: Long, actions: WatchActions) {
-  val colors = plainTubeColors
   val more = data.more
   Text(
     more.title,
     style = MaterialTheme.typography.titleSmall.copy(fontSize = 16.sp),
-    modifier = Modifier.padding(top = 18.dp).semantics { heading() },
-  )
-  Text(
-    more.note,
-    style = MaterialTheme.typography.bodySmall,
-    color = colors.muted,
-    modifier = Modifier.padding(top = 4.dp, bottom = 8.dp),
+    modifier = Modifier.padding(top = 18.dp, bottom = 8.dp).semantics { heading() },
   )
   more.folder?.let { folder ->
     Key(
-      "Queue this folder in order",
+      "Queue folder",
       onClick = { actions.onQueueFolder(folder) },
       size = KeySize.Small,
       icon = LucideListPlay,

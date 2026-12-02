@@ -132,7 +132,7 @@ fun AppGraph.file(folderId: Long, vararg creatorIndexes: Int) = runBlocking {
 }
 
 /** A Pixel-sized screen, for screens whose controls sit below the fold of Robolectric's default window. */
-const val PHONE = "w411dp-h891dp"
+const val PHONE = "w411dp-h891dp-420dpi"
 
 /** Docks the watch view a play request opened, so the screen under it can be used again. */
 fun ComposeTestRule.dockPlayer() {

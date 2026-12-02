@@ -133,7 +133,7 @@ private fun SortCard(creator: CreatorEntity, videos: List<VideoEntity>, modifier
     }
     if (videos.isEmpty()) {
       Text(
-        "Videos load from the public feed once you are online.",
+        "Videos load when you're online.",
         style = MaterialTheme.typography.bodyMedium.copy(fontSize = 13.sp),
         color = colors.muted,
         modifier = Modifier.padding(top = 14.dp),

@@ -1,7 +1,6 @@
 package com.daniakash.plaintube.screens.playlist
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -18,7 +17,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import com.daniakash.plaintube.components.attribution.DevelopedWithYouTube
+import com.daniakash.plaintube.components.attribution.FromYouTube
 import com.daniakash.plaintube.components.controls.Key
 import com.daniakash.plaintube.components.controls.KeyStyle
 import com.daniakash.plaintube.components.playlist.playlistSubtitle
@@ -47,32 +46,26 @@ fun PlaylistScreen(
       itemsIndexed(rows, key = { _, row -> row.video.id }) { index, row ->
         VideoRow(row, now, onPlay = { actions.onPlayAt(index) })
       }
-      item(key = "attribution") {
-        Box(Modifier.fillMaxWidth().padding(top = 14.dp), contentAlignment = Alignment.Center) {
-          DevelopedWithYouTube()
-        }
-      }
     }
   }
 }
 
 @Composable
 private fun Header(summary: PlaylistSummary, cover: List<String>, actions: PlaylistActions) {
-  val playlist = summary.playlist
   val empty = cover.isEmpty()
   Column {
     CoverScene(cover, summary.videoCount, height = 228.dp)
     Text(
-      playlistSubtitle(summary.videoCount, summary.totalSec) +
-        if (playlist.source == "takeout") ", imported from Takeout" else "",
+      playlistSubtitle(summary.videoCount, summary.totalSec),
       style = MaterialTheme.typography.bodyMedium,
       color = plainTubeColors.muted,
       textAlign = TextAlign.Center,
       modifier = Modifier.fillMaxWidth(),
     )
-    Row(Modifier.padding(top = 12.dp, bottom = 12.dp), horizontalArrangement = Arrangement.spacedBy(9.dp)) {
+    FromYouTube(Modifier.padding(top = 6.dp))
+    Row(Modifier.padding(top = 6.dp, bottom = 12.dp), horizontalArrangement = Arrangement.spacedBy(9.dp)) {
       Key(
-        "Play in order",
+        "Play",
         actions.onPlayAll,
         Modifier.weight(1f),
         KeyStyle.Primary,
@@ -87,13 +80,7 @@ private fun Header(summary: PlaylistSummary, cover: List<String>, actions: Playl
 @Composable
 private fun NothingHere(onEdit: () -> Unit) {
   Column(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-    Text("Nothing here yet", style = MaterialTheme.typography.titleSmall)
-    Text(
-      "Add videos from any folder.",
-      style = MaterialTheme.typography.bodyMedium,
-      color = plainTubeColors.muted,
-      modifier = Modifier.padding(top = 4.dp, bottom = 14.dp),
-    )
-    Key("Add videos", onClick = onEdit)
+    Text("No videos yet", style = MaterialTheme.typography.titleSmall)
+    Key("Add videos", onClick = onEdit, modifier = Modifier.padding(top = 14.dp))
   }
 }

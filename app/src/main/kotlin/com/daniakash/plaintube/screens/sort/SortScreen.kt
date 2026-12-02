@@ -40,7 +40,6 @@ import com.daniakash.plaintube.components.scenes.HeroScene
 import com.daniakash.plaintube.modules.db.CreatorEntity
 import com.daniakash.plaintube.modules.db.FolderSummary
 import com.daniakash.plaintube.modules.db.VideoEntity
-import com.daniakash.plaintube.ui.format.plural
 import com.daniakash.plaintube.ui.motion.flapNod
 import com.daniakash.plaintube.ui.motion.progressFill
 import com.daniakash.plaintube.ui.theme.FolderColor
@@ -100,7 +99,7 @@ private fun SortFooter(canUndo: Boolean, actions: SortActions) {
     verticalArrangement = Arrangement.spacedBy(8.dp),
   ) {
     Key("Undo", onClick = actions.onUndo, style = KeyStyle.Ghost, size = KeySize.Small, enabled = canUndo)
-    Key("Skip this one", onClick = actions.onSkip, style = KeyStyle.Ghost, size = KeySize.Small)
+    Key("Skip", onClick = actions.onSkip, style = KeyStyle.Ghost, size = KeySize.Small)
     Key("Finish later", onClick = actions.onFinishLater, style = KeyStyle.Ghost, size = KeySize.Small)
   }
 }
@@ -112,7 +111,7 @@ private fun SortProgress(filed: Int, total: Int) {
   val width by animateFloatAsState(fraction, progressFill(), label = "sortProgress")
   Box(
     Modifier.padding(top = 12.dp).fillMaxWidth().height(8.dp).background(colors.surface3, BarShape).semantics {
-      contentDescription = "$filed of $total filed"
+      contentDescription = "$filed of $total sorted"
       progressBarRangeInfo = ProgressBarRangeInfo(filed.toFloat(), 0f..total.toFloat())
     },
   ) {
@@ -132,7 +131,6 @@ private fun SortTargets(folders: List<FolderSummary>, nodding: Long?, actions: S
             FolderCard(
               "New folder",
               colors.surface3,
-              detail = "Add one",
               text = TargetFolderText,
               blank = true,
               modifier = Modifier.weight(1f).clickable(role = Role.Button, onClick = actions.onNewFolder),
@@ -162,7 +160,7 @@ private fun Target(summary: FolderSummary, nodding: Boolean, actions: SortAction
     modifier =
       modifier
         .onGloballyPositioned { actions.onTarget(id, it.boundsInRoot().center) }
-        .clickable(role = Role.Button, onClickLabel = "File here") { actions.onFile(id) },
+        .clickable(role = Role.Button, onClickLabel = "Move here") { actions.onFile(id) },
   )
 }
 
@@ -171,15 +169,16 @@ private fun Target(summary: FolderSummary, nodding: Boolean, actions: SortAction
 fun SortDone(unsorted: Int, onOpenLibrary: () -> Unit, modifier: Modifier = Modifier) {
   OnboardingPage(
     modifier = modifier,
-    footer = { Key("Open my library", onClick = onOpenLibrary, style = KeyStyle.Primary, size = KeySize.Wide) },
+    footer = { Key("Done", onClick = onOpenLibrary, style = KeyStyle.Primary, size = KeySize.Wide) },
   ) {
     HeroScene(Modifier.fillMaxWidth().height(250.dp))
-    PageTitle(if (unsorted > 0) "That is enough for now" else "Everyone has a folder")
+    PageTitle(if (unsorted > 0) "Done for now" else "Every channel has a folder")
     PageSub(
       if (unsorted > 0) {
-        "${plural(unsorted, "creator")} stayed unsorted. Find them in Library when you want to file them."
+        if (unsorted == 1) "1 channel is still unsorted. It waits in the Unsorted tab."
+        else "$unsorted channels are still unsorted. They wait in the Unsorted tab."
       } else {
-        "New uploads land in the right folder from now on."
+        "New videos go to their folders."
       },
     )
   }

@@ -74,7 +74,7 @@ private val FixedTitles: Map<Route, String> =
     ImportUnpack to "Reading your export",
     ImportPreview to "Import preview",
     NameFolders to "Name your folders",
-    SortCreators to "Sort creators",
+    SortCreators to "Sort channels",
     Home to "Home",
     Folders to "Folders",
     Playlists to "Playlists",
@@ -90,7 +90,7 @@ fun routeTitle(route: Route): String =
     ?: when (route) {
       is FolderDetail -> "Folder"
       is PlaylistDetail -> "Playlist"
-      is PlaylistEdit -> "Build a playlist"
-      is Creator -> "Creator"
+      is PlaylistEdit -> "Edit playlist"
+      is Creator -> "Channel"
       else -> ""
     }

@@ -54,8 +54,8 @@ class PlaylistEditTest {
     graph.seedVideo("a2aaaaaaaaa", "Bread", "UCtest0", at = 200, seconds = 60)
     graph.seedVideo("b1bbbbbbbbb", "Compilers", "UCtest1", at = 100, seconds = 180)
     compose.setContent { TestApp(graph, start = Playlists) }
-    compose.awaitNode(hasText("Build a playlist") and hasRole(Role.Button))
-    compose.onNode(hasText("Build a playlist") and hasRole(Role.Button)).performClick()
+    compose.awaitNode(hasText("New playlist") and hasRole(Role.Button))
+    compose.onNode(hasText("New playlist") and hasRole(Role.Button)).performClick()
     compose.awaitNode(hasContentDescription("Playlist name"))
   }
 
@@ -113,6 +113,6 @@ class PlaylistEditTest {
     compose.awaitNode(hasText("Bread"))
 
     compose.onNode(hasText("Code") and hasRole(Role.Tab)).performClick()
-    compose.awaitNode(hasText("Nothing in your library matches that."))
+    compose.awaitNode(hasText("No matches."))
   }
 }

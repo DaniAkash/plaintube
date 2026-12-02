@@ -43,7 +43,7 @@ import androidx.compose.ui.unit.dp
 import androidx.paging.LoadState
 import androidx.paging.compose.LazyPagingItems
 import androidx.paging.compose.itemKey
-import com.daniakash.plaintube.components.attribution.DevelopedWithYouTube
+import com.daniakash.plaintube.components.attribution.FromYouTube
 import com.daniakash.plaintube.components.controls.Key
 import com.daniakash.plaintube.components.controls.KeySize
 import com.daniakash.plaintube.components.controls.KeyStyle
@@ -83,9 +83,10 @@ fun HomeScreen(data: HomeData, now: Long, actions: HomeActions, modifier: Modifi
           contentPadding = PaddingValues(start = 14.dp, end = 14.dp, bottom = 28.dp),
         ) {
           item(key = "chips") { FolderChips(data, actions.onTab) }
+          item(key = "source") { FromYouTube(Modifier.padding(bottom = 4.dp)) }
           if (data.tab == HomeTab.Unsorted) item(key = "unsorted") { UnsortedHeader(data.unsorted, actions.onSort) }
           pickUp(data.pickUp, now, actions)
-          item(key = "newest") { Section("Newest first", "Upload date is the whole ranking.") }
+          item(key = "newest") { Section("Newest first") }
           feed(data, now, actions)
           if (!data.feed.isFirstLoad()) item(key = "end") { EndOfFeed() }
         }
@@ -121,7 +122,7 @@ private fun LazyListScope.pickUp(cards: List<FeedCard>, now: Long, actions: Home
   if (cards.isEmpty()) return
   item(key = "pickup") {
     Column {
-      Section("Pick up where you left off")
+      Section("Continue watching")
       LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp), contentPadding = PaddingValues(bottom = 8.dp)) {
         items(cards, key = { it.id }) { card ->
           SmallVideoCard(card, now, onPlay = { actions.onPlay(card) }, modifier = Modifier.width(190.dp))
@@ -240,11 +241,11 @@ private fun EmptyFeed(data: HomeData, onSort: () -> Unit) {
         content = { Key("Sort channels", onClick = onSort, style = KeyStyle.Primary) },
       )
     data.tab is HomeTab.Folder ->
-      EmptyNote(title = "Nothing here yet", body = "This folder has no creators. Add some from Folders.")
+      EmptyNote(title = "No videos yet", body = "No channels in this folder. Add some from Folders.")
     else ->
       EmptyNote(
-        title = "Nothing here yet",
-        body = "New uploads arrive from your creators' public feeds when you are online. Pull down to check now.",
+        title = "No videos yet",
+        body = "Pull down to check for new videos.",
       )
   }
 }
@@ -253,11 +254,10 @@ private fun EmptyFeed(data: HomeData, onSort: () -> Unit) {
 private fun EndOfFeed() {
   Column(Modifier.fillMaxWidth().padding(top = 2.dp), horizontalAlignment = Alignment.CenterHorizontally) {
     Text(
-      "That is everything from your creators. Nothing else gets added.",
+      "That's everything.",
       style = MaterialTheme.typography.bodyMedium,
       color = plainTubeColors.muted,
       textAlign = TextAlign.Center,
     )
-    DevelopedWithYouTube(Modifier.padding(top = 14.dp))
   }
 }

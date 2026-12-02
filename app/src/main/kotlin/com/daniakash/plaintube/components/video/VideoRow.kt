@@ -26,7 +26,7 @@ import com.daniakash.plaintube.ui.theme.plainTubeColors
 private val RowThumbShape = RoundedCornerShape(12.dp)
 
 /** What a video row shows when its title is not known yet. */
-const val UNKNOWN_TITLE = "Title loads when you are online"
+const val UNKNOWN_TITLE = "Title not loaded yet"
 
 /**
  * A video in a list: its still, title, and who made it when. Tapping the row plays it; [trailing] holds the More

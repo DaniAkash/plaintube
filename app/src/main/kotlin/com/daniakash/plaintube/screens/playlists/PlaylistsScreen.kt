@@ -24,7 +24,6 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -68,7 +67,7 @@ fun PlaylistsScreen(data: PlaylistsData, featured: Int, actions: PlaylistsAction
     Featured(data, featured.coerceIn(list.indices), actions)
     Row(Modifier.fillMaxWidth().padding(top = 18.dp, bottom = 10.dp), verticalAlignment = Alignment.CenterVertically) {
       Text(
-        "Your playlists",
+        "All playlists",
         style = MaterialTheme.typography.titleSmall,
         modifier = Modifier.weight(1f).semantics { heading() },
       )
@@ -143,12 +142,14 @@ private fun PlaylistRow(summary: PlaylistSummary, cover: List<String>, onOpen: (
         color = colors.muted,
       )
     }
-    Text(
-      playlistBadge(summary.playlist.source),
-      style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.5.sp),
-      color = colors.muted,
-      modifier = Modifier.background(colors.surface2, BadgeShape).padding(horizontal = 7.dp, vertical = 4.dp),
-    )
+    playlistBadge(summary.playlist.source)?.let { badge ->
+      Text(
+        badge,
+        style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.5.sp),
+        color = colors.muted,
+        modifier = Modifier.background(colors.surface2, BadgeShape).padding(horizontal = 7.dp, vertical = 4.dp),
+      )
+    }
   }
 }
 
@@ -156,13 +157,6 @@ private fun PlaylistRow(summary: PlaylistSummary, cover: List<String>, onOpen: (
 private fun NoPlaylists(onNew: () -> Unit) {
   Column(Modifier.fillMaxWidth().padding(top = 30.dp), horizontalAlignment = Alignment.CenterHorizontally) {
     Text("No playlists yet", style = MaterialTheme.typography.titleSmall)
-    Text(
-      "Stack a few videos and play them in any order.",
-      style = MaterialTheme.typography.bodyMedium,
-      color = plainTubeColors.muted,
-      textAlign = TextAlign.Center,
-      modifier = Modifier.padding(top = 4.dp, bottom = 14.dp),
-    )
-    Key("Build a playlist", onClick = onNew, style = KeyStyle.Primary)
+    Key("New playlist", onClick = onNew, style = KeyStyle.Primary, modifier = Modifier.padding(top = 14.dp))
   }
 }

@@ -8,6 +8,7 @@ import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -77,7 +78,7 @@ class FolderScreenTest {
   @Test
   fun sortChipsAndCreatorFilterShapeWhatPlays() {
     launch()
-    compose.onNodeWithText("2 creators, 2 videos, 10 min").assertExists()
+    compose.onNodeWithText("2 channels, 2 videos, 10 min").assertExists()
     play("Play all")
     assertEquals(listOf("a1aaaaaaaaa", "b1bbbbbbbbb"), lastQueue())
     assertEquals("Curiosity", plays.last().label)
@@ -124,8 +125,8 @@ class FolderScreenTest {
     compose.onNodeWithContentDescription("Edit folder").performClick()
     compose.awaitNode(hasText("Delete") and hasRole(Role.Button))
     tap("Delete")
-    compose.awaitNode(isHeading("Delete this folder?"))
-    tap("Delete folder")
+    compose.awaitNode(hasText("Its channels stay in your library."))
+    compose.onAllNodes(hasText("Delete") and hasRole(Role.Button)).onLast().performClick()
     compose.awaitNode(hasText("No folders yet"))
     assertEquals(emptyList<String>(), graph.folderNames())
     assertEquals(3, runBlocking { graph.library.creators().observeFollowed().first().size })

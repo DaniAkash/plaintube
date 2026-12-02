@@ -16,7 +16,7 @@ private const val MORE_LIMIT = 13
 data class MoreRow(val row: FeedRow, val queueIndex: Int? = null)
 
 /** The list under the player: what plays next, or more from the folder or creator. */
-data class MoreList(val title: String, val note: String, val rows: List<MoreRow>, val folder: FolderSummary? = null)
+data class MoreList(val title: String, val rows: List<MoreRow>, val folder: FolderSummary? = null)
 
 /** What the watch view shows for the current video. */
 data class WatchData(
@@ -25,8 +25,6 @@ data class WatchData(
   val more: MoreList,
   val inWatchLater: Boolean = false,
 )
-
-private const val BROWSE_NOTE = "Newest first. Nothing plays next unless you queue it."
 
 /** The queue in order when there is one; otherwise more from the folder it came from, or from its creator. */
 fun moreList(
@@ -39,13 +37,8 @@ fun moreList(
 ): MoreList {
   if (queue.isQueue) {
     val byId = queueRows.associateBy { it.video.id }
-    val note =
-      if (queue.label == "your queue" || queue.label.isEmpty())
-        "You queued these. Each starts while the player is on screen."
-      else "Plays in this order while the player is on screen."
     return MoreList(
       title = "Next in ${queue.label.ifEmpty { "your queue" }}",
-      note = note,
       rows = queue.ids.mapIndexedNotNull { i, id -> byId[id]?.let { MoreRow(it, i) } },
     )
   }
@@ -53,9 +46,9 @@ fun moreList(
     rows.filter { it.video.id != queue.current }.take(MORE_LIMIT - 1).map(::MoreRow)
   }
   return when {
-    folder != null -> MoreList("More in ${folder.folder.name}", BROWSE_NOTE, others(folderRows), folder)
-    creatorName != null -> MoreList("More from $creatorName", BROWSE_NOTE, others(creatorRows))
-    else -> MoreList("More", BROWSE_NOTE, emptyList())
+    folder != null -> MoreList("More in ${folder.folder.name}", others(folderRows), folder)
+    creatorName != null -> MoreList("More from $creatorName", others(creatorRows))
+    else -> MoreList("More", emptyList())
   }
 }
 

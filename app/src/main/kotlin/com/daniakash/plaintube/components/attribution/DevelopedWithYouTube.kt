@@ -1,61 +1,103 @@
 package com.daniakash.plaintube.components.attribution
 
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.geometry.CornerRadius
-import androidx.compose.ui.graphics.PathEffect
-import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
+import com.daniakash.plaintube.R
 import com.daniakash.plaintube.modules.handoff.openInYouTube
-import com.daniakash.plaintube.ui.theme.BodyFamily
 import com.daniakash.plaintube.ui.theme.plainTubeColors
 
 const val YOUTUBE_HOME = "https://www.youtube.com"
 
+/** YouTube's brand rules: a logo or icon is never shown less than 100 px tall on screen. */
+private const val BRAND_MIN_PX = 100f
+
+/** The official icon file keeps YouTube's clear space around the mark; the mark is 579 of its 1075 px height. */
+private const val ICON_FILE_PER_MARK = 1075f / 579f
+
+private const val ICON_ASPECT = 1255f / 1075f
+private const val LOGO_ASPECT = 493f / 62f
+
 private val Shape = RoundedCornerShape(10.dp)
-private val Style = TextStyle(fontFamily = BodyFamily, fontWeight = FontWeight.SemiBold, fontSize = 12.sp)
-private const val DASH = 6f
-private const val GAP = 4f
+
+@Composable private fun brandPx(px: Float): Dp = with(LocalDensity.current) { px.toDp() }
 
 /**
- * Credit to YouTube on every screen that shows its content: plain text that opens YouTube. A stand-in for YouTube's
- * official "developed with YouTube" asset, never a drawing of the logo and never the loudest thing on screen.
+ * YouTube's official "developed with YouTube" logo, in About only. It is drawn in one colour, which the branding
+ * guidelines allow, and opens YouTube.
  */
 @Composable
 fun DevelopedWithYouTube(modifier: Modifier = Modifier) {
   val context = LocalContext.current
-  val colors = plainTubeColors
-  Text(
-    "developed with YouTube",
-    style = Style,
-    color = colors.muted,
+  Image(
+    painterResource(R.drawable.developed_with_youtube),
+    contentDescription = null,
+    colorFilter = ColorFilter.tint(plainTubeColors.text),
+    contentScale = ContentScale.FillHeight,
     modifier =
       modifier
         .clip(Shape)
-        .drawBehind {
-          val stroke = 1.5.dp.toPx()
-          drawRoundRect(
-            color = colors.line2,
-            cornerRadius = CornerRadius(10.dp.toPx()),
-            style =
-              Stroke(width = stroke, pathEffect = PathEffect.dashPathEffect(floatArrayOf(DASH * stroke, GAP * stroke))),
-          )
+        .clearAndSetSemantics {
+          contentDescription = "developed with YouTube, opens YouTube"
+          role = Role.Button
+          onClick { true.also { openInYouTube(context, YOUTUBE_HOME) } }
         }
-        .clickable(role = Role.Button) { openInYouTube(context, YOUTUBE_HOME) }
-        .semantics { contentDescription = "developed with YouTube, opens YouTube" }
-        .padding(horizontal = 11.dp, vertical = 7.dp),
+        .clickable { openInYouTube(context, YOUTUBE_HOME) }
+        .padding(8.dp)
+        .height(brandPx(BRAND_MIN_PX))
+        .aspectRatio(LOGO_ASPECT),
   )
+}
+
+/**
+ * The source marker on every screen that lists YouTube videos: YouTube's official icon, unchanged, and a short label.
+ * It opens YouTube.
+ */
+@Composable
+fun FromYouTube(modifier: Modifier = Modifier) {
+  val context = LocalContext.current
+  Row(
+    modifier
+      .clip(Shape)
+      .clearAndSetSemantics {
+        contentDescription = "Videos from YouTube. Opens YouTube."
+        role = Role.Button
+        onClick { true.also { openInYouTube(context, YOUTUBE_HOME) } }
+      }
+      .clickable { openInYouTube(context, YOUTUBE_HOME) }
+      .padding(end = 10.dp),
+    horizontalArrangement = Arrangement.spacedBy(2.dp),
+    verticalAlignment = Alignment.CenterVertically,
+  ) {
+    Image(
+      painterResource(R.drawable.youtube_icon),
+      contentDescription = null,
+      contentScale = ContentScale.FillHeight,
+      modifier = Modifier.height(brandPx(BRAND_MIN_PX * ICON_FILE_PER_MARK)).aspectRatio(ICON_ASPECT),
+    )
+    Text("From YouTube", style = MaterialTheme.typography.labelMedium, color = plainTubeColors.muted)
+  }
 }

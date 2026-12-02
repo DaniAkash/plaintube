@@ -29,7 +29,6 @@ data class LibraryData(
 data class LibraryActions(
   val onWatchLater: () -> Unit,
   val onHistory: () -> Unit,
-  val onReimport: () -> Unit,
   val onSort: () -> Unit,
   val onCreator: (String) -> Unit,
   val onShow: (CreatorEntity) -> Unit,

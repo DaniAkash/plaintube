@@ -7,7 +7,6 @@ import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
-import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextClearance
@@ -64,7 +63,7 @@ class LibraryScreenTest {
       graph.library.toggleWatchLater("a1aaaaaaaaa")
     }
     compose.setContent { TestApp(graph, start = Library) }
-    compose.awaitNode(isHeading("What you will not find here"))
+    compose.awaitNode(isHeading("Saved"))
   }
 
   private fun tile(title: String) = compose.onNode(hasText(title) and hasRole(Role.Button))
@@ -72,11 +71,10 @@ class LibraryScreenTest {
   @Test
   fun countsWhatWasSavedAndListsCreatorsWithTheirFolders() {
     launch()
-    compose.onNodeWithText("Only 2 creators you chose, in the folders you made.").assertExists()
     compose.onNode(hasText("Watch later") and hasText("1 video")).assertExists()
-    compose.onNode(hasText("History") and hasText("2 videos, kept on this phone")).assertExists()
+    compose.onNode(hasText("History") and hasText("2 videos")).assertExists()
     val list = compose.onNode(hasScrollToNodeAction())
-    list.performScrollToNode(hasText("Sort them") and hasRole(Role.Button))
+    list.performScrollToNode(hasText("Sort") and hasRole(Role.Button))
     compose.onNode(isHeading("Unsorted")).assertExists()
     list.performScrollToNode(hasText("Alpha") and hasText("Curiosity") and hasRole(Role.Button))
 
@@ -92,10 +90,10 @@ class LibraryScreenTest {
     tile("History").performClick()
     compose.awaitNode(hasText("Bread") and hasRole(Role.Button))
     compose.onNode(hasContentDescription("Clear history")).performClick()
-    compose.awaitNode(isHeading("Clear your history?"))
-    compose.onNode(hasText("Clear history") and hasRole(Role.Button)).performClick()
+    compose.awaitNode(isHeading("Clear history?"))
+    compose.onNode(hasText("Clear") and hasRole(Role.Button)).performClick()
 
-    compose.awaitNode(hasText("Nothing here"))
+    compose.awaitNode(hasText("No history yet"))
     runBlocking {
       assertEquals(0, graph.library.library().observeHistoryCount().first())
       assertEquals(listOf("a1aaaaaaaaa"), graph.library.playlists().videoIds("WL"))
@@ -115,6 +113,7 @@ class LibraryScreenTest {
         )
     graph.seedCreators("Alpha")
     compose.setContent { TestApp(graph, start = Library) }
+    compose.awaitNode(hasText("Add channel") and hasRole(Role.Button))
     compose.onNode(hasText("Add channel") and hasRole(Role.Button)).performClick()
     compose.awaitNode(isHeading("Add a channel"))
 
@@ -126,6 +125,7 @@ class LibraryScreenTest {
     compose.onNodeWithContentDescription("Channel link").performTextInput("https://m.youtube.com/channel/$id")
     compose.onNode(hasText("Add") and hasRole(Role.Button)).performClick()
     compose.awaitNode(hasText("Kite Club added to Unsorted"))
-    compose.waitUntil(5_000) { runBlocking { graph.library.creators().get(id) }?.followed == true }
+    compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("Kite Club") and hasText("No folder"))
+    assertEquals(true, runBlocking { graph.library.creators().get(id) }?.followed)
   }
 }

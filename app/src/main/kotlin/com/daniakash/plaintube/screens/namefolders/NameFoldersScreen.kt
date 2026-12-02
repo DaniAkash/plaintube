@@ -37,7 +37,7 @@ val StarterFolders = listOf("Curiosity", "Making things", "Code", "Kitchen", "Fi
 
 /** The short line under a folder's name. */
 fun folderDetail(summary: FolderSummary): String =
-  "${plural(summary.creatorCount, "creator")}, ${plural(summary.videoCount, "video")}"
+  "${plural(summary.creatorCount, "channel")}, ${plural(summary.videoCount, "video")}"
 
 /** Onboarding step: make a few folders, from starters or typed names, before sorting creators into them. */
 @Composable
@@ -59,7 +59,7 @@ fun NameFoldersScreen(
     modifier = modifier,
     footer = {
       Key(
-        "Sort ${plural(unsorted, "creator")}",
+        "Sort ${plural(unsorted, "channel")}",
         onClick = onSort,
         style = KeyStyle.Primary,
         size = KeySize.Wide,
@@ -68,10 +68,9 @@ fun NameFoldersScreen(
     },
   ) {
     Spacer(Modifier.height(8.dp))
-    PageTitle("Name a few folders")
+    PageTitle("Make a few folders")
     PageSub(
-      "Name them for how you watch: what you want after work, or while you cook. " +
-        "You can change them whenever you like.",
+      "Name them for how you watch. You can change them later.",
     )
     StarterChips(StarterFolders.filter { name -> folders.none { it.folder.name == name } }, onAdd)
     Row(
@@ -84,7 +83,7 @@ fun NameFoldersScreen(
     }
     if (folders.isEmpty()) {
       Spacer(Modifier.height(20.dp))
-      EmptyNote("Your folders will show up here.")
+      EmptyNote("No folders yet.")
     } else {
       FolderGrid(folders, Modifier.padding(top = 20.dp))
     }

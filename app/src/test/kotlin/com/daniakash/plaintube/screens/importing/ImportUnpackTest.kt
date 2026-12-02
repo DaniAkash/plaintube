@@ -59,20 +59,20 @@ class ImportUnpackTest {
   fun theBoxOpensThenNamesWhatItFound() {
     launch()
     compose.onNodeWithText("Opening your export").assertExists()
-    compose.onNode(hasText("Skip the animation") and hasRole(Role.Button)).assertExists()
+    compose.onNode(hasText("Skip") and hasRole(Role.Button)).assertExists()
 
     compose.mainClock.advanceTimeBy(6_000)
-    compose.onNodeWithText("60 creators found").assertExists()
+    compose.onNodeWithText("60 channels found").assertExists()
     compose.onNodeWithText("playlists.csv").assertExists()
     compose.onNodeWithText("1 playlist").assertExists()
-    compose.onNode(hasText("See what we found") and hasRole(Role.Button)).assertExists()
+    compose.onNode(hasText("Continue") and hasRole(Role.Button)).assertExists()
   }
 
   @Test
   fun skipJumpsToTheEndAndShowsThePreview() {
     launch()
-    compose.onNode(hasText("Skip the animation") and hasRole(Role.Button)).performClick()
+    compose.onNode(hasText("Skip") and hasRole(Role.Button)).performClick()
     compose.mainClock.autoAdvance = true
-    compose.awaitNode(isHeading("Here is what we found"))
+    compose.awaitNode(isHeading("Review your import"))
   }
 }

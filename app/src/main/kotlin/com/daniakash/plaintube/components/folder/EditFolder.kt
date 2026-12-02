@@ -36,6 +36,7 @@ fun rememberOpenEditFolder(folder: FolderEntity, onDeleted: () -> Unit): () -> U
         onDelete = {
           sheets.open {
             DeleteFolderSheet(
+              folder.name,
               onKeep = sheets.close,
               onDelete = {
                 sheets.close()

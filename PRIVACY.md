@@ -1,8 +1,8 @@
 # PlainTube privacy policy
 
-Version 1, 1 December 2026.
+Version 2, 2 December 2026.
 
-PlainTube is an open source Android app for watching the YouTube creators you choose. This policy says what PlainTube keeps, where it keeps it, and what YouTube sees when you watch. The app asks you to agree to it before you can use it.
+PlainTube is an open source Android app for watching the YouTube channels you choose. This policy says what PlainTube keeps, where it keeps it, and what YouTube sees when you watch. The app asks you to agree to it before you can use it.
 
 ## PlainTube uses YouTube API Services
 
@@ -16,24 +16,24 @@ PlainTube keeps these on your phone only:
 
 - The subscriptions, playlists and watch history in the Google Takeout file you choose to import. The file itself is read once and not kept.
 - The folders and playlists you make, what you watch in PlainTube and where you stopped.
-- Titles, dates, lengths and thumbnails of your creators' videos.
+- Titles, dates, lengths and thumbnails of your channels' videos.
 - Your settings.
 
 If you turned on your phone's own backup, Android may include this data in it. That backup is run by your phone's system, not by PlainTube.
 
 ## Where the video lists come from
 
-To find new videos, PlainTube reads each followed creator's public channel feed from youtube.com, and only while the app is open. When you open the app it checks the creators that are due, from every 6 hours for creators who uploaded in the last 2 days to once a week for quiet ones; pulling to refresh also checks any creator not checked in the last 15 minutes. It checks at most 300 creators each time you open the app and makes at most 2,500 requests a day, and it pauses for at least an hour when YouTube asks it to slow down. It never does it in the background. To do this it keeps, for each creator, when their feed was last checked and when it is next due; this stays on your phone with the rest of your library. Thumbnails load from YouTube's image server, i.ytimg.com. These requests carry no account or identifier of yours beyond what every web request carries, such as your IP address.
+To find new videos, PlainTube reads each followed channel's public channel feed from youtube.com, and only while the app is open. When you open the app it checks the channels that are due, from every 6 hours for channels that uploaded in the last 2 days to once a week for quiet ones; pulling to refresh also checks any channel not checked in the last 15 minutes. It checks at most 300 channels each time you open the app and makes at most 2,500 requests a day, and it pauses for at least an hour when YouTube asks it to slow down. It never does it in the background. To do this it keeps, for each channel, when its feed was last checked and when it is next due; this stays on your phone with the rest of your library. Adding a channel by its link reads that channel's public feed once, to check it exists and get its name. Thumbnails load from YouTube's image server, i.ytimg.com. These requests carry no account or identifier of yours beyond what every web request carries, such as your IP address.
 
 ## What YouTube sees when you watch
 
 When you play a video, YouTube's player loads from youtube.com inside the app. YouTube may:
 
-- keep similar storage in the player, such as local storage, and collect data about what you watch;
+- store data in the player, such as local storage, and collect data about what you watch;
 - let third parties serve content in the player, including advertisements;
 - receive PlainTube's app ID and, on phones with Google Play services, an attestation token from Google Play services.
 
-The player keeps no cookies: PlainTube turns cookies off in it. PlainTube does not block, change or add to what YouTube shows.
+PlainTube does not block, change or add to what YouTube shows.
 
 ## Every video is treated as made for kids
 
@@ -49,7 +49,7 @@ PlainTube refreshes the video details it keeps at least every 30 days, and delet
 
 ## Deleting your data
 
-In the app, About and settings, Delete all PlainTube data removes everything PlainTube keeps on your phone, including anything the player stored. Uninstalling the app removes it too.
+In About and settings, Delete all PlainTube data removes everything PlainTube keeps on your phone, including anything the player stored. Uninstalling the app removes it too.
 
 Deleting PlainTube's data does not affect anything stored by YouTube or Google. To delete that, use YouTube or your Google Account.
 

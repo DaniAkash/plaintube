@@ -10,6 +10,7 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onFirst
+import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -96,7 +97,6 @@ class WatchTest {
     compose.onNode(hasText("Rockets") and hasRole(Role.Button)).performClick()
 
     compose.awaitNode(isHeading("More in Curiosity"))
-    compose.onNodeWithText("Newest first. Nothing plays next unless you queue it.").assertExists()
     compose.awaitNode(hasContentDescription("Play next"))
     compose.onAllNodesWithContentDescription("Play next").onFirst().performScrollTo().performClick()
 
@@ -113,16 +113,16 @@ class WatchTest {
     compose.awaitNode(isHeading("More in Curiosity"))
 
     compose.runOnUiThread { compose.activity.onBackPressedDispatcher.onBackPressed() }
-    compose.awaitNode(hasContentDescription("Open the full player"))
+    compose.awaitNode(hasContentDescription("Expand player"))
     compose.onNode(isHeading("More in Curiosity")).assertDoesNotExist()
     compose.onNode(isHeading("Alpha")).assertExists()
 
-    compose.onNodeWithContentDescription("Open the full player").performClick()
+    compose.onAllNodesWithContentDescription("Expand player").onFirst().performClick()
     compose.awaitNode(isHeading("More in Curiosity"))
     compose.onNodeWithContentDescription("Dock the player").performClick()
-    compose.awaitNode(hasContentDescription("Open the full player"))
+    compose.awaitNode(hasContentDescription("Expand player"))
 
-    compose.onNodeWithContentDescription("Stop and close").performClick()
+    compose.onNodeWithContentDescription("Close player").performClick()
     compose.waitUntil(5_000) {
       compose.onAllNodes(hasContentDescription("Video player")).fetchSemanticsNodes().isEmpty()
     }
@@ -139,12 +139,13 @@ class WatchTest {
     compose.awaitNode(hasContentDescription("Play next"))
     compose.onAllNodesWithContentDescription("Play next").onFirst().performScrollTo().performClick()
     compose.onNodeWithContentDescription("Dock the player").performClick()
-    compose.awaitNode(hasContentDescription("Open the full player"))
+    compose.awaitNode(hasContentDescription("Expand player"))
     compose.onNodeWithContentDescription("Next video").assertExists()
 
-    compose.onNode(hasScrollToIndexAction()).performScrollToNode(hasText("Remove from PlainTube"))
-    compose.onNode(hasText("Remove from PlainTube")).performClick()
-    compose.onNode(hasText("Remove") and hasRole(Role.Button)).performClick()
+    compose.onNode(hasScrollToIndexAction()).performScrollToNode(hasText("Remove"))
+    compose.onNode(hasText("Remove")).performClick()
+    compose.awaitNode(isHeading("Remove Alpha?"))
+    compose.onAllNodes(hasText("Remove") and hasRole(Role.Button)).onLast().performClick()
     compose.awaitNode(hasText("Alpha removed"))
 
     val snack = compose.onNodeWithText("Alpha removed").fetchSemanticsNode().boundsInRoot

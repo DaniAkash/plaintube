@@ -7,7 +7,7 @@ private const val YEAR_DAYS = 365
 private const val MINUTE = 60
 private const val HOUR = 3600
 
-/** "1 creator", "3 creators". */
+/** "1 channel", "3 channels". */
 fun plural(n: Int, one: String, many: String = one + "s"): String = "$n ${if (n == 1) one else many}"
 
 /** How long ago [at] was, in the prototype's words; empty when unknown. */

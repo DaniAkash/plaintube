@@ -8,6 +8,7 @@ import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -90,9 +91,9 @@ class CreatorScreenTest {
     compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("Alpha") and hasRole(Role.Button))
     compose.onNode(hasText("Alpha") and hasRole(Role.Button)).performClick()
     compose.awaitNode(isHeading("Alpha"))
-    compose.onNodeWithText("Remove from PlainTube").performScrollTo().performClick()
+    compose.onNodeWithText("Remove").performScrollTo().performClick()
     compose.awaitNode(isHeading("Remove Alpha?"))
-    compose.onNode(hasText("Remove") and hasRole(Role.Button)).performClick()
+    compose.onAllNodes(hasText("Remove") and hasRole(Role.Button)).onLast().performClick()
 
     compose.awaitNode(hasText("Alpha removed"))
     compose.waitUntil(5_000) { runBlocking { graph.library.creators().get("UCtest0") } == null }

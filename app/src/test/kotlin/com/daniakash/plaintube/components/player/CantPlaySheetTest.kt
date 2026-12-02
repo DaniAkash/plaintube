@@ -40,7 +40,7 @@ class CantPlaySheetTest {
 
     compose.onNodeWithText("This video can't play here").assertIsDisplayed()
     compose.onNodeWithText("Its owner doesn't allow it to play in other apps.").assertIsDisplayed()
-    compose.onNodeWithText("Open in the YouTube app").performClick()
+    compose.onNodeWithText("Open in YouTube").performClick()
     compose.onNodeWithText("Close").performClick()
     assertEquals(listOf("youtube", "close"), taps)
   }
@@ -70,7 +70,7 @@ class CantPlaySheetTest {
     errorCode = 100
     compose.onNodeWithText("This video can't play here").assertIsDisplayed()
     compose.onNodeWithText("This video was removed or made private.").assertIsDisplayed()
-    compose.onNodeWithText("Open in the YouTube app").performClick()
+    compose.onNodeWithText("Open in YouTube").performClick()
     compose.waitUntil { compose.onAllNodesWithText("This video can't play here").fetchSemanticsNodes().isEmpty() }
     assertEquals(listOf("xxxxxxxxxx0"), opened)
     assertEquals(null, errorCode)

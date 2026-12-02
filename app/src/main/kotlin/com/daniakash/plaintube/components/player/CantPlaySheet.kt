@@ -33,7 +33,7 @@ fun ColumnScope.CantPlaySheet(reason: String, onOpenInYouTube: () -> Unit, onClo
   )
   Text(reason, style = MaterialTheme.typography.bodyMedium, color = plainTubeColors.muted)
   Column(Modifier.fillMaxWidth().padding(top = 14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-    Key("Open in the YouTube app", onClick = onOpenInYouTube, style = KeyStyle.Primary, size = KeySize.Wide)
+    Key("Open in YouTube", onClick = onOpenInYouTube, style = KeyStyle.Primary, size = KeySize.Wide)
     Key("Close", onClick = onClose, style = KeyStyle.Ghost, size = KeySize.Wide)
   }
 }

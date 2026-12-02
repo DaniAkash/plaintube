@@ -53,6 +53,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.unit.toSize
 import androidx.compose.ui.zIndex
 import com.daniakash.plaintube.components.controls.Key
+import com.daniakash.plaintube.components.controls.KeySize
 import com.daniakash.plaintube.components.controls.KeyStyle
 import com.daniakash.plaintube.components.controls.PlainIconButton
 import com.daniakash.plaintube.components.folder.FolderCard
@@ -175,18 +176,17 @@ private fun UnsortedBanner(count: Int, onSort: () -> Unit) {
       .fillMaxWidth()
       .shadowS1(BannerShape, colors)
       .background(colors.surface, BannerShape)
-      .clickable(role = Role.Button, onClick = onSort)
-      .padding(horizontal = 13.dp, vertical = 12.dp),
+      .padding(start = 13.dp, end = 8.dp, top = 6.dp, bottom = 6.dp),
     horizontalArrangement = Arrangement.spacedBy(10.dp),
     verticalAlignment = Alignment.CenterVertically,
   ) {
     Icon(LucideUser, contentDescription = null, tint = colors.primary, modifier = Modifier.size(20.dp))
     Text(
-      "${plural(count, "creator")} unsorted. File them now?",
+      "$count unsorted ${if (count == 1) "channel" else "channels"}",
       style = MaterialTheme.typography.bodyMedium,
       modifier = Modifier.weight(1f),
     )
-    Icon(LucideChevronRight, contentDescription = null, tint = colors.primary, modifier = Modifier.size(20.dp))
+    Key("Sort", onClick = onSort, style = KeyStyle.Primary, size = KeySize.Small)
   }
 }
 
@@ -245,7 +245,6 @@ private fun FolderGridWithAdd(folders: List<FolderSummary>, actions: FoldersActi
     FolderCard(
       "New folder",
       colors.surface3,
-      detail = "Name it anything",
       blank = true,
       modifier = Modifier.pressTilt().clickable(role = Role.Button, onClick = actions.onNewFolder),
     )
@@ -332,12 +331,12 @@ private fun NoFolders(onNewFolder: () -> Unit) {
   Column(Modifier.fillMaxWidth().padding(top = 30.dp), horizontalAlignment = Alignment.CenterHorizontally) {
     Text("No folders yet", style = MaterialTheme.typography.titleSmall)
     Text(
-      "Make your first one, then sort your creators into it.",
+      "Make a folder, then sort channels into it.",
       style = MaterialTheme.typography.bodyMedium,
       color = plainTubeColors.muted,
       textAlign = TextAlign.Center,
       modifier = Modifier.padding(top = 4.dp, bottom = 14.dp),
     )
-    Key("Create a folder", onClick = onNewFolder, style = KeyStyle.Primary)
+    Key("New folder", onClick = onNewFolder, style = KeyStyle.Primary)
   }
 }
