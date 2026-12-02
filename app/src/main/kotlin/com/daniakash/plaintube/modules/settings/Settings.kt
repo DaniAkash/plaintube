@@ -26,7 +26,7 @@ data class AppSettings(
   val openInYouTubeApp: Boolean = false,
   val themeMode: ThemeMode = ThemeMode.System,
   val useWallpaperColors: Boolean = true,
-  val pictureInPicture: Boolean = false,
+  val pictureInPicture: Boolean = true,
   val lastImportAt: Long? = null,
   val lastCacheClearAt: Long? = null,
 )
@@ -37,7 +37,9 @@ private object Keys {
   val openInYouTubeApp = booleanPreferencesKey("open_in_youtube_app")
   val themeMode = stringPreferencesKey("theme_mode")
   val useWallpaperColors = booleanPreferencesKey("use_wallpaper_colors")
-  val pictureInPicture = booleanPreferencesKey("picture_in_picture")
+  // Picture-in-picture moved to a new key when it became on by default, so an old stored "off" does not carry over.
+  val pictureInPicture = booleanPreferencesKey("pip_on_leave")
+  val retiredPictureInPicture = booleanPreferencesKey("picture_in_picture")
   val lastImportAt = longPreferencesKey("last_import_at")
   // Feeds now keep a check time per creator; the old single timestamp is removed on the next write.
   val retiredFeedRefreshAt = longPreferencesKey("last_feed_refresh_at")
@@ -76,6 +78,7 @@ suspend fun DataStore<Preferences>.updateSettings(transform: (AppSettings) -> Ap
     prefs[Keys.pictureInPicture] = next.pictureInPicture
     next.lastImportAt?.let { prefs[Keys.lastImportAt] = it } ?: prefs.remove(Keys.lastImportAt)
     prefs.remove(Keys.retiredFeedRefreshAt)
+    prefs.remove(Keys.retiredPictureInPicture)
     next.lastCacheClearAt?.let { prefs[Keys.lastCacheClearAt] = it } ?: prefs.remove(Keys.lastCacheClearAt)
   }
 }

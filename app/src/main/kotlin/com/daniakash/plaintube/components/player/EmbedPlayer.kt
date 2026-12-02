@@ -273,10 +273,13 @@ private class PlayerChromeClient(
 ) : WebChromeClient() {
   override fun onShowCustomView(view: View, callback: CustomViewCallback) {
     onFullscreen(
-      FullscreenView(view) {
-        callback.onCustomViewHidden()
-        onFullscreen(null)
-      },
+      FullscreenView(
+        view,
+        exit = {
+          callback.onCustomViewHidden()
+          onFullscreen(null)
+        },
+      ),
     )
   }
 

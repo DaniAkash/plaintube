@@ -5,6 +5,7 @@ import android.content.pm.PackageManager
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.test.assertIsOff
+import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isSelected
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
@@ -73,15 +74,15 @@ class SettingsScreenTest {
   }
 
   @Test
-  fun pictureInPictureIsOffAndMarkedAsAGreyArea() {
+  fun pictureInPictureIsOnByDefaultAndCanBeTurnedOff() {
     shadowOf(ApplicationProvider.getApplicationContext<Application>().packageManager)
       .setSystemFeature(PackageManager.FEATURE_PICTURE_IN_PICTURE, true)
     launch()
     val pip = compose.onNode(hasText("Picture-in-picture") and hasRole(Role.Switch))
-    pip.performScrollTo().assertIsOff()
-    compose.onNode(hasText("Grey area")).assertExists()
+    pip.performScrollTo().assertIsOn()
+    compose.onNode(hasText("Grey area", substring = true, ignoreCase = true)).assertDoesNotExist()
     pip.performClick()
-    compose.waitUntil(5_000) { graph.currentSettings().pictureInPicture }
+    compose.waitUntil(5_000) { !graph.currentSettings().pictureInPicture }
   }
 
   @Test

@@ -23,7 +23,7 @@
     android:theme="@style/Theme.PlainTube"
     android:enableOnBackInvokedCallback="true"
     tools:ignore="UnusedAttribute">
-    <!-- Picture-in-picture only starts when the user turned it on in settings, on Android 12 and later. -->
+    <!-- On Android 12 and later a playing video moves to picture-in-picture when the user leaves, unless turned off. -->
     <activity
       android:name=".MainActivity"
       android:exported="true"

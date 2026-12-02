@@ -10,15 +10,25 @@ import androidx.activity.addCallback
 import androidx.activity.compose.LocalActivity
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.ui.unit.IntRect
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 
-/** The view YouTube's player shows while its fullscreen button is on, and the way to leave it. */
-data class FullscreenView(val view: View, val exit: () -> Unit)
+/**
+ * The view YouTube's player shows while its fullscreen button is on, the way to leave it, and where it sits in the
+ * window once shown, in pixels.
+ */
+data class FullscreenView(
+  val view: View,
+  val exit: () -> Unit,
+  val bounds: MutableState<IntRect?> = mutableStateOf(null),
+)
 
 /** Wide videos turn the window sideways in fullscreen; tall ones (Shorts) keep the [current] orientation. */
 fun fullscreenOrientation(wide: Boolean, current: Int): Int =
@@ -46,6 +56,10 @@ private fun showFullscreen(activity: ComponentActivity, fullscreen: FullscreenVi
   frame.isClickable = true
   (fullscreen.view.parent as? ViewGroup)?.removeView(fullscreen.view)
   frame.addView(fullscreen.view, FrameLayout.LayoutParams(MATCH, MATCH))
+  fullscreen.view.addOnLayoutChangeListener { view, left, top, right, bottom, _, _, _, _ ->
+    val at = IntArray(2).also(view::getLocationInWindow)
+    fullscreen.bounds.value = IntRect(at[0], at[1], at[0] + right - left, at[1] + bottom - top)
+  }
   ViewCompat.setOnApplyWindowInsetsListener(frame) { view, insets ->
     val safe = insets.getInsets(WindowInsetsCompat.Type.displayCutout())
     view.setPadding(safe.left, safe.top, safe.right, safe.bottom)

@@ -27,7 +27,7 @@ class FullscreenTest {
     var fullscreen by mutableStateOf<FullscreenView?>(null)
     compose.setContent { FullscreenEffect(fullscreen, wide = true) }
 
-    compose.runOnIdle { fullscreen = FullscreenView(video) { exits++ } }
+    compose.runOnIdle { fullscreen = FullscreenView(video, exit = { exits++ }) }
     compose.runOnIdle {
       assertNotNull(video.parent)
       assertEquals(activity.window.decorView, video.parent.parent)
