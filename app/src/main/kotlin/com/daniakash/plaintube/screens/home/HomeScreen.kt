@@ -43,7 +43,8 @@ import com.daniakash.plaintube.ui.theme.plainTubeColors
 
 /**
  * Newest uploads from followed creators, nothing else: folder chips to narrow it, a nudge to sort, videos to pick up
- * again, and the whole feed by upload date. Pull down to check for new videos.
+ * again, and the whole feed by upload date. A fixed status line on top says how checking for new videos is going; pull
+ * down to check now.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -51,31 +52,33 @@ fun HomeScreen(data: HomeData, now: Long, actions: HomeActions, modifier: Modifi
   val tip = rememberScrollTip()
   val seen = remember(data.folderId) { mutableSetOf<Any>() }
   CompositionLocalProvider(LocalScrollTip provides tip.tilt) {
-    PullToRefreshBox(isRefreshing = false, onRefresh = actions.onRefresh, modifier = modifier.fillMaxSize()) {
-      LazyColumn(
-        Modifier.fillMaxSize().nestedScroll(tip.connection),
-        contentPadding = PaddingValues(start = 14.dp, end = 14.dp, bottom = 28.dp),
+    Column(modifier.fillMaxSize()) {
+      RefreshStatusLine(data.status, now)
+      PullToRefreshBox(
+        isRefreshing = false,
+        onRefresh = actions.onRefresh,
+        modifier = Modifier.weight(1f).fillMaxWidth(),
       ) {
-        item(key = "chips") { FolderChips(data, actions.onChip) }
-        refreshNote(data.status)?.let { note ->
-          item(key = "refresh") {
-            Banner(note.text, note.icon, error = note.error, modifier = Modifier.padding(top = 6.dp, bottom = 8.dp))
+        LazyColumn(
+          Modifier.fillMaxSize().nestedScroll(tip.connection),
+          contentPadding = PaddingValues(start = 14.dp, end = 14.dp, bottom = 28.dp),
+        ) {
+          item(key = "chips") { FolderChips(data, actions.onChip) }
+          if (data.unsorted > 0) {
+            item(key = "unsorted") {
+              Banner(
+                unsortedText(data.unsorted),
+                LucideFolder,
+                onClick = actions.onSort,
+                modifier = Modifier.padding(top = 6.dp, bottom = 14.dp),
+              )
+            }
           }
+          pickUp(data.pickUp, now, actions)
+          item(key = "newest") { Section("Newest first", "Upload date is the whole ranking.") }
+          feed(data, now, seen, actions)
+          if (!data.feed.isFirstLoad()) item(key = "end") { EndOfFeed() }
         }
-        if (data.unsorted > 0) {
-          item(key = "unsorted") {
-            Banner(
-              unsortedText(data.unsorted),
-              LucideFolder,
-              onClick = actions.onSort,
-              modifier = Modifier.padding(top = 6.dp, bottom = 14.dp),
-            )
-          }
-        }
-        pickUp(data.pickUp, now, actions)
-        item(key = "newest") { Section("Newest first", "Upload date is the whole ranking.") }
-        feed(data, now, seen, actions)
-        if (!data.feed.isFirstLoad()) item(key = "end") { EndOfFeed() }
       }
     }
   }

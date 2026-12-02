@@ -1,6 +1,7 @@
 package com.daniakash.plaintube.screens.home
 
 import androidx.activity.ComponentActivity
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
@@ -19,6 +20,7 @@ import com.daniakash.plaintube.app.Home
 import com.daniakash.plaintube.modules.db.CreatorEntity
 import com.daniakash.plaintube.modules.db.VideoEntity
 import com.daniakash.plaintube.modules.feeds.FeedStatus
+import com.daniakash.plaintube.modules.feeds.NoFeedRefresh
 import com.daniakash.plaintube.modules.feeds.StopReason
 import com.daniakash.plaintube.modules.playback.PlayRequest
 import com.daniakash.plaintube.testing.PHONE
@@ -34,7 +36,6 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNull
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
@@ -139,23 +140,52 @@ class HomeScreenTest {
   }
 
   @Test
-  fun refreshBannerSaysWhatIsHappening() {
-    assertNull(refreshNote(FeedStatus()))
+  fun statusLineSaysWhatIsHappening() {
+    val now = 10L * 60 * 60 * 1000
+    val minute = 60_000L
+    assertEquals("Pull down to check for new videos", statusLine(FeedStatus(), now).text)
+    assertEquals("Updated just now", statusLine(FeedStatus(updatedAt = now - 20_000), now).text)
+    assertEquals("Updated 5 min ago", statusLine(FeedStatus(updatedAt = now - 5 * minute), now).text)
+    assertEquals("Updated 3 h ago", statusLine(FeedStatus(updatedAt = now - 200 * minute), now).text)
+    val running = statusLine(FeedStatus(running = true, checked = 250, total = 1000), now)
+    assertEquals("Checking for new videos \u00b7 250 of 1000 up to date", running.text)
+    assertEquals(0.25f, running.progress)
     assertEquals(
-      "Checking for new videos. 120 of 1000 creators.",
-      refreshNote(FeedStatus(running = true, checked = 120, total = 1000))?.text?.text,
+      "Waiting for a connection \u00b7 250 of 1000 up to date",
+      statusLine(FeedStatus(running = true, checked = 250, total = 1000, waitingForNetwork = true), now).text,
     )
-    assertEquals(
-      "YouTube asked PlainTube to slow down. Checking is paused for a while.",
-      refreshNote(FeedStatus(stopped = StopReason.Refused))?.text?.text,
-    )
+    val paused = statusLine(FeedStatus(stopped = StopReason.Refused, updatedAt = now), now)
+    assertEquals("Paused, YouTube asked to slow down", paused.text)
+    assertEquals(true, paused.error)
     assertEquals(
       "Couldn't reach YouTube. Pull down to try again.",
-      refreshNote(FeedStatus(stopped = StopReason.Failing))?.text?.text,
+      statusLine(FeedStatus(stopped = StopReason.Failing), now).text,
     )
-    assertEquals(
-      "Waiting for a connection. Checking carries on when you are back online.",
-      refreshNote(FeedStatus(running = true, waitingForNetwork = true))?.text?.text,
-    )
+  }
+
+  @Test
+  fun refreshStatusNeverMovesTheFeed() {
+    val status = mutableStateOf(FeedStatus(updatedAt = 1))
+    graph = testGraph(folder.root).copy(feeds = NoFeedRefresh.copy(status = status))
+    graph.seedCreators("Alpha")
+    graph.seedVideo("a1aaaaaaaaa", "Rockets", "UCtest0", at = 300, seconds = 100)
+    compose.setContent { TestApp(graph, start = Home) }
+    compose.awaitNode(hasContentDescription("Play Rockets"), PAGED)
+    fun top() = compose.onNodeWithContentDescription("Play Rockets").fetchSemanticsNode().boundsInRoot.top
+    val idle = top()
+
+    listOf(
+        FeedStatus(running = true, checked = 0, total = 1000),
+        FeedStatus(running = true, checked = 640, total = 1000, waitingForNetwork = true),
+        FeedStatus(stopped = StopReason.Refused),
+        FeedStatus(stopped = StopReason.Failing),
+        FeedStatus(updatedAt = 2),
+      )
+      .forEach {
+        status.value = it
+        compose.waitForIdle()
+        assertEquals("for $it", idle, top())
+      }
+    compose.onNodeWithText("Updated", substring = true).assertExists()
   }
 }

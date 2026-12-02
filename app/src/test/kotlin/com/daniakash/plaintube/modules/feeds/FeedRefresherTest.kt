@@ -103,7 +103,7 @@ class FeedRefresherTest {
       alpha.nextDueAt - 1_000 in (5.4 * hour).toLong()..(6.6 * hour).toLong(),
     )
     assertEquals(null, db.channelChecks().get("UChistory"))
-    assertEquals(FeedStatus(), refresher.status.value)
+    assertEquals(FeedStatus(updatedAt = 1_000), refresher.status.value)
   }
 
   @Test
@@ -175,7 +175,12 @@ class FeedRefresherTest {
     second = feedRefresher(this, db, store, watched, now = { 2_000 })
     second.refreshIfStale()?.join()
 
-    assertEquals("the count carries on instead of starting at 0", FeedStatus(true, saved.size, 20), shown.first())
+    val opening = shown.first()
+    assertEquals(
+      "the count carries on instead of starting at 0",
+      Triple(true, saved.size, 20),
+      Triple(opening.running, opening.checked, opening.total),
+    )
 
     assertEquals(many(20).toSet() - saved, asked.toSet())
     assertEquals(20 - saved.size, asked.size)
@@ -207,7 +212,8 @@ class FeedRefresherTest {
       "Retry-After is longer than the first hour, so it wins",
       pausedUntil - 5_000 in 3 * hour..(3.3 * hour).toLong(),
     )
-    assertEquals(FeedStatus(stopped = StopReason.Refused, pausedUntil = pausedUntil), refresher.status.value)
+    assertEquals(StopReason.Refused, refresher.status.value.stopped)
+    assertEquals(pausedUntil, refresher.status.value.pausedUntil)
 
     // A fresh refresher on the same store is the app after a restart.
     asked.clear()

@@ -15,7 +15,8 @@ import kotlinx.coroutines.launch
 /**
  * What the app shows about refreshing feeds: while [running], [checked] of [total] followed creators are up to date.
  * [waitingForNetwork] while a running refresh waits for a connection. [stopped] says why the last refresh ended early,
- * and [pausedUntil] is when checking may start again after YouTube asked PlainTube to slow down.
+ * and [pausedUntil] is when checking may start again after YouTube asked PlainTube to slow down. [updatedAt] is the
+ * last time a feed was read.
  */
 data class FeedStatus(
   val running: Boolean = false,
@@ -24,6 +25,7 @@ data class FeedStatus(
   val stopped: StopReason? = null,
   val waitingForNetwork: Boolean = false,
   val pausedUntil: Long? = null,
+  val updatedAt: Long? = null,
 )
 
 /**
@@ -61,7 +63,7 @@ private data class RefreshContext(
 private suspend fun RefreshContext.run(status: MutableState<FeedStatus>): RefreshResult? {
   val limits = settings.feedLimits()
   if (now() < limits.coolDownUntil) {
-    status.value = FeedStatus(stopped = StopReason.Refused, pausedUntil = limits.coolDownUntil)
+    status.value = status.value.copy(stopped = StopReason.Refused, pausedUntil = limits.coolDownUntil)
     return null
   }
   val budget = minOf(RUN_BUDGET, limits.requestsLeft(localDay(now(), zone)))
@@ -73,7 +75,7 @@ private suspend fun RefreshContext.run(status: MutableState<FeedStatus>): Refres
 private suspend fun RefreshContext.checkDue(status: MutableState<FeedStatus>, budget: Int, due: Int): RefreshResult {
   val checks = library.channelChecks()
   val total = checks.followedCount()
-  status.value = FeedStatus(running = true, checked = total - due, total = total)
+  status.value = FeedStatus(running = true, checked = total - due, total = total, updatedAt = status.value.updatedAt)
   var saved = SaveCounts(0, 0, 0)
   var saves = 0
   val queue =
@@ -81,6 +83,7 @@ private suspend fun RefreshContext.checkDue(status: MutableState<FeedStatus>, bu
       next = { limit, skip -> checks.due(now(), limit + skip.size).filterNot { it in skip }.take(limit) },
       record = { results ->
         val counts = library.recordChecks(results, now(), random)
+        if (results.any { it.fetch is ChannelFetch.Videos }) status.value = status.value.copy(updatedAt = now())
         saved =
           SaveCounts(saved.checks + counts.checks, saved.videos + counts.videos, saved.unchanged + counts.unchanged)
         saves++
@@ -117,6 +120,7 @@ private suspend fun RefreshContext.checkDue(status: MutableState<FeedStatus>, bu
     FeedStatus(
       stopped = (result as? RefreshResult.Stopped)?.reason,
       pausedUntil = refused?.let { settings.feedLimits().coolDownUntil },
+      updatedAt = status.value.updatedAt,
     )
   return result
 }
@@ -141,6 +145,10 @@ fun feedRefresher(
   val context = RefreshContext(library, settings, source, network, now, random, zone, trace)
   val status = mutableStateOf(FeedStatus())
   var job: Job? = null
+  scope.launch {
+    val last = library.channelChecks().lastSuccessAt()
+    if (status.value.updatedAt == null) status.value = status.value.copy(updatedAt = last)
+  }
 
   suspend fun dueFromPull() = library.channelChecks().dueNow(now(), checkedBefore = now() - PULL_RECHECK_MS)
 
@@ -161,7 +169,7 @@ fun feedRefresher(
   fun pause() {
     job?.cancel()
     job = null
-    if (status.value.running) status.value = FeedStatus()
+    if (status.value.running) status.value = FeedStatus(updatedAt = status.value.updatedAt)
   }
 
   return FeedRefresher(
