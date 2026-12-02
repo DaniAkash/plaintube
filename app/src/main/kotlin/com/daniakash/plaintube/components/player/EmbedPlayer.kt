@@ -125,17 +125,16 @@ class EmbedPlayer(private val context: Context) {
   }
 
   /**
-   * Something covers the player, or stops covering it: a sheet, or a picture-in-picture window under YouTube's 200 dp
-   * floor. Covered, the player hides and pauses; uncovered, it shows and plays on if it was playing, unless [resume] is
-   * false.
+   * A sheet covers the player, or stops covering it. Covered, the player hides and pauses; uncovered, it shows and
+   * plays on if it was playing.
    */
-  fun onCovered(covered: Boolean, resume: Boolean = true) {
+  fun onCovered(covered: Boolean) {
     if (covered) {
       follow(gate.coveredBySheet(playing = status.playback.isPlayingOrBuffering))
     } else {
       val (next, command) = gate.uncovered()
       gate = next
-      if (resume && command == PlayerCommand.Play) play()
+      if (command == PlayerCommand.Play) play()
     }
     hidden = gate.coveredBySheet
   }

@@ -22,22 +22,14 @@ private const val ACTION_NEXT = "com.daniakash.plaintube.pip.NEXT"
 private const val REQUEST_TOGGLE = 1
 private const val REQUEST_NEXT = 2
 
-/** The screen's shortest edge in dp, whatever size the app's window has right now. */
-@RequiresApi(Build.VERSION_CODES.R)
-fun shortestDisplayEdgeDp(activity: Activity): Float {
-  val bounds = activity.windowManager.maximumWindowMetrics.bounds
-  return minOf(bounds.width(), bounds.height()) / activity.resources.displayMetrics.density
-}
-
-/** Android 12 or later, a device with picture-in-picture, and a screen wide enough for a 200 dp tall window. */
+/** Android 12 or later, on a device with picture-in-picture. */
 fun canOfferPip(activity: Activity): Boolean =
   Build.VERSION.SDK_INT >= Build.VERSION_CODES.S &&
-    activity.packageManager.hasSystemFeature(PackageManager.FEATURE_PICTURE_IN_PICTURE) &&
-    pipAspectFor(shortestDisplayEdgeDp(activity)) != null
+    activity.packageManager.hasSystemFeature(PackageManager.FEATURE_PICTURE_IN_PICTURE)
 
 /**
- * The window Android opens when the user leaves the app: its shape, where it grows from ([player], in window pixels),
- * whether it opens at all, and its play or pause and next buttons.
+ * The window Android opens when the user leaves the app: 16:9, growing from [player] (in window pixels), whether it
+ * opens at all, and its play or pause and next buttons. Android picks its size.
  */
 @RequiresApi(Build.VERSION_CODES.S)
 fun playerPipParams(context: Context, plan: PipPlan, player: IntRect?): PictureInPictureParams {
@@ -46,12 +38,10 @@ fun playerPipParams(context: Context, plan: PipPlan, player: IntRect?): PictureI
       .setAutoEnterEnabled(plan.autoEnter)
       .setSeamlessResizeEnabled(false)
       .setActions(pipActions(context, plan))
-  plan.aspect?.let { aspect ->
-    builder.setAspectRatio(Rational(aspect.width, aspect.height))
-    player?.let {
-      val hint = pipSourceHint(it, aspect)
-      builder.setSourceRectHint(android.graphics.Rect(hint.left, hint.top, hint.right, hint.bottom))
-    }
+      .setAspectRatio(Rational(PIP_ASPECT_WIDTH, PIP_ASPECT_HEIGHT))
+  player?.let {
+    val hint = pipSourceHint(it)
+    builder.setSourceRectHint(android.graphics.Rect(hint.left, hint.top, hint.right, hint.bottom))
   }
   return builder.build()
 }
@@ -60,7 +50,6 @@ private fun pipActions(context: Context, plan: PipPlan): List<RemoteAction> {
   val toggle =
     if (plan.playing) pipAction(context, R.drawable.ic_pip_pause, "Pause", ACTION_TOGGLE, REQUEST_TOGGLE)
     else pipAction(context, R.drawable.ic_pip_play, "Play", ACTION_TOGGLE, REQUEST_TOGGLE)
-  toggle.isEnabled = plan.playing || plan.canPlay
   val next = pipAction(context, R.drawable.ic_pip_next, "Next video", ACTION_NEXT, REQUEST_NEXT)
   next.isEnabled = plan.hasNext
   return listOf(toggle, next)

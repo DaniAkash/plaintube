@@ -3,17 +3,12 @@ package com.daniakash.plaintube.components.player
 import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
@@ -25,7 +20,6 @@ import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.toSize
@@ -97,21 +91,8 @@ fun PlayerLayer(
     val trace = Modifier.onGloballyPositioned { tracePlayerFrame(it.size.width / density, it.size.height / density) }
     if (player != null) {
       PlayerSurface(player, place.then(trace), fill = fill)
-      if (fill && player.hidden) TooSmallNote()
     } else {
       Box(place.playerSize().background(StandIn).semantics { contentDescription = "Video player" })
     }
   }
-}
-
-/** Shown in place of the hidden player while a picture-in-picture window is under YouTube's 200 dp floor. */
-@Composable
-private fun BoxScope.TooSmallNote() {
-  Text(
-    "Make this window bigger to keep watching",
-    color = Color.White,
-    style = MaterialTheme.typography.bodySmall,
-    textAlign = TextAlign.Center,
-    modifier = Modifier.align(Alignment.Center).padding(12.dp),
-  )
 }

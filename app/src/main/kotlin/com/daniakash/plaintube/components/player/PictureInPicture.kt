@@ -12,18 +12,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
-import androidx.compose.ui.platform.LocalConfiguration
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalWindowInfo
-import androidx.compose.ui.unit.IntSize
 import androidx.core.app.PictureInPictureModeChangedInfo
 import androidx.core.util.Consumer
 import com.daniakash.plaintube.modules.pip.canOfferPip
 import com.daniakash.plaintube.modules.pip.listenToPipActions
 import com.daniakash.plaintube.modules.pip.pipPlan
 import com.daniakash.plaintube.modules.pip.playerPipParams
-import com.daniakash.plaintube.modules.pip.shortestDisplayEdgeDp
-import com.daniakash.plaintube.modules.pip.windowFitsPlayer
 
 /** True while the app shows as a picture-in-picture window. [onLeave] runs when the window expands or is closed. */
 @Composable
@@ -52,33 +46,11 @@ fun rememberIsInPipMode(onLeave: () -> Unit): Boolean {
 fun PictureInPictureEffect(controller: PlayerController, player: EmbedPlayer?, enabled: Boolean) {
   val activity = LocalActivity.current
   if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S || activity == null) return
-  val configuration = LocalConfiguration.current
-  val shortestEdge = remember(activity, configuration) { shortestDisplayEdgeDp(activity) }
-  val offered = remember(activity, configuration) { canOfferPip(activity) }
+  val offered = remember(activity) { canOfferPip(activity) }
   if (!offered) return
   val queue = controller.queue
-  // Android does not hold the window to the activity's minimum size, so a window under the floor hides the player.
-  val window = LocalWindowInfo.current.containerSize
-  val density = LocalDensity.current
-  val fits =
-    window == IntSize.Zero ||
-      with(density) { windowFitsPlayer(window.width.toDp().value.toInt(), window.height.toDp().value.toInt()) }
   val plan =
-    pipPlan(
-      settingOn = enabled,
-      shortestEdgeDp = shortestEdge,
-      playing = queue != null && controller.playing,
-      hasNext = queue?.hasNext == true,
-      windowFits = fits,
-    )
-  val coveredForSize = remember { mutableStateOf(false) }
-  // The window size comes from Android; the player follows it, playing on only if the window grew while still small.
-  LaunchedEffect(player, fits) {
-    val current = player ?: return@LaunchedEffect
-    if (!fits && !coveredForSize.value) current.onCovered(true)
-    if (fits && coveredForSize.value) current.onCovered(false, resume = activity.isInPictureInPictureMode)
-    coveredForSize.value = !fits
-  }
+    pipPlan(settingOn = enabled, playing = queue != null && controller.playing, hasNext = queue?.hasNext == true)
   val latest by rememberUpdatedState(controller)
   DisposableEffect(activity) {
     val stop =

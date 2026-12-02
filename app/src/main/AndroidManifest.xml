@@ -21,20 +21,13 @@
     android:theme="@style/Theme.PlainTube"
     android:enableOnBackInvokedCallback="true"
     tools:ignore="UnusedAttribute">
-    <!--
-      Picture-in-picture only starts when the user turned it on in settings, on Android 12 and later. The minimum size
-      asks for a window of at least 200 x 200 dp; not every Android version honours it, so the app also hides and pauses
-      the player in any smaller window.
-    -->
+    <!-- Picture-in-picture only starts when the user turned it on in settings, on Android 12 and later. -->
     <activity
       android:name=".MainActivity"
       android:exported="true"
       android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden|density"
       android:launchMode="singleTask"
       android:supportsPictureInPicture="true">
-      <layout
-        android:minWidth="200dp"
-        android:minHeight="200dp" />
       <intent-filter>
         <action android:name="android.intent.action.MAIN" />
         <category android:name="android.intent.category.LAUNCHER" />
