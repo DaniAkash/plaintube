@@ -35,6 +35,7 @@ class SettingsTest {
         useWallpaperColors = false,
         pictureInPicture = false,
         lastImportAt = 1_700_000_000_000,
+        homeTab = "folder:7",
       )
     store.updateSettings { changed }
     assertEquals(changed, store.appSettings().first())

@@ -10,6 +10,7 @@ import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasScrollToKeyAction
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isSelected
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -25,9 +26,11 @@ import com.daniakash.plaintube.modules.feeds.FeedStatus
 import com.daniakash.plaintube.modules.feeds.NoFeedRefresh
 import com.daniakash.plaintube.modules.feeds.StopReason
 import com.daniakash.plaintube.modules.playback.PlayRequest
+import com.daniakash.plaintube.modules.settings.updateSettings
 import com.daniakash.plaintube.testing.PHONE
 import com.daniakash.plaintube.testing.TestApp
 import com.daniakash.plaintube.testing.awaitNode
+import com.daniakash.plaintube.testing.currentSettings
 import com.daniakash.plaintube.testing.file
 import com.daniakash.plaintube.testing.hasRole
 import com.daniakash.plaintube.testing.seedCreators
@@ -140,6 +143,29 @@ class HomeScreenTest {
 
     compose.onNode(hasText("All") and hasRole(Role.Tab)).performClick()
     compose.waitUntil(PAGED) { visiblePlays() == listOf("Play Rockets", "Play Bread") }
+  }
+
+  @Test
+  fun theChosenTabIsSavedAndHomeOpensOnItNextTime() {
+    val folders = launch()
+    compose.awaitNode(hasText("Kitchen") and hasRole(Role.Tab))
+    compose.onNode(hasText("Kitchen") and hasRole(Role.Tab)).performClick()
+    compose.waitUntil(PAGED) { graph.currentSettings().homeTab == "folder:${folders[0]}" }
+  }
+
+  @Test
+  fun homeOpensOnTheSavedTab() {
+    graph = testGraph(folder.root)
+    graph.seedCreators("Alpha", "Beta")
+    graph.seedVideo("a1aaaaaaaaa", "Rockets", "UCtest0", at = 300, seconds = 100)
+    graph.seedVideo("b1bbbbbbbbb", "Bread", "UCtest1", at = 200, seconds = 100)
+    val folders = graph.seedFolders("Space", "Kitchen")
+    graph.file(folders[0], 0)
+    graph.file(folders[1], 1)
+    runBlocking { graph.settings.updateSettings { it.copy(homeTab = "folder:${folders[1]}") } }
+    compose.setContent { TestApp(graph, start = Home) }
+    compose.awaitNode(hasText("Kitchen") and hasRole(Role.Tab) and isSelected())
+    compose.waitUntil(PAGED) { visiblePlays() == listOf("Play Bread") }
   }
 
   @Test

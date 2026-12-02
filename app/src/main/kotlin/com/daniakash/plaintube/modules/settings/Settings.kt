@@ -29,6 +29,7 @@ data class AppSettings(
   val pictureInPicture: Boolean = true,
   val lastImportAt: Long? = null,
   val lastCacheClearAt: Long? = null,
+  val homeTab: String? = null,
 )
 
 private object Keys {
@@ -44,6 +45,7 @@ private object Keys {
   // Feeds now keep a check time per creator; the old single timestamp is removed on the next write.
   val retiredFeedRefreshAt = longPreferencesKey("last_feed_refresh_at")
   val lastCacheClearAt = longPreferencesKey("last_cache_clear_at")
+  val homeTab = stringPreferencesKey("home_tab")
 }
 
 val Context.settingsStore: DataStore<Preferences> by preferencesDataStore(name = "settings")
@@ -60,6 +62,7 @@ fun Preferences.toAppSettings(): AppSettings {
     pictureInPicture = this[Keys.pictureInPicture] ?: defaults.pictureInPicture,
     lastImportAt = this[Keys.lastImportAt],
     lastCacheClearAt = this[Keys.lastCacheClearAt],
+    homeTab = this[Keys.homeTab],
   )
 }
 
@@ -80,5 +83,6 @@ suspend fun DataStore<Preferences>.updateSettings(transform: (AppSettings) -> Ap
     prefs.remove(Keys.retiredFeedRefreshAt)
     prefs.remove(Keys.retiredPictureInPicture)
     next.lastCacheClearAt?.let { prefs[Keys.lastCacheClearAt] = it } ?: prefs.remove(Keys.lastCacheClearAt)
+    next.homeTab?.let { prefs[Keys.homeTab] = it } ?: prefs.remove(Keys.homeTab)
   }
 }
