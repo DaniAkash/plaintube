@@ -38,7 +38,7 @@ You need JDK 21 and the Android SDK (compile SDK 37). Then:
 
 ## Releases
 
-Releases are built and signed by [F-Droid](https://f-droid.org) from this public source code, so you can check what you installed. This repository holds no signing keys and the developer does not sign release builds. Store listing text and screenshots live in `fastlane/metadata/android/`, and changes are listed in [CHANGELOG.md](CHANGELOG.md).
+Releases are built and signed by [F-Droid](https://f-droid.org) from this public source code, so you can check what you installed. This repository holds no signing keys and the developer does not sign release builds. The store listing text lives in F-Droid's own metadata; the app icon and screenshots F-Droid shows live in `fastlane/metadata/android/en-US/images/`. Changes are listed in [CHANGELOG.md](CHANGELOG.md).
 
 ## Contributing
 
