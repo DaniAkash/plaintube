@@ -97,6 +97,7 @@ class VideoMenuTest {
     openMenu()
     listOf(
         "Play next",
+        "Play last",
         "Add to playlist",
         "Save to folder",
         "Watch later",
@@ -174,6 +175,16 @@ class VideoMenuTest {
     launch()
     openMenu()
     item("Play next").performClick()
+    compose.awaitNode(hasContentDescription("Dock the player"))
+    assertEquals(listOf("a1aaaaaaaaa"), plays.single().videoIds)
+  }
+
+  @Test
+  fun playLastWithNothingPlayingStartsTheVideoToo() {
+    launch()
+    openMenu()
+    item("Remove from queue").assertDoesNotExist()
+    item("Play last").performClick()
     compose.awaitNode(hasContentDescription("Dock the player"))
     assertEquals(listOf("a1aaaaaaaaa"), plays.single().videoIds)
   }

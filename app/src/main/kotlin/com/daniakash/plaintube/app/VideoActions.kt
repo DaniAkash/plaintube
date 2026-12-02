@@ -64,6 +64,12 @@ private fun SheetDeps.flipWatchLater(id: String) {
   }
 }
 
+/** Puts a video in the queue with [add]; with nothing open there is no queue to put it in, so it plays. */
+private fun SheetDeps.enqueue(id: String, add: (String) -> Unit) {
+  sheets.close()
+  if (controller.now().queue == null) play(PlayRequest(listOf(id))) else add(id)
+}
+
 /** The video menu, Save to folder and the YouTube app handoff, as sheets over the current screen. */
 @Composable
 fun rememberVideoActions(
@@ -98,17 +104,21 @@ private fun ColumnScope.MenuContent(id: String, deps: SheetDeps) {
   val inWatchLater by
     remember(id) { deps.library.playlists().observeInWatchLater(id) }.collectAsStateWithLifecycle(false)
   val creatorId = row?.video?.creatorId
+  val queue = deps.controller.now().queue
+  val current = queue?.current == id
   VideoMenuSheet(
     title = row?.video?.title.orEmpty(),
     creatorName = row?.creatorName,
     marks = VideoMarks(watched, inWatchLater),
     actions =
       VideoMenuActions(
-        onPlayNext = {
+        onPlayNext = { deps.enqueue(id, deps.queue.addNext) }.takeIf { !current },
+        onPlayLast = { deps.enqueue(id, deps.queue.addLast) }.takeIf { !current },
+        onUnqueue = {
             deps.sheets.close()
-            if (deps.controller.now().queue == null) deps.play(PlayRequest(listOf(id))) else deps.queue.addNext(id)
+            deps.queue.remove(id)
           }
-            .takeIf { deps.controller.now().queue?.current != id },
+            .takeIf { !current && queue?.ids.orEmpty().contains(id) },
         onAddToPlaylist = { deps.sheets.open { AddToPlaylistContent(id, deps) } },
         onSaveToFolder = { deps.sheets.open { SaveToFolderContent(id, deps) } },
         onToggleWatchLater = {

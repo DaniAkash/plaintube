@@ -44,9 +44,11 @@ import com.daniakash.plaintube.ui.icons.LucideCheck
 import com.daniakash.plaintube.ui.icons.LucideClock
 import com.daniakash.plaintube.ui.icons.LucideExternalLink
 import com.daniakash.plaintube.ui.icons.LucideFolder
+import com.daniakash.plaintube.ui.icons.LucideListPlay
 import com.daniakash.plaintube.ui.icons.LucideListPlus
 import com.daniakash.plaintube.ui.icons.LucideSkipForward
 import com.daniakash.plaintube.ui.icons.LucideUser
+import com.daniakash.plaintube.ui.icons.LucideX
 import com.daniakash.plaintube.ui.theme.plainTubeColors
 
 /** Opens the menu for a video, by ID. The shell provides it; screens put a More options button on each video. */
@@ -61,11 +63,13 @@ private const val VIA_CREATOR_ALPHA = 0.6f
 const val PLAYLIST_NAME_MAX = 40
 
 /**
- * What the video menu offers; [onPlayNext] is null for the video that plays, [onCreator] and [onHideChannel] when the
- * channel is unknown.
+ * What the video menu offers; [onPlayNext] and [onPlayLast] are null for the video that plays, [onUnqueue] for one that
+ * is not queued, [onCreator] and [onHideChannel] when the channel is unknown.
  */
 data class VideoMenuActions(
   val onPlayNext: (() -> Unit)?,
+  val onPlayLast: (() -> Unit)?,
+  val onUnqueue: (() -> Unit)?,
   val onAddToPlaylist: () -> Unit,
   val onSaveToFolder: () -> Unit,
   val onToggleWatchLater: () -> Unit,
@@ -84,6 +88,8 @@ fun ColumnScope.VideoMenuSheet(title: String, creatorName: String?, marks: Video
   SheetHeading(title, creatorName, size = 17f)
   Column(Modifier.padding(top = 6.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
     if (actions.onPlayNext != null) MenuRow(LucideSkipForward, "Play next", actions.onPlayNext)
+    if (actions.onPlayLast != null) MenuRow(LucideListPlay, "Play last", actions.onPlayLast)
+    if (actions.onUnqueue != null) MenuRow(LucideX, "Remove from queue", actions.onUnqueue)
     MenuRow(LucideListPlus, "Add to playlist", actions.onAddToPlaylist)
     MenuRow(LucideFolder, "Save to folder", actions.onSaveToFolder)
     MenuRow(

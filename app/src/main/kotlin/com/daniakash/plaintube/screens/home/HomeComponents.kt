@@ -217,13 +217,16 @@ fun SmallVideoCard(card: FeedCard, now: Long, onPlay: () -> Unit, modifier: Modi
       progress = watchProgress(card.positionSec, card.durationSec),
       modifier = Modifier.scrollTip(LocalScrollTip.current),
     )
-    Text(
-      title,
-      style = MaterialTheme.typography.labelMedium,
-      maxLines = 2,
-      overflow = TextOverflow.Ellipsis,
-      modifier = Modifier.padding(top = 10.dp),
-    )
+    Row(Modifier.padding(top = 10.dp)) {
+      Text(
+        title,
+        style = MaterialTheme.typography.labelMedium,
+        maxLines = 2,
+        overflow = TextOverflow.Ellipsis,
+        modifier = Modifier.weight(1f),
+      )
+      MoreOptionsButton(card.id, Modifier.padding(start = 2.dp).offset(x = 6.dp, y = (-6).dp))
+    }
     VideoSubtitle(
       card.id,
       listOfNotNull(card.creatorName, timeAgo(card.publishedAt, now).ifEmpty { null }).joinToString(", "),
