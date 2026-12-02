@@ -1,6 +1,5 @@
 package com.daniakash.plaintube.components.player
 
-import android.annotation.SuppressLint
 import android.content.Context
 import android.os.Message
 import android.view.View
@@ -189,10 +188,7 @@ class EmbedPlayer(private val context: Context) {
 }
 
 private const val BRIDGE_NAME = "PlainTubeBridge"
-private const val FULL_TEXT_ZOOM = 100
 
-// YouTube's IFrame player is JavaScript; the page that hosts it is the app's own bundled HTML.
-@SuppressLint("SetJavaScriptEnabled")
 internal fun configurePlayerWebView(
   view: WebView,
   applicationId: String,
@@ -202,15 +198,8 @@ internal fun configurePlayerWebView(
   onLoaded: () -> Unit,
   onGone: () -> Unit,
 ) {
-  view.settings.apply {
-    javaScriptEnabled = true
-    domStorageEnabled = true
-    mediaPlaybackRequiresUserGesture = false
-    allowFileAccess = false
-    allowContentAccess = false
-    textZoom = FULL_TEXT_ZOOM
-    setSupportMultipleWindows(true)
-  }
+  applyPlayerWebConfig(view)
+  view.settings.setSupportMultipleWindows(true)
   view.setBackgroundColor(android.graphics.Color.BLACK)
   if (WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER)) {
     WebViewCompat.addWebMessageListener(view, BRIDGE_NAME, setOf(playerOrigin(applicationId))) {

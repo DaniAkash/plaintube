@@ -29,6 +29,8 @@ class LegalTest {
         "does not affect anything stored by YouTube",
         "public channel feed",
         "No tracking",
+        "Every video is treated as made for kids",
+        "cookies are always off in the player",
       )
       .forEach { assertTrue("privacy policy mentions $it", text.contains(it)) }
   }

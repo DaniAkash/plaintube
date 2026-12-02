@@ -27,8 +27,8 @@ private val ConsentSteps =
     ),
     Step(
       "What YouTube sees",
-      "Videos play in YouTube's own player. It loads from YouTube, may set cookies and serves ads, under the " +
-        "Google Privacy Policy.",
+      "Videos play in YouTube's own player. It loads from YouTube, may keep data in the player and serves ads, " +
+        "under the Google Privacy Policy. PlainTube keeps cookies off in it.",
     ),
     Step("Delete any time", "Settings has Delete all PlainTube data. It does not touch anything stored by YouTube."),
   )

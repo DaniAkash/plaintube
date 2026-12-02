@@ -29,11 +29,15 @@ To find new videos, PlainTube reads each followed creator's public channel feed 
 
 When you play a video, YouTube's player loads from youtube.com inside the app. YouTube may:
 
-- set cookies and similar storage in the player, and collect data about what you watch;
+- keep similar storage in the player, such as local storage, and collect data about what you watch;
 - let third parties serve content in the player, including advertisements;
 - receive PlainTube's app ID and, on phones with Google Play services, an attestation token from Google Play services.
 
-Third-party cookies are off in the player. PlainTube does not block, change or add to what YouTube shows.
+The player keeps no cookies: PlainTube turns cookies off in it. PlainTube does not block, change or add to what YouTube shows.
+
+## Every video is treated as made for kids
+
+YouTube asks apps that embed its player to check whether each video is made for kids and, for those videos, to turn off tracking. The only documented way to check needs a YouTube Data API key, which an open source app cannot include. So PlainTube treats every video as made for kids: cookies are always off in the player, third-party and partitioned ones included, PlainTube adds nothing to it that tracks you, and nothing about what you watch leaves your phone through PlainTube. YouTube's player itself still works as described above.
 
 ## No tracking
 
@@ -45,7 +49,7 @@ PlainTube refreshes the video details it keeps at least every 30 days, and delet
 
 ## Deleting your data
 
-In the app, About and settings, Delete all PlainTube data removes everything PlainTube keeps on your phone, including the player's cookies and storage. Uninstalling the app removes it too.
+In the app, About and settings, Delete all PlainTube data removes everything PlainTube keeps on your phone, including anything the player stored. Uninstalling the app removes it too.
 
 Deleting PlainTube's data does not affect anything stored by YouTube or Google. To delete that, use YouTube or your Google Account.
 
