@@ -6,42 +6,11 @@ import android.database.sqlite.SQLiteDatabase
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import java.io.File
 import kotlinx.coroutines.test.runTest
-import kotlinx.serialization.json.Json
-import kotlinx.serialization.json.JsonObject
-import kotlinx.serialization.json.int
-import kotlinx.serialization.json.jsonArray
-import kotlinx.serialization.json.jsonObject
-import kotlinx.serialization.json.jsonPrimitive
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
 import org.junit.runner.RunWith
-
-/** Builds a database exactly as the exported schema of [version] describes it, with Room's identity row. */
-private fun createFromSchema(file: File, version: Int, fill: SQLiteDatabase.() -> Unit) {
-  val schema = Json.parseToJsonElement(File(SCHEMAS, "$version.json").readText()).jsonObject["database"]!!.jsonObject
-  check(schema["version"]!!.jsonPrimitive.int == version)
-  file.parentFile?.mkdirs()
-  SQLiteDatabase.openOrCreateDatabase(file, null).use { db ->
-    schema["entities"]!!.jsonArray.map { it.jsonObject }.forEach { entity -> db.createEntity(entity) }
-    schema["setupQueries"]!!.jsonArray.forEach { db.execSQL(it.jsonPrimitive.content) }
-    db.version = version
-    db.fill()
-  }
-}
-
-private fun SQLiteDatabase.createEntity(entity: JsonObject) {
-  val table = entity["tableName"]!!.jsonPrimitive.content
-  execSQL(entity["createSql"]!!.jsonPrimitive.content.replace("\${TABLE_NAME}", table))
-  entity["indices"]?.jsonArray?.forEach { index ->
-    execSQL(index.jsonObject["createSql"]!!.jsonPrimitive.content.replace("\${TABLE_NAME}", table))
-  }
-  entity["contentSyncTriggers"]?.jsonArray?.forEach { execSQL(it.jsonPrimitive.content) }
-}
-
-private const val SCHEMAS = "schemas/com.daniakash.plaintube.modules.db.PlainTubeDatabase"
 
 @RunWith(AndroidJUnit4::class)
 class ChannelCheckMigrationTest {
@@ -92,8 +61,12 @@ class ChannelCheckMigrationTest {
       video("hist0000001", "UCnever", publishedAt = null, fetchedAt = fetched)
     }
 
-    // Opening runs the migration and checks every table against the version 2 schema Room generated.
-    val db = Room.databaseBuilder(context, PlainTubeDatabase::class.java, name).allowMainThreadQueries().build()
+    // Opening runs the migration and checks every table against the current schema Room generated.
+    val db =
+      Room.databaseBuilder(context, PlainTubeDatabase::class.java, name)
+        .addMigrations(*LibraryMigrations)
+        .allowMainThreadQueries()
+        .build()
     try {
       assertEquals(4, db.creators().all().size)
       assertEquals(listOf("Title busy0000001"), db.videos().getAll(listOf("busy0000001")).map { it.title })

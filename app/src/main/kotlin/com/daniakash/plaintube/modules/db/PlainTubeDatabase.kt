@@ -21,7 +21,7 @@ import androidx.room.RoomDatabase
       PlaybackProgressEntity::class,
       ChannelCheckEntity::class,
     ],
-  version = 2,
+  version = 3,
   exportSchema = true,
   autoMigrations = [AutoMigration(from = 1, to = 2, spec = SeedChannelChecks::class)],
 )
@@ -31,6 +31,8 @@ abstract class PlainTubeDatabase : RoomDatabase() {
   abstract fun videos(): VideoDao
 
   abstract fun folders(): FolderDao
+
+  abstract fun folderOrder(): FolderOrderDao
 
   abstract fun playlists(): PlaylistDao
 
@@ -55,7 +57,7 @@ fun libraryDatabase(context: Context): PlainTubeDatabase =
 
 /** Opens the on-device library. */
 fun openDatabase(context: Context): PlainTubeDatabase =
-  Room.databaseBuilder(context, PlainTubeDatabase::class.java, "plaintube.db").build()
+  Room.databaseBuilder(context, PlainTubeDatabase::class.java, "plaintube.db").addMigrations(*LibraryMigrations).build()
 
 /** Turns what the user typed into an FTS4 prefix query: every word must match the start of a title word. */
 fun ftsMatch(text: String): String =

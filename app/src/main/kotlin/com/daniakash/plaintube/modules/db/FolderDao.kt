@@ -54,3 +54,13 @@ interface FolderDao {
   @Query("SELECT * FROM folder WHERE name LIKE '%' || :text || '%' ORDER BY position")
   suspend fun findByName(text: String): List<FolderEntity>
 }
+
+/** The order folders show in, on the Folders tab and as Home's tabs. */
+@Dao
+interface FolderOrderDao {
+  @Query("SELECT COALESCE(MAX(position) + 1, 0) FROM folder") suspend fun nextPosition(): Int
+
+  @Query("SELECT id FROM folder ORDER BY position, id") suspend fun orderedIds(): List<Long>
+
+  @Query("UPDATE folder SET position = :position WHERE id = :id") suspend fun setPosition(id: Long, position: Int)
+}
