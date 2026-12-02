@@ -111,17 +111,20 @@ class YouTubeFeedSourceTest {
   }
 
   @Test
-  fun tooManyRequestsStopsTheRefreshAfterItsBatch() = runTest {
+  fun tooManyRequestsStopsTheRefresh() = runTest {
     server.enqueue(ok("no-store"))
-    repeat(3) { server.enqueue(code(429)) }
+    repeat(PARALLEL_CHECKS + 1) { server.enqueue(code(429)) }
     val channels = (1..12).map { "UCsynthChannel${it.toString().padStart(9, '0')}" }
-    val stored = mutableListOf<FeedVideo>()
+    val recorded = mutableListOf<ChannelResult>()
+    val queue =
+      CheckQueue(next = { limit, skip -> channels.filter { it !in skip }.take(limit) }, record = { recorded += it })
 
-    val result = refreshChannels(channels, source(), store = { stored += it }, random = Random(3))
+    val result = checkDueChannels(queue, source(), random = Random(3))
 
-    assertEquals(RefreshResult.Stopped(StopReason.Refused, checked = 4), result)
-    assertEquals(4, server.requestCount)
-    assertEquals(3, stored.size)
+    assertEquals(StopReason.Refused, (result as RefreshResult.Stopped).reason)
+    assertTrue(server.requestCount <= 1 + PARALLEL_CHECKS)
+    // Only the one answer that came back with uploads can be saved; refused channels stay due.
+    assertTrue(recorded.size <= 1 && recorded.all { it.fetch is ChannelFetch.Videos })
   }
 
   @Test

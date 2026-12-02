@@ -25,4 +25,9 @@ interface ChannelCheckDao {
   @Query("SELECT COUNT(*) " + DUE) suspend fun dueCount(now: Long): Int
 
   @Query("SELECT MAX(lastSuccessAt) FROM channel_check") suspend fun lastSuccessAt(): Long?
+
+  @Query("SELECT COUNT(*) FROM creator WHERE followed = 1") suspend fun followedCount(): Int
+
+  /** Which of [ids] are still creators, so answers for one deleted meanwhile are not saved. */
+  @Query("SELECT id FROM creator WHERE id IN (:ids)") suspend fun existingCreators(ids: List<String>): List<String>
 }

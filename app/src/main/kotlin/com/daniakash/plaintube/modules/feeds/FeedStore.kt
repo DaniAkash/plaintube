@@ -28,3 +28,16 @@ suspend fun PlainTubeDatabase.storeFeedVideos(videos: List<FeedVideo>, now: Long
   val known = unique.map { it.id }.chunked(IDS_PER_QUERY).flatMap { videos().getAll(it) }.associateBy { it.id }
   videos().upsert(unique.map { it.toEntity(known[it.id], now) })
 }
+
+/**
+ * Saves a batch of answers in one transaction: the uploads they listed, and each channel's check row. Answers for
+ * creators deleted meanwhile are dropped.
+ */
+suspend fun PlainTubeDatabase.recordChecks(results: List<ChannelResult>, now: Long) = withTransaction {
+  val existing = channelChecks().existingCreators(results.map { it.channelId }).toSet()
+  val kept = results.filter { it.channelId in existing }
+  val videos = kept.flatMap { (it.fetch as? ChannelFetch.Videos)?.videos.orEmpty() }
+  if (videos.isNotEmpty()) storeFeedVideos(videos, now)
+  val previous = channelChecks().getAll(kept.map { it.channelId }).associateBy { it.creatorId }
+  channelChecks().upsert(kept.map { nextCheck(previous[it.channelId], it.channelId, it.fetch, now) })
+}

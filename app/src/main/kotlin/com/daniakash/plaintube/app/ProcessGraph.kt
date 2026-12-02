@@ -33,7 +33,7 @@ private fun newProcessGraph(app: Context): AppGraph {
     AppGraph(
       library = library,
       settings = store,
-      feeds = feedRefresher(scope, library, store, youTubeFeedSource(http)),
+      feeds = feedRefresher(scope, library, debugFeedSource(youTubeFeedSource(http), app)),
       stores = deviceStores(app, http),
     )
   scheduleFeeds(ProcessLifecycleOwner.get().lifecycle, scope, graph)
