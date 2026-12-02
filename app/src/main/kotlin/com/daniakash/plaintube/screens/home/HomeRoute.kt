@@ -17,13 +17,13 @@ import com.daniakash.plaintube.modules.playback.PlayRequest
 fun HomeRoute(nav: Navigator, now: () -> Long = System::currentTimeMillis) {
   val feeds = appGraph.feeds
   val play = LocalPlayQueue.current
-  var chip by rememberSaveable { mutableStateOf<Long?>(null) }
-  val data = rememberHomeData(chip)
+  var tab by rememberSaveable { mutableStateOf(homeTabKey(HomeTab.All)) }
+  val data = rememberHomeData(homeTabOf(tab))
   HomeScreen(
     data,
     remember { now() },
     HomeActions(
-      onChip = { chip = it },
+      onTab = { tab = homeTabKey(it) },
       onPlay = { card -> play(PlayRequest(listOf(card.id))) },
       onCreator = { id -> nav.go(Creator(id)) },
       onSort = { nav.go(SortCreators) },

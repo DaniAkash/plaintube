@@ -6,6 +6,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertHasClickAction
+import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasScrollToKeyAction
 import androidx.compose.ui.test.hasText
@@ -37,18 +38,23 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.FixMethodOrder
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import org.junit.runner.RunWith
+import org.junit.runners.MethodSorters
 import org.robolectric.annotation.Config
 
 // Paged lists take a few extra hops through Room's executors, which a busy build machine stretches.
 private const val PAGED = 20_000L
 
 // The paged feed runs on Compose's process-wide UI dispatcher, which Robolectric stops driving once an earlier test in
-// the same sandbox set up its own screen; a different SDK level gives this class a sandbox of its own.
+// the same sandbox set up its own screen; a different SDK level gives this class a sandbox of its own, and the tests
+// run in name order so the one that plays a video comes last.
 @RunWith(AndroidJUnit4::class)
+@FixMethodOrder(MethodSorters.NAME_ASCENDING)
 @Config(sdk = [35], qualifiers = PHONE)
 class HomeScreenTest {
   @get:Rule val compose = createAndroidComposeRule<ComponentActivity>()
@@ -64,7 +70,7 @@ class HomeScreenTest {
 
   private fun launch(): List<Long> {
     graph = testGraph(folder.root)
-    graph.seedCreators("Alpha", "Beta")
+    graph.seedCreators("Alpha", "Beta", "Cobalt")
     runBlocking {
       graph.library
         .creators()
@@ -78,8 +84,10 @@ class HomeScreenTest {
     graph.seedVideo("h1hhhhhhhhh", "From the history", "UChistory", at = 500, seconds = 60)
     graph.seedVideo("a1aaaaaaaaa", "Rockets", "UCtest0", at = 300, seconds = 100)
     graph.seedVideo("b1bbbbbbbbb", "Bread", "UCtest1", at = 200, seconds = 100)
-    val folders = graph.seedFolders("Kitchen", "Empty")
+    graph.seedVideo("c1ccccccccc", "Comet", "UCtest2", at = 250, seconds = 100)
+    val folders = graph.seedFolders("Kitchen", "Empty", "Space")
     graph.file(folders[0], 1)
+    graph.file(folders[2], 0)
     compose.setContent { TestApp(graph, start = Home, onPlay = { plays += it }) }
     return folders
   }
@@ -100,13 +108,19 @@ class HomeScreenTest {
       .map { it.config[SemanticsProperties.ContentDescription].single() }
 
   @Test
-  fun followedCreatorsNewestFirstWithoutShortsOrHistoryOnlyVideos() {
+  fun allShowsSortedChannelsNewestFirstWithoutShortsOrHistoryOnlyVideos() {
     launch()
     compose.awaitNode(hasContentDescription("Play Rockets"), PAGED)
 
-    assertEquals(listOf("Play Rockets", "Play Bread"), visiblePlays().take(2))
+    assertEquals(listOf("Play Rockets", "Play Bread"), visiblePlays())
     compose.onNodeWithText("Alpha, ", substring = true).assertExists()
+  }
 
+  // Playing a video leaves Robolectric's UI dispatcher unable to page the feed in later tests, so this one runs last.
+  @Test
+  fun zzPlayingAVideoMarksItWatched() {
+    launch()
+    compose.awaitNode(hasContentDescription("Play Rockets"), PAGED)
     compose.onNodeWithContentDescription("Play Rockets").performClick()
     assertEquals(listOf("a1aaaaaaaaa"), plays.single().videoIds)
     compose.waitUntil(PAGED) {
@@ -125,13 +139,50 @@ class HomeScreenTest {
     compose.awaitNode(hasText("This folder has no creators. Add some from Folders."), PAGED)
 
     compose.onNode(hasText("All") and hasRole(Role.Tab)).performClick()
-    compose.waitUntil(PAGED) { visiblePlays().take(2) == listOf("Play Rockets", "Play Bread") }
+    compose.waitUntil(PAGED) { visiblePlays() == listOf("Play Rockets", "Play Bread") }
   }
 
   @Test
-  fun unsortedCreatorsGetANudgeAndYouTubeGetsCredit() {
+  fun unsortedChannelsHaveTheirOwnTabAtTheEnd() {
     launch()
-    compose.awaitNode(hasText("1 creator still unsorted. File them now?"))
+    compose.awaitNode(hasText("Unsorted") and hasRole(Role.Tab))
+    val left = { name: String -> compose.onNode(hasText(name) and hasRole(Role.Tab)).getBoundsInRoot().left }
+    assertTrue(left("Space") < left("Unsorted"))
+    compose.onNode(hasText("Unsorted") and hasRole(Role.Tab)).performClick()
+    compose.waitUntil(PAGED) { visiblePlays() == listOf("Play Comet") }
+    compose.onNodeWithText("1 channel not in a folder").assertExists()
+    compose.onNode(hasText("Sort") and hasRole(Role.Button)).performClick()
+    compose.awaitNode(hasText("Where does Cobalt go?", substring = true), PAGED)
+  }
+
+  @Test
+  fun theUnsortedTabGoesAwayOnceEveryChannelHasAFolder() {
+    val folders = launch()
+    compose.awaitNode(hasText("Unsorted") and hasRole(Role.Tab))
+    compose.onNode(hasText("Unsorted") and hasRole(Role.Tab)).performClick()
+    compose.waitUntil(PAGED) { visiblePlays() == listOf("Play Comet") }
+    graph.file(folders[0], 2)
+    compose.waitUntil(PAGED) {
+      compose.onAllNodes(hasText("Unsorted") and hasRole(Role.Tab)).fetchSemanticsNodes().isEmpty()
+    }
+    compose.waitUntil(PAGED) { visiblePlays().take(2) == listOf("Play Rockets", "Play Comet") }
+  }
+
+  @Test
+  fun allExplainsItselfWhileNothingIsSorted() {
+    graph = testGraph(folder.root)
+    graph.seedCreators("Alpha")
+    graph.seedVideo("a1aaaaaaaaa", "Rockets", "UCtest0", at = 300, seconds = 100)
+    compose.setContent { TestApp(graph, start = Home) }
+    compose.awaitNode(hasText("Nothing sorted yet"), PAGED)
+    compose.onNode(hasText("Sort channels") and hasRole(Role.Button)).assertExists()
+    compose.onNode(hasText("Unsorted") and hasRole(Role.Tab)).performClick()
+    compose.awaitNode(hasContentDescription("Play Rockets"), PAGED)
+  }
+
+  @Test
+  fun youTubeGetsCreditAtTheEndOfTheFeed() {
+    launch()
     compose.awaitNode(hasContentDescription("Play Rockets"), PAGED)
     compose
       .onNode(hasScrollToKeyAction() and SemanticsMatcher.keyIsDefined(SemanticsProperties.VerticalScrollAxisRange))
@@ -169,6 +220,7 @@ class HomeScreenTest {
     val status = mutableStateOf(FeedStatus(updatedAt = 1))
     graph = testGraph(folder.root).copy(feeds = NoFeedRefresh.copy(status = status))
     graph.seedCreators("Alpha")
+    graph.file(graph.seedFolders("Space").single(), 0)
     graph.seedVideo("a1aaaaaaaaa", "Rockets", "UCtest0", at = 300, seconds = 100)
     compose.setContent { TestApp(graph, start = Home) }
     compose.awaitNode(hasContentDescription("Play Rockets"), PAGED)
@@ -208,6 +260,7 @@ class HomeScreenTest {
   fun newVideosWhileScrolledShowAPillAndLeaveTheReaderWhereTheyWere() {
     graph = testGraph(folder.root)
     graph.seedCreators("Alpha")
+    graph.file(graph.seedFolders("Space").single(), 0)
     (1..12).forEach { n ->
       val id = "v${n.toString().padStart(2, '0')}vvvvvvvv"
       graph.seedVideo(id, "Video $n", "UCtest0", at = n * 1_000L, seconds = 60)

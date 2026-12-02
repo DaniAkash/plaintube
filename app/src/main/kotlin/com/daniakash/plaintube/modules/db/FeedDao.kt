@@ -21,21 +21,6 @@ private const val IN_FOLDER =
 interface FeedDao {
   @Query(
     FEED_ROW +
-      "WHERE creator.followed = 1 AND video.isShort = 0 AND video.publishedAt IS NOT NULL " +
-      "ORDER BY video.publishedAt DESC, video.id",
-  )
-  fun all(): PagingSource<Int, FeedRow>
-
-  @Query(
-    FEED_ROW +
-      "WHERE video.isShort = 0 AND video.publishedAt IS NOT NULL AND " +
-      IN_FOLDER +
-      " ORDER BY video.publishedAt DESC, video.id",
-  )
-  fun inFolder(folderId: Long): PagingSource<Int, FeedRow>
-
-  @Query(
-    FEED_ROW +
       "WHERE video.isShort = 0 AND p.positionSec > 5 " +
       "AND (video.durationSec IS NULL OR p.positionSec < video.durationSec - 5) " +
       "ORDER BY p.updatedAt DESC LIMIT :limit",
@@ -84,4 +69,33 @@ interface FeedDao {
       "ORDER BY video.publishedAt IS NULL, video.publishedAt DESC LIMIT :limit",
   )
   fun observeByCreator(creatorId: String, limit: Int): Flow<List<FeedRow>>
+}
+
+/** Home's feed, page by page: every sorted channel, one folder, or the channels not in a folder yet. */
+@Dao
+interface HomeFeedDao {
+  @Query(
+    FEED_ROW +
+      "WHERE video.isShort = 0 AND video.publishedAt IS NOT NULL AND " +
+      "((creator.followed = 1 AND video.creatorId IN (SELECT creatorId FROM folder_creator)) " +
+      "OR video.id IN (SELECT videoId FROM folder_video)) " +
+      "ORDER BY video.publishedAt DESC, video.id",
+  )
+  fun sorted(): PagingSource<Int, FeedRow>
+
+  @Query(
+    FEED_ROW +
+      "WHERE creator.followed = 1 AND video.isShort = 0 AND video.publishedAt IS NOT NULL " +
+      "AND video.creatorId NOT IN (SELECT creatorId FROM folder_creator) " +
+      "ORDER BY video.publishedAt DESC, video.id",
+  )
+  fun unsorted(): PagingSource<Int, FeedRow>
+
+  @Query(
+    FEED_ROW +
+      "WHERE video.isShort = 0 AND video.publishedAt IS NOT NULL AND " +
+      IN_FOLDER +
+      " ORDER BY video.publishedAt DESC, video.id",
+  )
+  fun inFolder(folderId: Long): PagingSource<Int, FeedRow>
 }

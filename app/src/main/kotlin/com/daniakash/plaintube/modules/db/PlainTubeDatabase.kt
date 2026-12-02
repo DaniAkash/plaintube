@@ -40,6 +40,8 @@ abstract class PlainTubeDatabase : RoomDatabase() {
 
   abstract fun feed(): FeedDao
 
+  abstract fun homeFeed(): HomeFeedDao
+
   abstract fun pins(): PinDao
 
   abstract fun library(): LibraryDao

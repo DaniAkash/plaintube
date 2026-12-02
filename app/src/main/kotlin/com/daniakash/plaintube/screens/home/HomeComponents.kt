@@ -25,13 +25,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.AnnotatedString
-import androidx.compose.ui.text.SpanStyle
-import androidx.compose.ui.text.buildAnnotatedString
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.daniakash.plaintube.components.creator.CreatorCoin
@@ -122,14 +117,6 @@ fun RefreshStatusLine(status: FeedStatus, now: Long, modifier: Modifier = Modifi
   }
 }
 
-private fun lead(bold: String, rest: String) = buildAnnotatedString {
-  withStyle(SpanStyle(fontWeight = FontWeight.SemiBold)) { append(bold) }
-  append(" ")
-  append(rest)
-}
-
-fun unsortedText(count: Int): AnnotatedString = lead("${plural(count, "creator")} still unsorted.", "File them now?")
-
 /** A feed video at full width: its still, the creator's coin, title, and who made it when. */
 @Composable
 fun VideoCard(card: FeedCard, now: Long, onPlay: () -> Unit, onCreator: (() -> Unit)?, modifier: Modifier = Modifier) {
@@ -213,7 +200,12 @@ fun SmallVideoCard(card: FeedCard, now: Long, onPlay: () -> Unit, modifier: Modi
 
 /** A quiet card that explains an empty list. */
 @Composable
-fun EmptyNote(title: String, body: String, modifier: Modifier = Modifier) {
+fun EmptyNote(
+  title: String,
+  body: String,
+  modifier: Modifier = Modifier,
+  content: (@Composable () -> Unit)? = null,
+) {
   val colors = plainTubeColors
   Column(
     modifier
@@ -231,5 +223,6 @@ fun EmptyNote(title: String, body: String, modifier: Modifier = Modifier) {
       textAlign = TextAlign.Center,
       modifier = Modifier.padding(top = 4.dp),
     )
+    if (content != null) Box(Modifier.padding(top = 14.dp)) { content() }
   }
 }

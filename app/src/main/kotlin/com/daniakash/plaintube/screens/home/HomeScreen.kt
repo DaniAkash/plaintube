@@ -44,11 +44,12 @@ import androidx.paging.LoadState
 import androidx.paging.compose.LazyPagingItems
 import androidx.paging.compose.itemKey
 import com.daniakash.plaintube.components.attribution.DevelopedWithYouTube
+import com.daniakash.plaintube.components.controls.Key
+import com.daniakash.plaintube.components.controls.KeySize
+import com.daniakash.plaintube.components.controls.KeyStyle
 import com.daniakash.plaintube.components.controls.PlainChip
-import com.daniakash.plaintube.components.feedback.Banner
 import com.daniakash.plaintube.components.folder.folderColorOf
 import com.daniakash.plaintube.ui.format.plural
-import com.daniakash.plaintube.ui.icons.LucideFolder
 import com.daniakash.plaintube.ui.motion.LocalScrollTip
 import com.daniakash.plaintube.ui.motion.RevealOnce
 import com.daniakash.plaintube.ui.motion.rememberScrollTip
@@ -81,17 +82,8 @@ fun HomeScreen(data: HomeData, now: Long, actions: HomeActions, modifier: Modifi
           state = list,
           contentPadding = PaddingValues(start = 14.dp, end = 14.dp, bottom = 28.dp),
         ) {
-          item(key = "chips") { FolderChips(data, actions.onChip) }
-          if (data.unsorted > 0) {
-            item(key = "unsorted") {
-              Banner(
-                unsortedText(data.unsorted),
-                LucideFolder,
-                onClick = actions.onSort,
-                modifier = Modifier.padding(top = 6.dp, bottom = 14.dp),
-              )
-            }
-          }
+          item(key = "chips") { FolderChips(data, actions.onTab) }
+          if (data.tab == HomeTab.Unsorted) item(key = "unsorted") { UnsortedHeader(data.unsorted, actions.onSort) }
           pickUp(data.pickUp, now, actions)
           item(key = "newest") { Section("Newest first", "Upload date is the whole ranking.") }
           feed(data, now, actions)
@@ -117,7 +109,7 @@ fun HomeScreen(data: HomeData, now: Long, actions: HomeActions, modifier: Modifi
 private fun rememberNewSinceTop(data: HomeData, list: LazyListState): Int {
   val feed = data.feed
   val newest = if (feed.itemCount > 0) feed.peek(0)?.id else null
-  var seenNewest by remember(data.folderId) { mutableStateOf(newest) }
+  var seenNewest by remember(data.tab) { mutableStateOf(newest) }
   val atTop by remember(list) { derivedStateOf { list.firstVisibleItemIndex == 0 } }
   // The newest card depends on paging loads and the scroll position on the reader, neither of which has an event
   // handler here; this keeps the newest card seen at the top in step with both.
@@ -145,7 +137,7 @@ private fun LazyPagingItems<FeedCard>.isFirstLoad(): Boolean = itemCount == 0 &&
 private fun LazyListScope.feed(data: HomeData, now: Long, actions: HomeActions) {
   val feed = data.feed
   if (feed.itemCount == 0 && !feed.isFirstLoad()) {
-    item(key = "empty") { EmptyFeed(inFolder = data.folderId != null) }
+    item(key = "empty") { EmptyFeed(data, actions.onSort) }
     return
   }
   items(feed.itemCount, key = feed.itemKey { it.id }) { index ->
@@ -180,23 +172,47 @@ private fun NewVideosPill(count: Int, onClick: () -> Unit, modifier: Modifier = 
   )
 }
 
+/** All, then the folders in their order, then Unsorted last while any channel is not in a folder. */
 @Composable
-private fun FolderChips(data: HomeData, onChip: (Long?) -> Unit) {
+private fun FolderChips(data: HomeData, onTab: (HomeTab) -> Unit) {
   val colors = plainTubeColors
   LazyRow(
     Modifier.fillMaxWidth().padding(top = 4.dp, bottom = 8.dp).semantics { contentDescription = "Filter by folder" },
     horizontalArrangement = Arrangement.spacedBy(8.dp),
   ) {
-    item(key = "all") { PlainChip("All", selected = data.folderId == null, onClick = { onChip(null) }) }
+    item(key = "all") { PlainChip("All", selected = data.tab == HomeTab.All, onClick = { onTab(HomeTab.All) }) }
     items(data.folders, key = { it.folder.id }) { summary ->
-      val id = summary.folder.id
+      val tab = HomeTab.Folder(summary.folder.id)
       PlainChip(
         summary.folder.name,
-        selected = data.folderId == id,
-        onClick = { onChip(id) },
+        selected = data.tab == tab,
+        onClick = { onTab(tab) },
         dot = colors.folders.getValue(folderColorOf(summary.folder.color)),
       )
     }
+    if (data.unsorted > 0) {
+      item(key = "unsorted") {
+        PlainChip("Unsorted", selected = data.tab == HomeTab.Unsorted, onClick = { onTab(HomeTab.Unsorted) })
+      }
+    }
+  }
+}
+
+/** The top of the Unsorted tab: how many channels wait for a folder, and the way to sort them. */
+@Composable
+private fun UnsortedHeader(count: Int, onSort: () -> Unit) {
+  Row(
+    Modifier.fillMaxWidth().padding(top = 6.dp, bottom = 6.dp),
+    horizontalArrangement = Arrangement.spacedBy(10.dp),
+    verticalAlignment = Alignment.CenterVertically,
+  ) {
+    Text(
+      "${plural(count, "channel")} not in a folder",
+      style = MaterialTheme.typography.bodyMedium,
+      color = plainTubeColors.muted,
+      modifier = Modifier.weight(1f),
+    )
+    Key("Sort", onClick = onSort, style = KeyStyle.Primary, size = KeySize.Small)
   }
 }
 
@@ -215,13 +231,22 @@ private fun Section(title: String, note: String? = null) {
 }
 
 @Composable
-private fun EmptyFeed(inFolder: Boolean) {
-  EmptyNote(
-    title = "Nothing here yet",
-    body =
-      if (inFolder) "This folder has no creators. Add some from Folders."
-      else "New uploads arrive from your creators' public feeds when you are online. Pull down to check now.",
-  )
+private fun EmptyFeed(data: HomeData, onSort: () -> Unit) {
+  when {
+    data.tab == HomeTab.All && data.sorted == 0 && data.unsorted > 0 ->
+      EmptyNote(
+        title = "Nothing sorted yet",
+        body = "Sort channels into folders to see their videos here.",
+        content = { Key("Sort channels", onClick = onSort, style = KeyStyle.Primary) },
+      )
+    data.tab is HomeTab.Folder ->
+      EmptyNote(title = "Nothing here yet", body = "This folder has no creators. Add some from Folders.")
+    else ->
+      EmptyNote(
+        title = "Nothing here yet",
+        body = "New uploads arrive from your creators' public feeds when you are online. Pull down to check now.",
+      )
+  }
 }
 
 @Composable
