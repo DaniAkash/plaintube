@@ -156,7 +156,7 @@ class VideoMenuTest {
     openMenu()
     item("Save to a folder").performClick()
     compose.awaitNode(isHeading("Save to a folder"))
-    compose.awaitNode(hasText("Curiosity") and hasRole(Role.Checkbox))
+    compose.awaitNode(hasText("Curiosity") and hasRole(Role.Checkbox) and isOn())
 
     val viaCreator = compose.onNode(hasText("Curiosity") and hasRole(Role.Checkbox))
     viaCreator.assertIsOn().assertIsNotEnabled()
