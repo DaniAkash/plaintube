@@ -8,27 +8,21 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.withFrameNanos
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.lifecycle.lifecycleScope
-import com.daniakash.plaintube.app.AppGraph
 import com.daniakash.plaintube.app.AppShell
-import com.daniakash.plaintube.app.FeedSchedule
 import com.daniakash.plaintube.app.LocalAppGraph
 import com.daniakash.plaintube.app.RouteContent
+import com.daniakash.plaintube.app.processGraph
 import com.daniakash.plaintube.app.startRoute
 import com.daniakash.plaintube.components.player.LocalEmbedPlayer
 import com.daniakash.plaintube.components.player.rememberEmbedPlayer
-import com.daniakash.plaintube.modules.data.deviceStores
-import com.daniakash.plaintube.modules.db.libraryDatabase
-import com.daniakash.plaintube.modules.feeds.feedHttpClient
-import com.daniakash.plaintube.modules.feeds.feedRefresher
-import com.daniakash.plaintube.modules.feeds.youTubeFeedSource
 import com.daniakash.plaintube.modules.settings.ThemeMode
 import com.daniakash.plaintube.modules.settings.appSettings
-import com.daniakash.plaintube.modules.settings.settingsStore
 import com.daniakash.plaintube.modules.settings.updateSettings
 import com.daniakash.plaintube.ui.theme.PlainTubeTheme
 import java.util.concurrent.atomic.AtomicBoolean
@@ -39,18 +33,8 @@ class MainActivity : ComponentActivity() {
     super.onCreate(savedInstanceState)
     enableEdgeToEdge()
     val ready = holdSplashUntil()
-    val store = applicationContext.settingsStore
-    val library = libraryDatabase(applicationContext)
-    // OkHttp's set-up is slow on a busy phone, so the first feed fetch builds the client off the main thread.
-    val http = lazy { feedHttpClient(applicationContext) }
-    val source = youTubeFeedSource(http)
-    val graph =
-      AppGraph(
-        library = library,
-        settings = store,
-        feeds = feedRefresher(lifecycleScope, library, store, source),
-        stores = deviceStores(applicationContext, http),
-      )
+    val graph = processGraph(applicationContext)
+    val store = graph.settings
     setContent {
       val settings by store.appSettings().collectAsStateWithLifecycle(initialValue = null)
       val scope = rememberCoroutineScope()
@@ -63,7 +47,10 @@ class MainActivity : ComponentActivity() {
           ThemeMode.Dark -> true
         }
       val player = rememberEmbedPlayer()
-      FeedSchedule(graph, onboarded = loaded.onboarded)
+      LaunchedEffect(Unit) {
+        withFrameNanos {}
+        graph.screenDrawn.value = true
+      }
       PlainTubeTheme(darkTheme = dark, useWallpaperColors = loaded.useWallpaperColors) {
         CompositionLocalProvider(LocalEmbedPlayer provides player, LocalAppGraph provides graph) {
           AppShell(

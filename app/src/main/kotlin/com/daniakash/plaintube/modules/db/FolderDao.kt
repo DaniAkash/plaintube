@@ -20,9 +20,12 @@ interface FolderDao {
   @Query(
     "SELECT folder.*, " +
       "(SELECT COUNT(*) FROM folder_creator fc WHERE fc.folderId = folder.id) AS creatorCount, " +
-      "(SELECT COUNT(*) FROM video v WHERE v.isShort = 0 AND (v.creatorId IN " +
-      "(SELECT creatorId FROM folder_creator fc2 WHERE fc2.folderId = folder.id) OR v.id IN " +
-      "(SELECT videoId FROM folder_video fv WHERE fv.folderId = folder.id))) AS videoCount " +
+      // Videos by the folder's creators, plus pinned videos by anyone else; two indexed counts instead of a scan.
+      "(SELECT COUNT(*) FROM folder_creator fc2 JOIN video v ON v.creatorId = fc2.creatorId " +
+      "WHERE fc2.folderId = folder.id AND v.isShort = 0) + " +
+      "(SELECT COUNT(*) FROM folder_video fv JOIN video v ON v.id = fv.videoId " +
+      "WHERE fv.folderId = folder.id AND v.isShort = 0 AND (v.creatorId IS NULL OR v.creatorId NOT IN " +
+      "(SELECT creatorId FROM folder_creator fc3 WHERE fc3.folderId = folder.id))) AS videoCount " +
       "FROM folder ORDER BY position, id",
   )
   fun observeSummaries(): Flow<List<FolderSummary>>

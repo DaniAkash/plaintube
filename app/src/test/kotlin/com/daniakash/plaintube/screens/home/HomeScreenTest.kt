@@ -1,6 +1,7 @@
 package com.daniakash.plaintube.screens.home
 
 import androidx.activity.ComponentActivity
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
@@ -12,6 +13,7 @@ import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollToKey
 import androidx.compose.ui.test.performScrollToNode
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.daniakash.plaintube.app.AppGraph
@@ -19,6 +21,7 @@ import com.daniakash.plaintube.app.Home
 import com.daniakash.plaintube.modules.db.CreatorEntity
 import com.daniakash.plaintube.modules.db.VideoEntity
 import com.daniakash.plaintube.modules.feeds.FeedStatus
+import com.daniakash.plaintube.modules.feeds.NoFeedRefresh
 import com.daniakash.plaintube.modules.feeds.StopReason
 import com.daniakash.plaintube.modules.playback.PlayRequest
 import com.daniakash.plaintube.testing.PHONE
@@ -34,7 +37,6 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNull
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
@@ -139,19 +141,92 @@ class HomeScreenTest {
   }
 
   @Test
-  fun refreshBannerSaysWhatIsHappening() {
-    assertNull(refreshNote(FeedStatus()))
+  fun statusLineSaysWhatIsHappening() {
+    val now = 10L * 60 * 60 * 1000
+    val minute = 60_000L
+    assertEquals("Pull down to check for new videos", statusLine(FeedStatus(), now).text)
+    assertEquals("Updated just now", statusLine(FeedStatus(updatedAt = now - 20_000), now).text)
+    assertEquals("Updated 5 min ago", statusLine(FeedStatus(updatedAt = now - 5 * minute), now).text)
+    assertEquals("Updated 3 h ago", statusLine(FeedStatus(updatedAt = now - 200 * minute), now).text)
+    val running = statusLine(FeedStatus(running = true, checked = 250, total = 1000), now)
+    assertEquals("Checking for new videos \u00b7 250 of 1000 up to date", running.text)
+    assertEquals(0.25f, running.progress)
     assertEquals(
-      "Checking for new videos. 120 of 1000 creators.",
-      refreshNote(FeedStatus(running = true, checked = 120, total = 1000))?.text?.text,
+      "Waiting for a connection \u00b7 250 of 1000 up to date",
+      statusLine(FeedStatus(running = true, checked = 250, total = 1000, waitingForNetwork = true), now).text,
     )
-    assertEquals(
-      "YouTube asked PlainTube to slow down. Checking stopped and tries again in about an hour.",
-      refreshNote(FeedStatus(stopped = StopReason.Refused))?.text?.text,
-    )
+    val paused = statusLine(FeedStatus(stopped = StopReason.Refused, updatedAt = now), now)
+    assertEquals("Paused, YouTube asked to slow down", paused.text)
+    assertEquals(true, paused.error)
     assertEquals(
       "Couldn't reach YouTube. Pull down to try again.",
-      refreshNote(FeedStatus(stopped = StopReason.Offline))?.text?.text,
+      statusLine(FeedStatus(stopped = StopReason.Failing), now).text,
     )
+  }
+
+  @Test
+  fun refreshStatusNeverMovesTheFeed() {
+    val status = mutableStateOf(FeedStatus(updatedAt = 1))
+    graph = testGraph(folder.root).copy(feeds = NoFeedRefresh.copy(status = status))
+    graph.seedCreators("Alpha")
+    graph.seedVideo("a1aaaaaaaaa", "Rockets", "UCtest0", at = 300, seconds = 100)
+    compose.setContent { TestApp(graph, start = Home) }
+    compose.awaitNode(hasContentDescription("Play Rockets"), PAGED)
+    fun top() = compose.onNodeWithContentDescription("Play Rockets").fetchSemanticsNode().boundsInRoot.top
+    val idle = top()
+
+    listOf(
+        FeedStatus(running = true, checked = 0, total = 1000),
+        FeedStatus(running = true, checked = 640, total = 1000, waitingForNetwork = true),
+        FeedStatus(stopped = StopReason.Refused),
+        FeedStatus(stopped = StopReason.Failing),
+        FeedStatus(updatedAt = 2),
+      )
+      .forEach {
+        status.value = it
+        compose.waitForIdle()
+        assertEquals("for $it", idle, top())
+      }
+    compose.onNodeWithText("Updated", substring = true).assertExists()
+  }
+
+  @Test
+  fun comingBackToHomeShowsTheFeedWithoutLoadingAgain() {
+    launch()
+    compose.awaitNode(hasContentDescription("Play Rockets"), PAGED)
+    compose.onNode(hasText("Folders") and hasRole(Role.Tab)).performClick()
+    compose.waitUntil(PAGED) {
+      compose.onAllNodes(hasContentDescription("Play Rockets")).fetchSemanticsNodes().isEmpty()
+    }
+
+    compose.onNode(hasText("Home") and hasRole(Role.Tab)).performClick()
+    compose.waitForIdle()
+    compose.onNodeWithContentDescription("Play Rockets").assertExists()
+  }
+
+  @Test
+  fun newVideosWhileScrolledShowAPillAndLeaveTheReaderWhereTheyWere() {
+    graph = testGraph(folder.root)
+    graph.seedCreators("Alpha")
+    (1..12).forEach { n ->
+      val id = "v${n.toString().padStart(2, '0')}vvvvvvvv"
+      graph.seedVideo(id, "Video $n", "UCtest0", at = n * 1_000L, seconds = 60)
+    }
+    compose.setContent { TestApp(graph, start = Home) }
+    compose.awaitNode(hasContentDescription("Play Video 12"), PAGED)
+    compose
+      .onNode(hasScrollToKeyAction() and SemanticsMatcher.keyIsDefined(SemanticsProperties.VerticalScrollAxisRange))
+      .performScrollToKey("v06vvvvvvvv")
+    compose.waitForIdle()
+    fun top() = compose.onNodeWithContentDescription("Play Video 6").fetchSemanticsNode().boundsInRoot.top
+    val before = top()
+
+    graph.seedVideo("v13vvvvvvvv", "Video 13", "UCtest0", at = 13_000L, seconds = 60)
+    compose.awaitNode(hasText("1 new video \u2191"), PAGED)
+    assertEquals(before, top())
+
+    compose.onNodeWithText("1 new video \u2191").performClick()
+    compose.awaitNode(hasContentDescription("Play Video 13"), PAGED)
+    compose.waitUntil(PAGED) { compose.onAllNodes(hasText("1 new video \u2191")).fetchSemanticsNodes().isEmpty() }
   }
 }

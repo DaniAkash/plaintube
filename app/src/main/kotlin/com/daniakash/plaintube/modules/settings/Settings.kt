@@ -10,6 +10,7 @@ import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 
 enum class ThemeMode {
@@ -27,7 +28,6 @@ data class AppSettings(
   val useWallpaperColors: Boolean = true,
   val pictureInPicture: Boolean = false,
   val lastImportAt: Long? = null,
-  val lastFeedRefreshAt: Long? = null,
   val lastCacheClearAt: Long? = null,
 )
 
@@ -39,7 +39,8 @@ private object Keys {
   val useWallpaperColors = booleanPreferencesKey("use_wallpaper_colors")
   val pictureInPicture = booleanPreferencesKey("picture_in_picture")
   val lastImportAt = longPreferencesKey("last_import_at")
-  val lastFeedRefreshAt = longPreferencesKey("last_feed_refresh_at")
+  // Feeds now keep a check time per creator; the old single timestamp is removed on the next write.
+  val retiredFeedRefreshAt = longPreferencesKey("last_feed_refresh_at")
   val lastCacheClearAt = longPreferencesKey("last_cache_clear_at")
 }
 
@@ -56,12 +57,12 @@ fun Preferences.toAppSettings(): AppSettings {
     useWallpaperColors = this[Keys.useWallpaperColors] ?: defaults.useWallpaperColors,
     pictureInPicture = this[Keys.pictureInPicture] ?: defaults.pictureInPicture,
     lastImportAt = this[Keys.lastImportAt],
-    lastFeedRefreshAt = this[Keys.lastFeedRefreshAt],
     lastCacheClearAt = this[Keys.lastCacheClearAt],
   )
 }
 
-fun DataStore<Preferences>.appSettings(): Flow<AppSettings> = data.map { it.toAppSettings() }
+/** The settings, emitted only when one of them changes, not when other keys in the same store do. */
+fun DataStore<Preferences>.appSettings(): Flow<AppSettings> = data.map { it.toAppSettings() }.distinctUntilChanged()
 
 /** Writes every field of [transform]'s result in one edit. */
 suspend fun DataStore<Preferences>.updateSettings(transform: (AppSettings) -> AppSettings) {
@@ -74,7 +75,7 @@ suspend fun DataStore<Preferences>.updateSettings(transform: (AppSettings) -> Ap
     prefs[Keys.useWallpaperColors] = next.useWallpaperColors
     prefs[Keys.pictureInPicture] = next.pictureInPicture
     next.lastImportAt?.let { prefs[Keys.lastImportAt] = it } ?: prefs.remove(Keys.lastImportAt)
-    next.lastFeedRefreshAt?.let { prefs[Keys.lastFeedRefreshAt] = it } ?: prefs.remove(Keys.lastFeedRefreshAt)
+    prefs.remove(Keys.retiredFeedRefreshAt)
     next.lastCacheClearAt?.let { prefs[Keys.lastCacheClearAt] = it } ?: prefs.remove(Keys.lastCacheClearAt)
   }
 }

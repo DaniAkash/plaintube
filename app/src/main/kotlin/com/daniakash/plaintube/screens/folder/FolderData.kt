@@ -8,6 +8,8 @@ import com.daniakash.plaintube.app.appGraph
 import com.daniakash.plaintube.modules.db.CreatorEntity
 import com.daniakash.plaintube.modules.db.FolderEntity
 import com.daniakash.plaintube.modules.db.VideoEntity
+import com.daniakash.plaintube.modules.db.folderSummaries
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 
 /** One folder with its creators and videos; [folder] is null once it is deleted. */
@@ -17,10 +19,13 @@ data class FolderData(val folder: FolderEntity?, val creators: List<CreatorEntit
 fun rememberFolderData(id: Long): FolderData? {
   val db = appGraph.library
   val folderState =
-    remember(db, id) { db.folders().observeSummaries().map { list -> list.firstOrNull { it.folder.id == id }?.folder } }
+    remember(db, id) {
+        db.folderSummaries().map { list -> list.firstOrNull { it.folder.id == id }?.folder }.distinctUntilChanged()
+      }
       .collectAsStateWithLifecycle(Loading)
   val creators by remember(db, id) { db.folders().observeCreators(id) }.collectAsStateWithLifecycle(emptyList())
-  val videos by remember(db, id) { db.folders().observeVideos(id) }.collectAsStateWithLifecycle(emptyList())
+  val videos by
+    remember(db, id) { db.folders().observeVideos(id).distinctUntilChanged() }.collectAsStateWithLifecycle(emptyList())
   val folder = folderState.value
   return if (folder === Loading) null else FolderData(folder, creators, videos)
 }

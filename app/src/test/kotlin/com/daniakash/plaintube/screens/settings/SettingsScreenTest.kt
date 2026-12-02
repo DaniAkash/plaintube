@@ -55,6 +55,8 @@ class SettingsScreenTest {
     compose.onNodeWithText("Works with YouTube. Not affiliated with or endorsed by YouTube.").assertExists()
     compose.onNode(hasText("Our limits, not YouTube's", substring = true)).assertExists()
     compose.onNode(hasText("refreshed at least every 30 days", substring = true)).assertExists()
+    compose.onNode(hasText("Nothing runs in the background", substring = true)).assertExists()
+    compose.onNode(hasText("checking pauses for at least an hour", substring = true)).assertExists()
     compose.onNode(hasText("developed with YouTube") and hasRole(Role.Button)).assertExists()
   }
 

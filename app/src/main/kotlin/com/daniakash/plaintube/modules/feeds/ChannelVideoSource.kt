@@ -17,8 +17,11 @@ sealed interface ChannelFetch {
   /** The channel is gone or never existed. */
   data object NotFound : ChannelFetch
 
-  /** YouTube refused or asked us to slow down (403, 429): every further request stops. */
-  data class Refused(val code: Int) : ChannelFetch
+  /**
+   * YouTube refused or asked us to slow down (403, 429): every further request stops. [retryAfterMs] is how long its
+   * Retry-After header asked to wait, when it sent one.
+   */
+  data class Refused(val code: Int, val retryAfterMs: Long? = null) : ChannelFetch
 
   /** A network error or a server error worth trying again later. */
   data class Failed(val reason: String) : ChannelFetch

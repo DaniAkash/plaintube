@@ -32,7 +32,6 @@ class SettingsTest {
         useWallpaperColors = false,
         pictureInPicture = true,
         lastImportAt = 1_700_000_000_000,
-        lastFeedRefreshAt = 1_700_000_100_000,
       )
     store.updateSettings { changed }
     assertEquals(changed, store.appSettings().first())

@@ -1,9 +1,17 @@
 package com.daniakash.plaintube.app
 
+import android.content.Context
 import android.util.Log
 import android.webkit.WebView
 import androidx.compose.runtime.Composable
+import androidx.room.InvalidationTracker
+import com.daniakash.plaintube.modules.db.PlainTubeDatabase
+import com.daniakash.plaintube.modules.feeds.ChannelFetch
+import com.daniakash.plaintube.modules.feeds.ChannelVideoSource
 import com.daniakash.plaintube.screens.playerlab.PlayerLabScreen
+import java.io.File
+import kotlin.random.Random
+import kotlinx.coroutines.delay
 
 /** Debug builds add a way into the player lab. */
 val DebugLinks: List<Pair<String, Route>> = listOf("Player lab" to PlayerLab)
@@ -25,3 +33,44 @@ fun tracePlayerFrame(widthDp: Float, heightDp: Float) {
 }
 
 private const val PLAYER_TAG = "PlainTubePlayer"
+
+/**
+ * Debug builds answer feed requests from a stand-in instead of YouTube while `files/debug-feeds` exists in the app's
+ * data, so refresh behaviour can be checked on a device without asking YouTube for anything. After a network-like wait
+ * it answers every channel with no uploads, or, when the file says `refuse`, with a 429 asking for two hours.
+ */
+fun debugFeedSource(real: ChannelVideoSource, context: Context): ChannelVideoSource {
+  val flag = File(context.filesDir, DEBUG_FEEDS_FILE)
+  return ChannelVideoSource { id ->
+    if (!flag.exists()) return@ChannelVideoSource real.latest(id)
+    delay(Random.nextLong(STAND_IN_MIN_MS, STAND_IN_MAX_MS))
+    val refuse = flag.readText().trim() == "refuse"
+    traceFeeds("stand-in ${if (refuse) "refused" else "answered"} $id")
+    if (refuse) ChannelFetch.Refused(TOO_MANY_REQUESTS, STAND_IN_RETRY_AFTER_MS) else ChannelFetch.Videos(emptyList())
+  }
+}
+
+/** Debug builds log feed refresh steps when the PlainTubeFeeds tag is enabled. */
+fun traceFeeds(message: String) {
+  if (Log.isLoggable(FEEDS_TAG, Log.DEBUG)) Log.d(FEEDS_TAG, message)
+}
+
+/** Debug builds count every change Room announces to the video table, logged under the PlainTubeFeeds tag. */
+fun traceInvalidations(library: PlainTubeDatabase) {
+  var count = 0
+  library.invalidationTracker.addObserver(
+    object : InvalidationTracker.Observer("video") {
+      override fun onInvalidated(tables: Set<String>) {
+        count++
+        traceFeeds("video invalidated, $count so far")
+      }
+    },
+  )
+}
+
+private const val DEBUG_FEEDS_FILE = "debug-feeds"
+private const val STAND_IN_MIN_MS = 300L
+private const val STAND_IN_MAX_MS = 900L
+private const val STAND_IN_RETRY_AFTER_MS = 2L * 60 * 60 * 1000
+private const val TOO_MANY_REQUESTS = 429
+private const val FEEDS_TAG = "PlainTubeFeeds"

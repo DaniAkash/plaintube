@@ -13,7 +13,8 @@ First release (versionCode 1).
 - Folders: name a few, sort creators into them with the sort deck, edit, play and delete them.
 - Creator pages, with removal from PlainTube.
 - Home feed of followed creators' latest videos, newest first, with folder filters and a continue-watching row; Shorts are left out.
-- Video lists from each creator's public channel feed, refreshed on app open when older than six hours or on pull to refresh, never in the background.
+- Video lists from each creator's public channel feed, checked only while the app is open: each creator on its own schedule from every 6 hours to weekly by how recently it uploaded, on pull to refresh when not checked in the last 15 minutes, and carried on where it stopped after the app is left. At most 300 creators per open and 2,500 requests a day, with backoff per channel and a saved pause when YouTube asks to slow down. Never in the background.
+- A fixed status line on Home says how checking is going without moving the feed; new videos that arrive while you are scrolled down show as a pill instead of shifting the list.
 - YouTube's embedded player in a watch view and a dock, at least 200 x 200 dp, paused when the app is left or the screen turns off, with queues that move on only while the player is on screen.
 - Open in the YouTube app for any video, and a setting to open every video there.
 - Optional picture-in-picture on Android 12 and later, off by default.

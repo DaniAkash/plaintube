@@ -2,128 +2,184 @@ package com.daniakash.plaintube.modules.feeds
 
 import java.util.concurrent.atomic.AtomicInteger
 import kotlin.random.Random
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.currentTime
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-// Virtual time is how these tests see the pauses between batches.
+// Virtual time is how these tests see the gaps between requests and the rests between rounds.
 @OptIn(ExperimentalCoroutinesApi::class)
 class FeedRefreshTest {
   private val asked = mutableListOf<String>()
+  private val recorded = mutableListOf<ChannelResult>()
 
   private fun ids(count: Int) = (0 until count).map { "UCchannel${it.toString().padStart(13, '0')}" }
 
   private fun upload(channelId: String) = FeedVideo("v${channelId.takeLast(10)}", "Upload", channelId, publishedAt = 1)
+
+  /** A queue over [due] that, like the database, stops offering a channel once its answer is recorded. */
+  private fun queue(due: List<String>) =
+    CheckQueue(
+      next = { limit, skip ->
+        val done = recorded.map { it.channelId }.toSet()
+        due.filter { it !in skip && it !in done }.take(limit)
+      },
+      record = { recorded += it },
+    )
 
   private fun source(answer: (Int, String) -> ChannelFetch) = ChannelVideoSource { id ->
     val n = synchronized(asked) { asked.add(id).let { asked.size - 1 } }
     answer(n, id)
   }
 
-  private suspend fun refresh(ids: List<String>, source: ChannelVideoSource, stored: MutableList<FeedVideo>) =
-    refreshChannels(ids, source, store = { stored += it }, random = Random(7))
+  private val answersAll = source { _, id -> ChannelFetch.Videos(listOf(upload(id))) }
 
   @Test
-  fun aThousandCreatorsAreAskedFourAtATimeWithPausesBetween() = runTest {
+  fun dueChannelsAreAskedThreeAtATimeWithRestsBetweenRounds() = runTest {
     val inFlight = AtomicInteger()
     val most = AtomicInteger()
-    val all = ids(1000)
-    val stored = mutableListOf<FeedVideo>()
-    val progress = mutableListOf<RefreshProgress>()
+    val due = ids(120)
     val result =
-      refreshChannels(
-        all,
+      checkDueChannels(
+        queue(due),
         ChannelVideoSource { id ->
           most.accumulateAndGet(inFlight.incrementAndGet(), ::maxOf)
-          delay(50)
+          delay(2_000)
           inFlight.decrementAndGet()
+          asked += id
           ChannelFetch.Videos(listOf(upload(id)))
         },
-        store = { stored += it },
         random = Random(1),
-        onProgress = { progress += it },
       )
 
-    assertEquals(RefreshResult.Done(checked = 1000, videos = 1000, missing = 0), result)
-    assertEquals(FEED_BATCH, most.get())
-    assertEquals(all.toSet(), stored.map { it.channelId }.toSet())
-    assertEquals(RefreshProgress(1000, 1000), progress.last())
-    // 250 batches of 50 ms with at least 400 ms between each.
-    assertTrue(currentTime >= 250 * 50 + 249 * 400)
+    assertEquals(RefreshResult.Done(checked = 120), result)
+    assertEquals(PARALLEL_CHECKS, most.get())
+    assertEquals(due, recorded.map { it.channelId })
+    // Three rounds of 50, 50 and 20 with a rest of at least six seconds between them.
+    assertTrue(currentTime >= 2 * 6_000 + 119 * 300)
   }
 
   @Test
-  fun aRefusalStopsEverythingAfterItsBatch() = runTest {
-    val stored = mutableListOf<FeedVideo>()
+  fun oneRefreshChecksNoMoreThanItsBudget() = runTest {
+    val result = checkDueChannels(queue(ids(400)), answersAll, random = Random(2))
+    assertEquals(RefreshResult.Done(checked = RUN_BUDGET), result)
+    assertEquals(RUN_BUDGET, asked.size)
+  }
+
+  @Test
+  fun aRefusalStopsEverythingAndLeavesThatChannelDue() = runTest {
     val result =
-      refresh(
-        ids(40),
+      checkDueChannels(
+        queue(ids(40)),
         source { n, id -> if (n == 5) ChannelFetch.Refused(429) else ChannelFetch.Videos(listOf(upload(id))) },
-        stored,
+        random = Random(3),
       )
 
-    assertEquals(RefreshResult.Stopped(StopReason.Refused, checked = 8), result)
-    assertEquals(8, asked.size)
-    assertEquals(7, stored.size)
+    assertTrue(result is RefreshResult.Stopped && result.reason == StopReason.Refused)
+    assertTrue(asked.size < 10)
+    assertTrue(asked[5] !in recorded.map { it.channelId })
+    assertEquals(asked.take(5), recorded.map { it.channelId }.take(5))
   }
 
   @Test
-  fun oneMissingChannelIsSkippedButARunOfThemStops() = runTest {
-    val stored = mutableListOf<FeedVideo>()
+  fun oneFailureIsSkippedButFiveOfTheLastTenStop() = runTest {
     val one =
-      refresh(
-        ids(12),
-        source { n, id -> if (n == 2) ChannelFetch.NotFound else ChannelFetch.Videos(listOf(upload(id))) },
-        stored,
+      checkDueChannels(
+        queue(ids(12)),
+        source { n, id -> if (n == 2) ChannelFetch.Failed("HTTP 503") else ChannelFetch.Videos(listOf(upload(id))) },
       )
-    assertEquals(RefreshResult.Done(checked = 12, videos = 11, missing = 1), one)
+    assertEquals(RefreshResult.Done(checked = 12), one)
 
+    recorded.clear()
     asked.clear()
-    val run =
-      refresh(
-        ids(40),
-        source { n, id -> if (n in 3..9) ChannelFetch.NotFound else ChannelFetch.Videos(listOf(upload(id))) },
-        stored,
+    val failing =
+      checkDueChannels(
+        queue(ids(40)),
+        source { n, id ->
+          if (n % 2 == 1) ChannelFetch.Failed("HTTP 503") else ChannelFetch.Videos(listOf(upload(id)))
+        },
       )
-    assertEquals(RefreshResult.Stopped(StopReason.ChannelsMissing, checked = 8), run)
+    assertEquals(StopReason.Failing, (failing as RefreshResult.Stopped).reason)
+    assertTrue(asked.size < 15)
   }
 
   @Test
-  fun failuresBackOffAndARunOfThemStops() = runTest {
-    val stored = mutableListOf<FeedVideo>()
-    val starts = mutableListOf<Long>()
-    val flaky = ChannelVideoSource { id ->
-      starts += currentTime
-      if (starts.size <= 4) ChannelFetch.Failed("timeout") else ChannelFetch.Videos(listOf(upload(id)))
+  fun goneChannelsDoNotStopTheRest() = runTest {
+    val result =
+      checkDueChannels(
+        queue(ids(30)),
+        source { n, id -> if (n < 12) ChannelFetch.NotFound else ChannelFetch.Videos(listOf(upload(id))) },
+      )
+    assertEquals(RefreshResult.Done(checked = 30), result)
+    assertEquals(12, recorded.count { it.fetch == ChannelFetch.NotFound })
+  }
+
+  @Test
+  fun aRefusalCarriesRetryAfter() = runTest {
+    val result = checkDueChannels(queue(ids(5)), source { _, _ -> ChannelFetch.Refused(429, retryAfterMs = 60_000) })
+    assertEquals(60_000L, (result as RefreshResult.Stopped).retryAfterMs)
+  }
+
+  @Test
+  fun failuresWhileOfflineAreNotCountedAndTheChannelIsAskedAgainOnceOnline() = runTest {
+    var online = false
+    val back = CompletableDeferred<Unit>()
+    val waits = mutableListOf<Boolean>()
+    val network = NetworkWatch(online = { online }, awaitOnline = { back.await() })
+    val result = async {
+      checkDueChannels(
+        queue(ids(10)),
+        source { _, id -> if (online) ChannelFetch.Videos(listOf(upload(id))) else ChannelFetch.Failed("no route") },
+        network = network,
+        onWaiting = { waits += it },
+      )
     }
-    val recovered = refresh(ids(12), flaky, stored)
-    assertEquals(RefreshResult.Done(checked = 12, videos = 8, missing = 0), recovered)
-    assertEquals("a failed batch waits two seconds before the next", 2_000L, starts[4] - starts[0])
-    assertTrue("then the short pause comes back", starts[8] - starts[4] <= 1_200L)
+    delay(60_000)
+    assertEquals(listOf(true), waits)
+    assertEquals(emptyList<ChannelResult>(), recorded)
 
-    val down = refresh(ids(40), source { _, _ -> ChannelFetch.Failed("offline") }, stored)
-    assertEquals(RefreshResult.Stopped(StopReason.Offline, checked = 8), down)
+    online = true
+    back.complete(Unit)
+    assertEquals(RefreshResult.Done(checked = 10), result.await())
+    assertEquals(listOf(true, false), waits)
+    assertEquals(ids(10).toSet(), recorded.map { it.channelId }.toSet())
+    assertTrue(recorded.all { it.fetch is ChannelFetch.Videos })
   }
 
   @Test
-  fun backoffGrowsAndIsCapped() {
-    assertEquals(2_000L, pauseBeforeNextBatch(RefreshTally(failedBatches = 1), Random(1)))
-    assertEquals(4_000L, pauseBeforeNextBatch(RefreshTally(failedBatches = 2), Random(1)))
-    assertEquals(30_000L, pauseBeforeNextBatch(RefreshTally(failedBatches = 9), Random(1)))
-    val pause = pauseBeforeNextBatch(RefreshTally(), Random(1))
-    assertTrue(pause in 400L..1_200L)
-  }
+  fun answersAlreadyInAreSavedWhenTheRefreshIsCancelled() = runTest {
+    val stuck = CompletableDeferred<Unit>()
+    val job = launch {
+      checkDueChannels(
+        queue(ids(40)),
+        source { n, id ->
+          if (n >= 7) {
+            stuck.complete(Unit)
+            ChannelFetch.Failed("never")
+          } else {
+            ChannelFetch.Videos(listOf(upload(id)))
+          }
+        }
+          .let { inner ->
+            ChannelVideoSource { id ->
+              val answer = inner.latest(id)
+              if (answer is ChannelFetch.Failed) awaitCancellation() else answer
+            }
+          },
+      )
+    }
+    stuck.await()
+    delay(5_000)
+    job.cancel()
+    job.join()
 
-  @Test
-  fun feedsGoStaleAfterSixHours() {
-    val hour = 60L * 60 * 1000
-    assertTrue(isFeedStale(null, now = 0))
-    assertFalse(isFeedStale(lastRefreshAt = 10 * hour, now = 15 * hour))
-    assertTrue(isFeedStale(lastRefreshAt = 10 * hour, now = 16 * hour))
+    assertEquals(ids(7), recorded.map { it.channelId })
   }
 }

@@ -73,7 +73,27 @@ private val HowItPlays =
       "No Shorts and no recommendations is PlainTube's choice. The YouTube app has the full experience.",
   )
 
-/** About and settings: the look, what PlainTube is, how it plays videos, playback, your data and the legal texts. */
+private val HowItChecks =
+  listOf(
+    "Only while the app is open" to
+      "Opening the app checks the creators that are due. Pull down on Home to check now. Nothing runs in the " +
+        "background.",
+    "Busy creators more often" to
+      "Creators who uploaded in the last 2 days are checked every 6 hours, then daily, every 3 days, and weekly " +
+        "for quiet ones.",
+    "Picks up where it stopped" to
+      "Leaving the app pauses checking. Next time it carries on with the creators not checked yet.",
+    "Light on YouTube" to
+      "Three creators at a time with short pauses, at most 300 each time you open the app and 2,500 requests a day.",
+    "Slows down when asked" to
+      "If YouTube asks PlainTube to slow down, checking pauses for at least an hour, longer if YouTube asks, even " +
+        "after a restart.",
+  )
+
+/**
+ * About and settings: the look, what PlainTube is, how it plays videos and checks for new ones, playback, your data and
+ * the legal texts.
+ */
 @Composable
 fun SettingsScreen(view: SettingsView, actions: SettingsActions, modifier: Modifier = Modifier) {
   val settings = view.settings
@@ -87,6 +107,8 @@ fun SettingsScreen(view: SettingsView, actions: SettingsActions, modifier: Modif
     )
     SettingsSection("How PlainTube plays videos")
     PointList(HowItPlays)
+    SettingsSection("How PlainTube checks for new videos")
+    PointList(HowItChecks)
     SettingsSection("Playback")
     SwitchRow(
       "Open videos in the YouTube app",

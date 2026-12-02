@@ -47,6 +47,7 @@ fun CreatorScreen(
   now: Long,
   actions: CreatorActions,
   modifier: Modifier = Modifier,
+  gone: Boolean = false,
 ) {
   LazyVerticalGrid(
     columns = GridCells.Fixed(2),
@@ -55,7 +56,7 @@ fun CreatorScreen(
     horizontalArrangement = Arrangement.spacedBy(12.dp),
     verticalArrangement = Arrangement.spacedBy(16.dp),
   ) {
-    creatorHeader(creator, folders, memberOf, actions)
+    creatorHeader(creator, folders, memberOf, actions, gone)
     if (videos.isEmpty()) {
       item(span = { GridItemSpan(maxLineSpan) }) { NoVideos() }
     } else {
@@ -77,6 +78,7 @@ private fun LazyGridScope.creatorHeader(
   folders: List<FolderSummary>,
   memberOf: Set<Long>,
   actions: CreatorActions,
+  gone: Boolean,
 ) {
   item(span = { GridItemSpan(maxLineSpan) }) {
     val colors = plainTubeColors
@@ -93,6 +95,14 @@ private fun LazyGridScope.creatorHeader(
           textAlign = TextAlign.Center,
         )
         Text(creator.id, style = MonoStyle.copy(fontSize = 11.sp), color = colors.faint)
+        if (gone) {
+          Text(
+            "YouTube no longer lists this channel. PlainTube checks it once a week.",
+            style = MaterialTheme.typography.bodySmall,
+            color = colors.muted,
+            textAlign = TextAlign.Center,
+          )
+        }
       }
       Section("In these folders")
       FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {

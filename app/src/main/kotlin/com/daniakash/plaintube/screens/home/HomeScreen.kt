@@ -1,5 +1,7 @@
 package com.daniakash.plaintube.screens.home
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -10,18 +12,29 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -34,61 +47,92 @@ import com.daniakash.plaintube.components.attribution.DevelopedWithYouTube
 import com.daniakash.plaintube.components.controls.PlainChip
 import com.daniakash.plaintube.components.feedback.Banner
 import com.daniakash.plaintube.components.folder.folderColorOf
-import com.daniakash.plaintube.modules.db.FeedRow
+import com.daniakash.plaintube.ui.format.plural
 import com.daniakash.plaintube.ui.icons.LucideFolder
 import com.daniakash.plaintube.ui.motion.LocalScrollTip
 import com.daniakash.plaintube.ui.motion.RevealOnce
 import com.daniakash.plaintube.ui.motion.rememberScrollTip
 import com.daniakash.plaintube.ui.theme.plainTubeColors
+import java.util.Collections
+import kotlinx.coroutines.launch
 
 /**
  * Newest uploads from followed creators, nothing else: folder chips to narrow it, a nudge to sort, videos to pick up
- * again, and the whole feed by upload date. Pull down to check for new videos.
+ * again, and the whole feed by upload date. A fixed status line on top says how checking for new videos is going; pull
+ * down to check now.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun HomeScreen(data: HomeData, now: Long, actions: HomeActions, modifier: Modifier = Modifier) {
   val tip = rememberScrollTip()
-  val seen = remember(data.folderId) { mutableSetOf<Any>() }
+  val list = rememberLazyListState()
+  val scope = rememberCoroutineScope()
+  val fresh = rememberNewSinceTop(data, list)
   CompositionLocalProvider(LocalScrollTip provides tip.tilt) {
-    PullToRefreshBox(isRefreshing = false, onRefresh = actions.onRefresh, modifier = modifier.fillMaxSize()) {
-      LazyColumn(
-        Modifier.fillMaxSize().nestedScroll(tip.connection),
-        contentPadding = PaddingValues(start = 14.dp, end = 14.dp, bottom = 28.dp),
+    Column(modifier.fillMaxSize()) {
+      RefreshStatusLine(data.status, now)
+      PullToRefreshBox(
+        isRefreshing = false,
+        onRefresh = actions.onRefresh,
+        modifier = Modifier.weight(1f).fillMaxWidth(),
       ) {
-        item(key = "chips") { FolderChips(data, actions.onChip) }
-        refreshNote(data.status)?.let { note ->
-          item(key = "refresh") {
-            Banner(note.text, note.icon, error = note.error, modifier = Modifier.padding(top = 6.dp, bottom = 8.dp))
+        LazyColumn(
+          Modifier.fillMaxSize().nestedScroll(tip.connection),
+          state = list,
+          contentPadding = PaddingValues(start = 14.dp, end = 14.dp, bottom = 28.dp),
+        ) {
+          item(key = "chips") { FolderChips(data, actions.onChip) }
+          if (data.unsorted > 0) {
+            item(key = "unsorted") {
+              Banner(
+                unsortedText(data.unsorted),
+                LucideFolder,
+                onClick = actions.onSort,
+                modifier = Modifier.padding(top = 6.dp, bottom = 14.dp),
+              )
+            }
           }
+          pickUp(data.pickUp, now, actions)
+          item(key = "newest") { Section("Newest first", "Upload date is the whole ranking.") }
+          feed(data, now, actions)
+          if (!data.feed.isFirstLoad()) item(key = "end") { EndOfFeed() }
         }
-        if (data.unsorted > 0) {
-          item(key = "unsorted") {
-            Banner(
-              unsortedText(data.unsorted),
-              LucideFolder,
-              onClick = actions.onSort,
-              modifier = Modifier.padding(top = 6.dp, bottom = 14.dp),
-            )
-          }
+        if (fresh > 0) {
+          NewVideosPill(
+            fresh,
+            onClick = { scope.launch { list.animateScrollToItem(0) } },
+            modifier = Modifier.align(Alignment.TopCenter).padding(top = 8.dp),
+          )
         }
-        pickUp(data.pickUp, now, actions)
-        item(key = "newest") { Section("Newest first", "Upload date is the whole ranking.") }
-        feed(data, now, seen, actions)
-        if (!data.feed.isFirstLoad()) item(key = "end") { EndOfFeed() }
       }
     }
   }
 }
 
-private fun LazyListScope.pickUp(rows: List<FeedRow>, now: Long, actions: HomeActions) {
-  if (rows.isEmpty()) return
+/**
+ * How many videos arrived above the newest one the reader last had at the top of the feed, while they were scrolled
+ * down. Zero while the list is at the top, where new videos simply appear.
+ */
+@Composable
+private fun rememberNewSinceTop(data: HomeData, list: LazyListState): Int {
+  val feed = data.feed
+  val newest = if (feed.itemCount > 0) feed.peek(0)?.id else null
+  var seenNewest by remember(data.folderId) { mutableStateOf(newest) }
+  val atTop by remember(list) { derivedStateOf { list.firstVisibleItemIndex == 0 } }
+  // The newest card depends on paging loads and the scroll position on the reader, neither of which has an event
+  // handler here; this keeps the newest card seen at the top in step with both.
+  LaunchedEffect(atTop, newest) { if (atTop || seenNewest == null) seenNewest = newest }
+  return if (atTop) 0 else feed.itemSnapshotList.items.indexOfFirst { it.id == seenNewest }.coerceAtLeast(0)
+}
+
+private fun LazyListScope.pickUp(cards: List<FeedCard>, now: Long, actions: HomeActions) {
+  if (cards.isEmpty()) return
   item(key = "pickup") {
     Column {
       Section("Pick up where you left off")
       LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp), contentPadding = PaddingValues(bottom = 8.dp)) {
-        items(rows, key = { it.video.id }) { row ->
-          SmallVideoCard(row, now, onPlay = { actions.onPlay(row) }, modifier = Modifier.width(190.dp))
+        items(cards, key = { it.id }) { card ->
+          SmallVideoCard(card, now, onPlay = { actions.onPlay(card) }, modifier = Modifier.width(190.dp))
         }
       }
     }
@@ -96,25 +140,44 @@ private fun LazyListScope.pickUp(rows: List<FeedRow>, now: Long, actions: HomeAc
 }
 
 /** Nothing to show yet because the first page is still loading, as after a folder chip changes. */
-private fun LazyPagingItems<FeedRow>.isFirstLoad(): Boolean = itemCount == 0 && loadState.refresh is LoadState.Loading
+private fun LazyPagingItems<FeedCard>.isFirstLoad(): Boolean = itemCount == 0 && loadState.refresh is LoadState.Loading
 
-private fun LazyListScope.feed(data: HomeData, now: Long, seen: MutableSet<Any>, actions: HomeActions) {
+private fun LazyListScope.feed(data: HomeData, now: Long, actions: HomeActions) {
   val feed = data.feed
   if (feed.itemCount == 0 && !feed.isFirstLoad()) {
     item(key = "empty") { EmptyFeed(inFolder = data.folderId != null) }
     return
   }
-  items(feed.itemCount, key = feed.itemKey { it.video.id }) { index ->
-    val row = feed[index] ?: return@items
-    RevealOnce(row.video.id, seen, LocalScrollTip.current, Modifier.padding(bottom = 20.dp)) {
+  items(feed.itemCount, key = feed.itemKey { it.id }) { index ->
+    val card = feed[index] ?: return@items
+    RevealOnce(card.id, revealedCards, LocalScrollTip.current, Modifier.padding(bottom = 20.dp)) {
       VideoCard(
-        row,
+        card,
         now,
-        onPlay = { actions.onPlay(row) },
-        onCreator = row.video.creatorId?.let { id -> { actions.onCreator(id) } },
+        onPlay = { actions.onPlay(card) },
+        onCreator = card.creatorId?.let { id -> { actions.onCreator(id) } },
       )
     }
   }
+}
+
+/** Cards that already played their entrance, kept for the process so coming back to Home does not replay them. */
+private val revealedCards: MutableSet<Any> = Collections.synchronizedSet(mutableSetOf())
+
+@Composable
+private fun NewVideosPill(count: Int, onClick: () -> Unit, modifier: Modifier = Modifier) {
+  val colors = plainTubeColors
+  Text(
+    "${plural(count, "new video")} \u2191",
+    style = MaterialTheme.typography.labelMedium,
+    color = colors.primaryInk,
+    modifier =
+      modifier
+        .clip(CircleShape)
+        .background(colors.primary, CircleShape)
+        .clickable(role = Role.Button, onClickLabel = "Go to the newest videos", onClick = onClick)
+        .padding(horizontal = 14.dp, vertical = 8.dp),
+  )
 }
 
 @Composable
