@@ -3,7 +3,7 @@ package com.daniakash.plaintube.modules.legal
 import android.content.Context
 
 /** The policy version the user must have agreed to; raise it whenever PRIVACY.md or TERMS.md changes. */
-const val CONSENT_VERSION = 1
+const val CONSENT_VERSION = 2
 
 const val YOUTUBE_TERMS_URL = "https://www.youtube.com/t/terms"
 

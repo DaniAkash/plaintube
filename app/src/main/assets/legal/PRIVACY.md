@@ -23,7 +23,7 @@ If you turned on your phone's own backup, Android may include this data in it. T
 
 ## Where the video lists come from
 
-To find new videos, PlainTube reads each followed creator's public channel feed from youtube.com. It does this when you open the app and the lists are more than six hours old, or when you pull to refresh. It never does it in the background. Thumbnails load from YouTube's image server, i.ytimg.com. These requests carry no account or identifier of yours beyond what every web request carries, such as your IP address.
+To find new videos, PlainTube reads each followed creator's public channel feed from youtube.com, and only while the app is open. When you open the app it checks the creators that are due, from every 6 hours for creators who uploaded in the last 2 days to once a week for quiet ones; pulling to refresh also checks any creator not checked in the last 15 minutes. It checks at most 300 creators each time you open the app and makes at most 2,500 requests a day, and it pauses for at least an hour when YouTube asks it to slow down. It never does it in the background. To do this it keeps, for each creator, when their feed was last checked and when it is next due; this stays on your phone with the rest of your library. Thumbnails load from YouTube's image server, i.ytimg.com. These requests carry no account or identifier of yours beyond what every web request carries, such as your IP address.
 
 ## What YouTube sees when you watch
 
