@@ -10,7 +10,9 @@ import java.time.ZoneId
 import kotlin.random.Random
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /**
  * What the app shows about refreshing feeds: while [running], [checked] of [total] followed creators are up to date.
@@ -56,6 +58,30 @@ private data class RefreshContext(
   val trace: (String) -> Unit,
 )
 
+/** Passes requests on to [source], counting each as it is sent. [takeNew] gives how many were sent since last asked. */
+private data class CountedSource(val source: ChannelVideoSource, val takeNew: () -> Int)
+
+private fun counted(source: ChannelVideoSource): CountedSource {
+  var sent = 0
+  return CountedSource(
+    ChannelVideoSource { id ->
+      sent++
+      source.latest(id)
+    },
+    takeNew = { sent.also { sent = 0 } },
+  )
+}
+
+/**
+ * Takes every request sent since last asked off today's allowance, along with whatever [change] does to the limits. It
+ * finishes even when the refresh is cancelled, so a request that was sent is never left out.
+ */
+private suspend fun RefreshContext.charge(requests: CountedSource, change: (FeedLimits) -> FeedLimits = { it }) =
+  withContext(NonCancellable) {
+    val count = requests.takeNew()
+    settings.updateFeedLimits { change(it.afterRequests(count, localDay(now(), zone))) }
+  }
+
 /**
  * Checks the channels that are due, oldest first, within the cool-down and today's allowance of requests; null when
  * nothing ran.
@@ -68,11 +94,25 @@ private suspend fun RefreshContext.run(status: MutableState<FeedStatus>): Refres
   }
   val budget = minOf(RUN_BUDGET, limits.requestsLeft(localDay(now(), zone)))
   val due = library.channelChecks().dueCount(now())
-  return if (due == 0 || budget <= 0) null else checkDue(status, budget, due)
+  return if (due == 0 || budget <= 0) {
+    null
+  } else {
+    val requests = counted(source)
+    try {
+      checkDue(requests, status, budget, due)
+    } finally {
+      charge(requests)
+    }
+  }
 }
 
 /** Checks up to [budget] of the [due] channels, saving each answer as it goes, and keeps the limits up to date. */
-private suspend fun RefreshContext.checkDue(status: MutableState<FeedStatus>, budget: Int, due: Int): RefreshResult {
+private suspend fun RefreshContext.checkDue(
+  requests: CountedSource,
+  status: MutableState<FeedStatus>,
+  budget: Int,
+  due: Int,
+): RefreshResult {
   val checks = library.channelChecks()
   val total = checks.followedCount()
   status.value = FeedStatus(running = true, checked = total - due, total = total, updatedAt = status.value.updatedAt)
@@ -87,13 +127,13 @@ private suspend fun RefreshContext.checkDue(status: MutableState<FeedStatus>, bu
         saved =
           SaveCounts(saved.checks + counts.checks, saved.videos + counts.videos, saved.unchanged + counts.unchanged)
         saves++
-        settings.updateFeedLimits { it.afterRequests(results.size, localDay(now(), zone)) }
+        charge(requests)
       },
     )
   val result =
     checkDueChannels(
       queue,
-      source,
+      requests.source,
       budget = budget,
       random = random,
       network = network,
@@ -109,13 +149,7 @@ private suspend fun RefreshContext.checkDue(status: MutableState<FeedStatus>, bu
     )
   trace("refresh $result: ${summary.joinToString(", ")}")
   val refused = (result as? RefreshResult.Stopped)?.takeIf { it.reason == StopReason.Refused }
-  if (refused != null) {
-    settings.updateFeedLimits {
-      it.afterRequests(1, localDay(now(), zone)).afterRefusal(refused.retryAfterMs, now(), random)
-    }
-  } else {
-    settings.updateFeedLimits { it.afterCleanRun() }
-  }
+  charge(requests) { if (refused != null) it.afterRefusal(refused.retryAfterMs, now(), random) else it.afterCleanRun() }
   status.value =
     FeedStatus(
       stopped = (result as? RefreshResult.Stopped)?.reason,
