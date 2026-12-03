@@ -28,8 +28,8 @@ brand/
 | `lockup/plaintube-lockup-tagline.svg` | with "The creators you chose, and nothing else." |
 | `lockup/plaintube-lockup-dark.svg` | on ink |
 | `lockup/plaintube-lockup-stacked.svg` | centred, for narrow spaces |
-| `github/readme-header-light.png` | README header, 1280x320 |
-| `github/readme-header-dark.png` | the same for dark mode |
+| `github/readme-header-light.png` | README header, transparent, for light backgrounds |
+| `github/readme-header-dark.png` | the same with the type in cream, for dark |
 | `github/social-preview.png` | the repo's social preview, 1280x640 |
 
 The app icon itself is not here. It lives where Android expects it: `app/src/main/res/drawable/ic_launcher_{background,foreground,monochrome}.xml`, tied together by `app/src/main/res/mipmap-anydpi/ic_launcher.xml`. The F-Droid listing images are in `fastlane/metadata/android/en-US/images/`.
@@ -59,13 +59,15 @@ Bricolage Grotesque Bold for the wordmark, at the app's own tracking of -0.02em,
 - Never paint a badge or a count onto the icon. Android draws its own notification dot, and a painted one competes with it.
 - The wordmark is always Bricolage Grotesque Bold, never stretched or re-spaced.
 
+The two headers are transparent, so they sit on whatever background GitHub is using rather than on a band of their own. They are exported at twice the width the README asks for, so they stay sharp on a high-density screen.
+
 ## Using the header in the README
 
 ```html
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="brand/github/readme-header-dark.png">
-    <img src="brand/github/readme-header-light.png" alt="PlainTube" width="640">
+    <img src="brand/github/readme-header-light.png" alt="PlainTube" width="560">
   </picture>
 </p>
 ```

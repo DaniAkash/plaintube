@@ -1,7 +1,7 @@
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="brand/github/readme-header-dark.png">
-    <img src="brand/github/readme-header-light.png" alt="PlainTube" width="640">
+    <img src="brand/github/readme-header-light.png" alt="PlainTube" width="560">
   </picture>
 </p>
 
