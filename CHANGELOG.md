@@ -2,9 +2,17 @@
 
 All notable changes to PlainTube are listed here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [Semantic Versioning](https://semver.org/).
 
-## [0.1.0] - Unreleased
+## [0.1.0] - 2026-12-03
 
 First release (versionCode 1).
+
+### Highlights
+
+- Follow YouTube channels in your own folders, newest videos first
+- Recommendations and Shorts are left out, and there is no account to create
+- Bring your subscriptions over from Google Takeout
+- Keep a queue that survives closing the app, and open it in the YouTube app
+- Back up your folders and playlists, and restore them on a new phone
 
 ### Added
 
