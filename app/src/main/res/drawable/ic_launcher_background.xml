@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Generated. The mark is a play cut through a sheet of paper: the hole is
+     real, so the background layer shows through it. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" xmlns:aapt="http://schemas.android.com/aapt"
+  android:width="108dp"
+  android:height="108dp"
+  android:viewportWidth="1024"
+  android:viewportHeight="1024">
+  <path android:pathData="M0.00,0.00H1024.00A0.00,0.00 0 0 1 1024.00,0.00V1024.00A0.00,0.00 0 0 1 1024.00,1024.00H0.00A0.00,0.00 0 0 1 0.00,1024.00V0.00A0.00,0.00 0 0 1 0.00,0.00Z">
+    <aapt:attr name="android:fillColor">
+      <gradient android:type="linear"
+        android:startX="0" android:startY="0"
+        android:endX="256" android:endY="1024">
+        <item android:offset="0" android:color="#6E79EE"/>
+        <item android:offset="1" android:color="#3B45B8"/>
+      </gradient>
+    </aapt:attr>
+  </path>
+</vector>
