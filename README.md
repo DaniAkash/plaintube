@@ -48,7 +48,7 @@ Releases are built and signed by [F-Droid](https://f-droid.org) from this public
 
 ## Contributing
 
-Issues and pull requests are welcome at [github.com/DaniAkash/plaintube](https://github.com/DaniAkash/plaintube).
+Issues and pull requests are welcome at [github.com/DaniAkash/plaintube](https://github.com/DaniAkash/plaintube). The source of [plaintube.app](https://plaintube.app) is in `website/`; `bun install` and `bun run check` there run its checks.
 
 ## License
 
