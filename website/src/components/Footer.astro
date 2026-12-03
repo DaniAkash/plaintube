@@ -1,0 +1,25 @@
+---
+import { AUTHOR, ISSUES_URL, REPO_URL } from '@/data/links';
+import Logo from './Logo.astro';
+
+const links = [
+  { href: REPO_URL, label: 'Source code' },
+  { href: '/install', label: 'Install help' },
+  { href: '/changelog', label: 'Changelog' },
+  { href: ISSUES_URL, label: 'Issues' },
+  { href: '/privacy', label: 'Privacy policy' },
+  { href: '/terms', label: 'Terms of use' },
+  { href: '/license', label: 'License, GPL-3.0-or-later' },
+];
+---
+
+<footer class="foot">
+  <Logo />
+  <nav aria-label="Project links">
+    <ul>{links.map(({ href, label }) => <li><a href={href}>{label}</a></li>)}</ul>
+  </nav>
+  <div class="madeby">
+    <p>Made by <a href={AUTHOR.url} rel="author">{AUTHOR.name}</a>. © 2026</p>
+    <p>PlainTube works with YouTube. It is not affiliated with or endorsed by YouTube or Google.</p>
+  </div>
+</footer>

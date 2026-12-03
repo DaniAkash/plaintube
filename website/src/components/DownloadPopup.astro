@@ -1,0 +1,33 @@
+---
+import { DOWNLOAD_URL } from '@/data/release';
+import Icon from './Icon.astro';
+import { drawQrCode } from './qr';
+
+const qr = drawQrCode(DOWNLOAD_URL);
+---
+
+<dialog class="get" id="get-box" aria-labelledby="get-h">
+  <div class="get-in">
+    <button class="x" type="button" id="get-x" aria-label="Close"><Icon name="close" /></button>
+    <h2 id="get-h">Get PlainTube on your phone</h2>
+    <p>Scan this with your Android phone’s camera. The download opens in its browser.</p>
+    <svg
+      class="qr"
+      viewBox={`0 0 ${qr.size} ${qr.size}`}
+      role="img"
+      aria-label="QR code for the PlainTube download"
+      shape-rendering="crispEdges"
+    >
+      <path d={qr.path} fill="#221C17"></path>
+    </svg>
+    <p class="or">Or download it here and copy it to your phone.</p>
+    <a class="btn" href={DOWNLOAD_URL}>Download PlainTube.apk</a>
+    <a class="link" href="#install" id="get-how">How to install it</a>
+  </div>
+</dialog>
+
+<script>
+  import { setUpDownloadPopup } from '@/scripts/download-popup';
+
+  setUpDownloadPopup();
+</script>

@@ -1,0 +1,22 @@
+---
+interface Props {
+  title: string;
+  option: string;
+  position: 'first' | 'second';
+}
+
+const { title, option, position } = Astro.props;
+---
+
+<div class="drawn">
+  <div class="phone" aria-hidden="true">
+    <div class="screen sys">
+      <span class="ttl">{title}</span>
+      {position === 'second' && <span class="opt ghost"><i /><span class="switch" /></span>}
+      <span class="opt">{option}<span class="switch on"></span></span>
+      {position === 'first' && <span class="opt ghost"><i /><span class="switch" /></span>}
+      <span class="opt ghost"><i></i><span class="switch"></span></span>
+    </div>
+  </div>
+  <p class="fine phone-note">A drawing, not a screenshot. The names come from Google’s pages. Your phone’s screen will look different.</p>
+</div>

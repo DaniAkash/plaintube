@@ -1,0 +1,24 @@
+---
+export interface TocEntry {
+  slug: string;
+  text: string;
+  deep: boolean;
+}
+
+interface Props {
+  entries: TocEntry[];
+}
+---
+
+<nav class="toc" aria-labelledby="toc-h">
+  <h2 id="toc-h">On this page</h2>
+  <ul class={Astro.props.entries.length > 6 ? 'columns' : undefined}>
+    {
+      Astro.props.entries.map(({ slug, text, deep }) => (
+        <li class={deep ? 'deep' : undefined}>
+          <a href={`#${slug}`}>{text}</a>
+        </li>
+      ))
+    }
+  </ul>
+</nav>

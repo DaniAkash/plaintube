@@ -1,0 +1,11 @@
+---
+import type { Video } from '@/data/demo';
+
+interface Props {
+  video: Video;
+}
+
+const { video } = Astro.props;
+---
+
+<span class:list={['coin', `c-${video.tint}`]} aria-hidden="true">{video.initials}</span>
