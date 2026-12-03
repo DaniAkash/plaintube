@@ -5,9 +5,11 @@ import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.datastore.preferences.core.Preferences
 import com.daniakash.plaintube.testing.TestInstalled
 import com.daniakash.plaintube.testing.testUpdate
+import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
@@ -110,6 +112,29 @@ class UpdateCheckerTest {
     run(checker.checkIfDue)
     run(checker.checkNow)
     assertEquals(2, requests)
+  }
+
+  @Test
+  fun checkNowIsNotLostWhileAnAutomaticCheckIsStarting() = runTest {
+    val checker = checker()
+    run { checker.setAutoCheck(false) }
+    run {
+      checker.checkIfDue()
+      checker.checkNow()
+    }
+    assertEquals(1, requests)
+    assertEquals(testUpdate(), checker.now().offer?.update)
+  }
+
+  @Test
+  fun aCheckThatNeverGetsAnAnswerFailsAfterTwentySeconds() = runTest {
+    answer = { CompletableDeferred<UpdateFetch>().await() }
+    val checker = checker()
+    run(checker.checkNow)
+    advanceTimeBy(20.seconds)
+    assertEquals(UpdateProgress.Checking, checker.now().progress)
+    runCurrent()
+    assertEquals(UpdateProgress.Failed, checker.now().progress)
   }
 
   @Test

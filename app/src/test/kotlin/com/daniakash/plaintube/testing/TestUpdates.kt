@@ -1,5 +1,6 @@
 package com.daniakash.plaintube.testing
 
+import androidx.compose.ui.test.junit4.ComposeTestRule
 import com.daniakash.plaintube.app.AppGraph
 import com.daniakash.plaintube.modules.updates.InstalledApp
 import com.daniakash.plaintube.modules.updates.UpdateApk
@@ -38,5 +39,12 @@ fun AppGraph.withUpdates(
   runBlocking { settings.changeUpdateState { known } }
   return copy(updates = updateChecker(MainScope(), settings, source, TestInstalled))
 }
+
+/** Waits until what is saved about updates is what [expected] accepts. */
+fun ComposeTestRule.awaitUpdates(graph: AppGraph, expected: (UpdateState) -> Boolean) =
+  waitUntil(timeoutMillis = 5_000) {
+    waitForIdle()
+    expected(graph.currentUpdates())
+  }
 
 fun AppGraph.currentUpdates(): UpdateState = runBlocking { settings.updateState().first() }

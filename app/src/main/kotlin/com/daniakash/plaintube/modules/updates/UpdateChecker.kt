@@ -5,8 +5,10 @@ import android.os.Build
 import androidx.core.content.pm.PackageInfoCompat
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
+import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -14,6 +16,9 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
+
+private val TIME_LIMIT = 20.seconds
 
 /** How a check is going. Only one the user asked for ends in [Failed]; the others fail silently. */
 enum class UpdateProgress {
@@ -58,6 +63,34 @@ fun installedApp(context: Context): InstalledApp {
   return InstalledApp(PackageInfoCompat.getLongVersionCode(info), info.versionName.orEmpty(), Build.VERSION.SDK_INT)
 }
 
+/** Everything one check needs. */
+private data class CheckContext(
+  val settings: DataStore<Preferences>,
+  val source: UpdateSource,
+  val installed: InstalledApp,
+  val now: () -> Long,
+  val progress: MutableStateFlow<UpdateProgress>,
+)
+
+private suspend fun CheckContext.ask(): UpdateFetch {
+  progress.value = UpdateProgress.Checking
+  // Saved before the request, so leaving the app halfway counts as a try too.
+  settings.changeUpdateState { it.copy(triedAt = now()) }
+  // Looking up the address can outlast the client's own time limit on a bad connection.
+  val fetch = withTimeoutOrNull(TIME_LIMIT) { source.latest() } ?: UpdateFetch.Failed("Timed out")
+  if (fetch is UpdateFetch.Latest) {
+    settings.changeUpdateState { it.copy(checkedAt = now(), latest = fetch.update).withoutInstalled(installed) }
+  }
+  return fetch
+}
+
+/** Drops an update that was installed, then asks for a newer one when the user did or when that is due. */
+private suspend fun CheckContext.check(asked: Boolean) {
+  settings.changeUpdateState { it.withoutInstalled(installed) }
+  val fetch = if (asked || isCheckDue(settings.updateState().first(), now())) ask() else null
+  progress.value = if (asked && fetch is UpdateFetch.Failed) UpdateProgress.Failed else UpdateProgress.Idle
+}
+
 /** Asks [source] about updates in [scope] and keeps the answers in [settings]. */
 fun updateChecker(
   scope: CoroutineScope,
@@ -67,29 +100,16 @@ fun updateChecker(
   now: () -> Long = System::currentTimeMillis,
 ): UpdateChecker {
   val progress = MutableStateFlow(UpdateProgress.Idle)
+  val context = CheckContext(settings, source, installed, now, progress)
   var job: Job? = null
 
-  fun change(transform: (UpdateState) -> UpdateState) {
-    scope.launch { settings.changeUpdateState(transform) }
-  }
-
-  suspend fun ask(): UpdateFetch {
-    progress.value = UpdateProgress.Checking
-    // Saved before the request, so leaving the app halfway counts as a try too.
-    settings.changeUpdateState { it.copy(triedAt = now()) }
-    return source.latest().also { fetch ->
-      if (fetch is UpdateFetch.Latest) {
-        settings.changeUpdateState { it.copy(checkedAt = now(), latest = fetch.update).withoutInstalled(installed) }
-      }
-    }
-  }
-
   fun start(asked: Boolean) {
-    if (job?.isActive == true) return
+    val running = job?.takeIf { it.isActive }
+    if (running != null && (!asked || progress.value == UpdateProgress.Checking)) return
     job = scope.launch {
-      settings.changeUpdateState { it.withoutInstalled(installed) }
-      val fetch = if (asked || isCheckDue(settings.updateState().first(), now())) ask() else null
-      progress.value = if (asked && fetch is UpdateFetch.Failed) UpdateProgress.Failed else UpdateProgress.Idle
+      // An automatic check still finding out whether it is due must not swallow one the user asked for.
+      running?.cancelAndJoin()
+      context.check(asked)
     }
   }
 
@@ -97,6 +117,10 @@ fun updateChecker(
     job?.cancel()
     job = null
     progress.value = UpdateProgress.Idle
+  }
+
+  fun change(transform: (UpdateState) -> UpdateState) {
+    scope.launch { settings.changeUpdateState(transform) }
   }
 
   return UpdateChecker(

@@ -13,11 +13,13 @@ import com.daniakash.plaintube.modules.data.DeviceStores
 import com.daniakash.plaintube.modules.playback.PlayQueue
 import com.daniakash.plaintube.modules.settings.AppSettings
 import com.daniakash.plaintube.modules.settings.updateSettings
+import com.daniakash.plaintube.modules.updates.UpdateState
 import com.daniakash.plaintube.testing.PHONE
 import com.daniakash.plaintube.testing.TestApp
 import com.daniakash.plaintube.testing.awaitNode
 import com.daniakash.plaintube.testing.awaitSavedQueue
 import com.daniakash.plaintube.testing.currentSettings
+import com.daniakash.plaintube.testing.currentUpdates
 import com.daniakash.plaintube.testing.endApp
 import com.daniakash.plaintube.testing.hasRole
 import com.daniakash.plaintube.testing.isHeading
@@ -25,6 +27,8 @@ import com.daniakash.plaintube.testing.seedCreators
 import com.daniakash.plaintube.testing.seedFolders
 import com.daniakash.plaintube.testing.seedVideo
 import com.daniakash.plaintube.testing.testGraph
+import com.daniakash.plaintube.testing.testUpdate
+import com.daniakash.plaintube.testing.withUpdates
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -54,7 +58,10 @@ class DeleteAllTest {
         clearImages = { cleared += "images" },
         clearWeb = { cleared += "web" },
       )
-    graph = testGraph(folder.root).copy(stores = stores)
+    graph =
+      testGraph(folder.root)
+        .copy(stores = stores)
+        .withUpdates(UpdateState(autoCheck = false, triedAt = 1, checkedAt = 1, latest = testUpdate(), laterAt = 1))
     graph.seedCreators("Alpha")
     graph.seedFolders("Code")
     graph.seedVideo("a1aaaaaaaaa", "Rockets", "UCtest0", at = 1, seconds = 60)
@@ -99,6 +106,7 @@ class DeleteAllTest {
     compose.awaitSavedQueue(graph) { it == null }
     assertNull(graph.queue.queue.value)
     assertEquals(AppSettings(), graph.currentSettings())
+    assertEquals(UpdateState(), graph.currentUpdates())
     assertEquals(listOf("http", "images", "web"), cleared)
   }
 }

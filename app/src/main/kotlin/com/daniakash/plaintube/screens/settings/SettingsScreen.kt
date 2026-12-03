@@ -28,10 +28,14 @@ import com.daniakash.plaintube.components.controls.KeySize
 import com.daniakash.plaintube.components.controls.SwitchRow
 import com.daniakash.plaintube.components.legal.LegalLinks
 import com.daniakash.plaintube.components.legal.LinkTile
+import com.daniakash.plaintube.modules.handoff.openInBrowser
 import com.daniakash.plaintube.modules.handoff.openInYouTube
 import com.daniakash.plaintube.modules.legal.LegalDoc
 import com.daniakash.plaintube.modules.settings.AppSettings
 import com.daniakash.plaintube.modules.settings.ThemeMode
+import com.daniakash.plaintube.modules.updates.RELEASES_URL
+import com.daniakash.plaintube.modules.updates.REPO_URL
+import com.daniakash.plaintube.modules.updates.UpdateStatus
 import com.daniakash.plaintube.ui.format.shortDate
 import com.daniakash.plaintube.ui.icons.BrandMark
 import com.daniakash.plaintube.ui.icons.LucideDownload
@@ -46,7 +50,12 @@ import com.daniakash.plaintube.ui.theme.shadowS2
 private val CardShape = RoundedCornerShape(20.dp)
 
 /** What About and settings shows; [pictureInPicture] is null where picture-in-picture is not offered. */
-data class SettingsView(val settings: AppSettings, val version: String, val pictureInPicture: Boolean? = null)
+data class SettingsView(
+  val settings: AppSettings,
+  val version: String,
+  val updates: UpdateStatus,
+  val pictureInPicture: Boolean? = null,
+)
 
 /** What About and settings can change or open. */
 data class SettingsActions(
@@ -54,6 +63,9 @@ data class SettingsActions(
   val onWallpaperColors: (Boolean) -> Unit,
   val onOpenInYouTubeApp: (Boolean) -> Unit,
   val onPictureInPicture: (Boolean) -> Unit,
+  val onShowUpdate: () -> Unit,
+  val onCheckNow: () -> Unit,
+  val onAutoCheck: (Boolean) -> Unit,
   val onReimport: () -> Unit,
   val onOpenLegal: (LegalDoc) -> Unit,
   val onExport: () -> Unit,
@@ -86,7 +98,8 @@ fun SettingsScreen(view: SettingsView, actions: SettingsActions, modifier: Modif
   Column(modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 14.dp)) {
     Appearance(settings, actions)
     SettingsSection("About")
-    About(view.version)
+    About(view, actions)
+    UpdateChecks(view.updates, actions.onAutoCheck, actions.onCheckNow)
     SettingsSection("How PlainTube works")
     PointList(HowItWorks)
     PointList(FeatureLimit)
@@ -146,8 +159,9 @@ private fun Appearance(settings: AppSettings, actions: SettingsActions) {
 }
 
 @Composable
-private fun About(version: String) {
+private fun About(view: SettingsView, actions: SettingsActions) {
   val colors = plainTubeColors
+  val context = LocalContext.current
   Column(Modifier.fillMaxWidth().shadowS2(CardShape, colors).background(colors.surface, CardShape).padding(15.dp)) {
     Row(
       Modifier.padding(bottom = 10.dp),
@@ -158,13 +172,15 @@ private fun About(version: String) {
       Column {
         Text("PlainTube", style = displayStyle(weight = 700, size = 18f, lineHeight = 1.15f, tracking = 0.sp))
         Text(
-          listOf("Version", version).filter { it.isNotEmpty() }.joinToString(" "),
+          listOf("Version", view.version).filter { it.isNotEmpty() }.joinToString(" "),
           style = MaterialTheme.typography.bodySmall,
           color = colors.muted,
         )
       }
     }
-    FactRow("Where to get it", "F-Droid")
+    UpdateRow(view.updates, actions.onShowUpdate, actions.onCheckNow)
+    FactRow("Where to get it", "GitHub") { openInBrowser(context, RELEASES_URL) }
+    FactRow("Source code", "GitHub") { openInBrowser(context, REPO_URL) }
     FactRow("License", "GPL-3.0-or-later")
     FactRow("Tracking", "None")
     FactRow("Account", "Not needed")
