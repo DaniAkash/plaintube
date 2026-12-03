@@ -34,7 +34,7 @@ fun testUpdate(versionCode: Long = 2, versionName: String = "0.2.0", minSdk: Int
 /** This graph with the app's real checker, which remembers [known] from earlier and is answered by [source]. */
 fun AppGraph.withUpdates(
   known: UpdateState,
-  source: UpdateSource = UpdateSource { UpdateFetch.Failed("No source") },
+  source: UpdateSource = UpdateSource { UpdateFetch.NoAnswer("No source") },
 ): AppGraph {
   runBlocking { settings.changeUpdateState { known } }
   return copy(updates = updateChecker(MainScope(), settings, source, TestInstalled))

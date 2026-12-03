@@ -20,7 +20,16 @@ class UpdateStoreTest {
   @get:Rule val folder = TemporaryFolder()
 
   private val saved =
-    UpdateState(autoCheck = false, triedAt = 5, checkedAt = 4, latest = testUpdate(), laterAt = 6, skipped = 2)
+    UpdateState(
+      autoCheck = false,
+      triedAt = 7,
+      answeredAt = 5,
+      checkedAt = 4,
+      noRelease = true,
+      latest = testUpdate(),
+      laterAt = 6,
+      skipped = 2,
+    )
 
   private fun TestScope.store() =
     PreferenceDataStoreFactory.create(scope = backgroundScope) { folder.newFile("settings.preferences_pb") }

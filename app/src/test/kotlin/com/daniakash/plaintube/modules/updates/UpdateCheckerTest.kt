@@ -12,6 +12,9 @@ import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
+import mockwebserver3.MockResponse
+import mockwebserver3.MockWebServer
+import okhttp3.OkHttpClient
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -21,6 +24,8 @@ import org.junit.rules.TemporaryFolder
 
 private const val HOUR = 60L * 60 * 1000
 private const val DAY = 24 * HOUR
+private const val WAITS = 500
+private const val WAIT_MS = 10L
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class UpdateCheckerTest {
@@ -47,6 +52,16 @@ class UpdateCheckerTest {
     runCurrent()
   }
 
+  /** Lets a check that really reaches a server on another thread come to its end. */
+  private fun TestScope.awaitCheck(checker: UpdateChecker) {
+    runCurrent()
+    repeat(WAITS) {
+      if (checker.now().progress != UpdateProgress.Checking) return
+      Thread.sleep(WAIT_MS)
+      runCurrent()
+    }
+  }
+
   private fun UpdateChecker.now() = checkNotNull(status.value)
 
   @Test
@@ -65,8 +80,41 @@ class UpdateCheckerTest {
   }
 
   @Test
-  fun aFailedCheckIsSilentAndWaitsAnHour() = runTest {
-    answer = { UpdateFetch.Failed("HTTP 404") }
+  fun anyAnswerIsTheCheckOfTheDayEvenAnErrorOrABrokenFile() = runTest {
+    MockWebServer().use { server ->
+      server.start()
+      val github = gitHubUpdateSource(lazy { updateHttpClient(OkHttpClient()) }, server.url("/"))
+      answer = { github.latest() }
+      val checker = checker()
+      listOf(
+          MockResponse.Builder().code(404).build(),
+          MockResponse.Builder().code(500).build(),
+          MockResponse.Builder().body("{").build(),
+        )
+        .forEachIndexed { day, response ->
+          server.enqueue(response)
+          checker.checkIfDue()
+          awaitCheck(checker)
+          assertEquals("for $response", day + 1, server.requestCount)
+          assertNull(checker.now().state.checkedAt)
+
+          now += DAY - 1
+          checker.checkIfDue()
+          awaitCheck(checker)
+          assertEquals("within a day of $response", day + 1, server.requestCount)
+          now += 1
+        }
+      server.enqueue(MockResponse.Builder().body(encodeManifest(testUpdate())).build())
+      checker.checkIfDue()
+      awaitCheck(checker)
+      assertEquals(4, server.requestCount)
+      assertEquals(now, checker.now().state.checkedAt)
+    }
+  }
+
+  @Test
+  fun aCheckWithoutAnAnswerIsSilentAndTriedAgainAfterAnHour() = runTest {
+    answer = { UpdateFetch.NoAnswer("Offline") }
     val checker = checker()
     run(checker.checkIfDue)
     assertEquals(UpdateProgress.Idle, checker.now().progress)
@@ -81,10 +129,20 @@ class UpdateCheckerTest {
   }
 
   @Test
+  fun noReleaseKeepsASavedOffer() = runTest {
+    val checker = checker()
+    run(checker.checkIfDue)
+    answer = { UpdateFetch.NoRelease }
+    run(checker.checkNow)
+    assertEquals(UpdateProgress.Idle, checker.now().progress)
+    assertEquals(testUpdate(), checker.now().offer?.update)
+  }
+
+  @Test
   fun aFailureKeepsTheUpdateAlreadyKnown() = runTest {
     val checker = checker()
     run(checker.checkIfDue)
-    answer = { UpdateFetch.Failed("HTTP 500") }
+    answer = { UpdateFetch.Unusable("HTTP 500") }
     run(checker.checkNow)
     assertEquals(UpdateProgress.Failed, checker.now().progress)
     assertEquals(testUpdate(), checker.now().offer?.update)

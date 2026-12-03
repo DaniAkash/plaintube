@@ -41,7 +41,7 @@ class UpdateSourceTest {
 
   private suspend fun assertFails(reason: String, response: MockResponse) {
     server.enqueue(response)
-    assertEquals(UpdateFetch.Failed(reason), latest())
+    assertEquals(UpdateFetch.Unusable(reason), latest())
   }
 
   @Test
@@ -75,7 +75,13 @@ class UpdateSourceTest {
     assertEquals(0L, feeds.cache?.size())
   }
 
-  @Test fun noReleaseYetIsAFailure() = runTest { assertFails("HTTP 404", code(404)) }
+  @Test
+  fun a404MeansNoReleaseIsPublished() = runTest {
+    server.enqueue(code(404))
+    assertEquals(UpdateFetch.NoRelease, latest())
+  }
+
+  @Test fun aServerErrorIsAFailure() = runTest { assertFails("HTTP 500", code(500)) }
 
   @Test fun aRefusalIsAFailure() = runTest { assertFails("HTTP 403", code(403)) }
 
@@ -100,7 +106,7 @@ class UpdateSourceTest {
   fun anUnreachableServerIsAFailureNotACrash() = runTest {
     val base = server.url("/")
     server.close()
-    assertTrue(fetchLatest(feeds, base) is UpdateFetch.Failed)
+    assertTrue(fetchLatest(feeds, base) is UpdateFetch.NoAnswer)
   }
 
   @Test

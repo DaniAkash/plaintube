@@ -61,7 +61,17 @@ class DeleteAllTest {
     graph =
       testGraph(folder.root)
         .copy(stores = stores)
-        .withUpdates(UpdateState(autoCheck = false, triedAt = 1, checkedAt = 1, latest = testUpdate(), laterAt = 1))
+        .withUpdates(
+          UpdateState(
+            autoCheck = false,
+            triedAt = 1,
+            answeredAt = 1,
+            checkedAt = 1,
+            noRelease = true,
+            latest = testUpdate(),
+            laterAt = 1,
+          ),
+        )
     graph.seedCreators("Alpha")
     graph.seedFolders("Code")
     graph.seedVideo("a1aaaaaaaaa", "Rockets", "UCtest0", at = 1, seconds = 60)

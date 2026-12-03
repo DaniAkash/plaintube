@@ -8,13 +8,16 @@ private const val LATER_DAYS = 7
 data class InstalledApp(val versionCode: Long, val versionName: String, val sdk: Int)
 
 /**
- * What PlainTube remembers about updates: whether it checks by itself, when it last asked and last got an answer, the
- * newest release it heard of, when the user chose Later, and the version code they skipped.
+ * What PlainTube remembers about updates: whether it checks by itself, when it last asked ([triedAt]), last got any
+ * answer ([answeredAt]) and last read a release ([checkedAt]), whether GitHub said there is no release yet, the newest
+ * release it heard of, when the user chose Later, and the version code they skipped.
  */
 data class UpdateState(
   val autoCheck: Boolean = true,
   val triedAt: Long? = null,
+  val answeredAt: Long? = null,
   val checkedAt: Long? = null,
+  val noRelease: Boolean = false,
   val latest: UpdateManifest? = null,
   val laterAt: Long? = null,
   val skipped: Long? = null,
@@ -30,9 +33,9 @@ data class UpdateOffer(val update: UpdateManifest, val fits: Boolean, val skippe
 /** Whether [now] is less than [span] after [at]. A time in the future means the clock was set back, so it is not. */
 private fun within(span: Long, at: Long?, now: Long): Boolean = at != null && at <= now && now - at < span
 
-/** At most one answered check a day, and an hour between tries that got no answer. */
+/** Once GitHub answered, errors included, not for a day; without an answer, not for an hour. */
 fun isCheckDue(state: UpdateState, now: Long): Boolean =
-  state.autoCheck && !within(DAY_MS, state.checkedAt, now) && !within(HOUR_MS, state.triedAt, now)
+  state.autoCheck && !within(DAY_MS, state.answeredAt, now) && !within(HOUR_MS, state.triedAt, now)
 
 fun offerFor(state: UpdateState, installed: InstalledApp): UpdateOffer? =
   state.latest

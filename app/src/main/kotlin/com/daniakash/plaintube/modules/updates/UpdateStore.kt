@@ -15,7 +15,9 @@ import kotlinx.coroutines.flow.map
 private object UpdateKeys {
   val autoCheck = booleanPreferencesKey("update_auto_check")
   val triedAt = longPreferencesKey("update_tried_at")
+  val answeredAt = longPreferencesKey("update_answered_at")
   val checkedAt = longPreferencesKey("update_checked_at")
+  val noRelease = booleanPreferencesKey("update_no_release")
   val latest = stringPreferencesKey("update_latest")
   val laterAt = longPreferencesKey("update_later_at")
   val skipped = longPreferencesKey("update_skipped")
@@ -25,7 +27,9 @@ private fun Preferences.toUpdateState(): UpdateState =
   UpdateState(
     autoCheck = this[UpdateKeys.autoCheck] ?: UpdateState().autoCheck,
     triedAt = this[UpdateKeys.triedAt],
+    answeredAt = this[UpdateKeys.answeredAt],
     checkedAt = this[UpdateKeys.checkedAt],
+    noRelease = this[UpdateKeys.noRelease] ?: UpdateState().noRelease,
     latest = this[UpdateKeys.latest]?.let(::parseManifest),
     laterAt = this[UpdateKeys.laterAt],
     skipped = this[UpdateKeys.skipped],
@@ -43,7 +47,9 @@ suspend fun DataStore<Preferences>.changeUpdateState(transform: (UpdateState) ->
     val next = transform(prefs.toUpdateState())
     prefs[UpdateKeys.autoCheck] = next.autoCheck
     prefs.put(UpdateKeys.triedAt, next.triedAt)
+    prefs.put(UpdateKeys.answeredAt, next.answeredAt)
     prefs.put(UpdateKeys.checkedAt, next.checkedAt)
+    prefs[UpdateKeys.noRelease] = next.noRelease
     prefs.put(UpdateKeys.latest, next.latest?.let(::encodeManifest))
     prefs.put(UpdateKeys.laterAt, next.laterAt)
     prefs.put(UpdateKeys.skipped, next.skipped)

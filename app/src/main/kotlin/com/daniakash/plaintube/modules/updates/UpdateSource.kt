@@ -19,14 +19,25 @@ const val RELEASES_URL = "$REPO_URL/releases"
 
 private const val MANIFEST_PATH = "DaniAkash/plaintube/releases/latest/download/update.json"
 private const val MAX_BYTES = 64L * 1024
+private const val NOT_FOUND = 404
 
 private val GitHub = "https://github.com/".toHttpUrl()
 
 /** What asking for the latest release came back with. */
 sealed interface UpdateFetch {
-  data class Latest(val update: UpdateManifest) : UpdateFetch
+  /** GitHub answered, whether or not the answer is of use. */
+  sealed interface Answer : UpdateFetch
 
-  data class Failed(val reason: String) : UpdateFetch
+  data class Latest(val update: UpdateManifest) : Answer
+
+  /** No release is published, so there is nothing newer. */
+  data object NoRelease : Answer
+
+  /** An error, or a file PlainTube cannot rely on. */
+  data class Unusable(val reason: String) : Answer
+
+  /** GitHub could not be reached, or not in time. */
+  data class NoAnswer(val reason: String) : UpdateFetch
 }
 
 /** Where PlainTube hears about its own releases. */
@@ -53,14 +64,14 @@ suspend fun fetchLatest(client: OkHttpClient, base: HttpUrl): UpdateFetch {
     waiting.invokeOnCancellation { call.cancel() }
     call.enqueue(
       object : Callback {
-        override fun onFailure(call: Call, e: IOException) = waiting.resume(e.toFailure())
+        override fun onFailure(call: Call, e: IOException) = waiting.resume(UpdateFetch.NoAnswer(e.reason()))
 
         override fun onResponse(call: Call, response: Response) =
           waiting.resume(
             try {
               response.use { it.toFetch() }
             } catch (e: IOException) {
-              e.toFailure()
+              UpdateFetch.Unusable(e.reason())
             },
           )
       },
@@ -68,13 +79,14 @@ suspend fun fetchLatest(client: OkHttpClient, base: HttpUrl): UpdateFetch {
   }
 }
 
-internal fun IOException.toFailure() = UpdateFetch.Failed(message ?: javaClass.simpleName)
+internal fun IOException.reason(): String = message ?: javaClass.simpleName
 
-internal fun Response.toFetch(): UpdateFetch {
+internal fun Response.toFetch(): UpdateFetch.Answer {
   val source = body.source()
   return when {
-    !isSuccessful -> UpdateFetch.Failed("HTTP $code")
-    source.request(MAX_BYTES + 1) -> UpdateFetch.Failed("Too large")
-    else -> parseManifest(source.readUtf8())?.let(UpdateFetch::Latest) ?: UpdateFetch.Failed("Not a manifest")
+    code == NOT_FOUND -> UpdateFetch.NoRelease
+    !isSuccessful -> UpdateFetch.Unusable("HTTP $code")
+    source.request(MAX_BYTES + 1) -> UpdateFetch.Unusable("Too large")
+    else -> parseManifest(source.readUtf8())?.let(UpdateFetch::Latest) ?: UpdateFetch.Unusable("Not a manifest")
   }
 }

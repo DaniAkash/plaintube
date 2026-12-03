@@ -27,7 +27,7 @@ fun updateLine(status: UpdateStatus): String {
     status.progress == UpdateProgress.Checking -> "Checking"
     offer != null -> offer.update.versionName + if (offer.fits) " is out" else " needs a newer Android"
     status.progress == UpdateProgress.Failed -> CHECK_FAILED
-    status.state.checkedAt != null -> "Up to date"
+    status.state.checkedAt != null || status.state.noRelease -> "Up to date"
     else -> "Not checked yet"
   }
 }

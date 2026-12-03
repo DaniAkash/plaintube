@@ -118,13 +118,22 @@ class SettingsScreenTest {
 
   @Test
   fun checkNowSaysWhenItFailedAndKeepsAKnownUpdate() {
-    launch { it.withUpdates(UpdateState(), { UpdateFetch.Failed("HTTP 404") }) }
+    launch { it.withUpdates(UpdateState(), { UpdateFetch.Unusable("HTTP 500") }) }
     tap("Check now")
     compose.awaitNode(updateRow("Couldn't check for updates"))
 
     runBlocking { graph.settings.changeUpdateState { it.copy(latest = testUpdate()) } }
     compose.awaitNode(updateRow("0.2.0 is out"))
     compose.onNodeWithText("Couldn't check for updates").assertExists()
+  }
+
+  @Test
+  fun checkNowSaysUpToDateWhileNoReleaseIsPublished() {
+    launch { it.withUpdates(UpdateState(), { UpdateFetch.NoRelease }) }
+    tap("Check now")
+    compose.awaitNode(updateRow("Up to date"))
+    compose.onNodeWithText("Couldn't check for updates").assertDoesNotExist()
+    compose.onNodeWithText("Last check", substring = true).assertDoesNotExist()
   }
 
   @Test

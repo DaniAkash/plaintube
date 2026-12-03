@@ -77,26 +77,26 @@ class UpdateRulesTest {
   @Test
   fun aCheckIsDueOnceADay() {
     assertTrue(isCheckDue(UpdateState(), NOW))
-    assertFalse(isCheckDue(UpdateState(triedAt = NOW, checkedAt = NOW), NOW + DAY - 1))
-    assertTrue(isCheckDue(UpdateState(triedAt = NOW, checkedAt = NOW), NOW + DAY))
+    assertFalse(isCheckDue(UpdateState(triedAt = NOW, answeredAt = NOW), NOW + DAY - 1))
+    assertTrue(isCheckDue(UpdateState(triedAt = NOW, answeredAt = NOW), NOW + DAY))
   }
 
   @Test
-  fun afterAFailureTheNextTryIsAnHourAwayAtLeast() {
-    val failed = UpdateState(triedAt = NOW, checkedAt = NOW - 2 * DAY)
+  fun withoutAnAnswerTheNextTryIsAnHourAwayAtLeast() {
+    val failed = UpdateState(triedAt = NOW, answeredAt = NOW - 2 * DAY)
     assertFalse(isCheckDue(failed, NOW + HOUR - 1))
     assertTrue(isCheckDue(failed, NOW + HOUR))
   }
 
   @Test
   fun savedTimesInTheFutureCountAsDue() {
-    assertTrue(isCheckDue(UpdateState(triedAt = NOW + 1, checkedAt = NOW + 400 * DAY), NOW))
+    assertTrue(isCheckDue(UpdateState(triedAt = NOW + 1, answeredAt = NOW + 400 * DAY), NOW))
     assertEquals(testUpdate(), card(UpdateState(latest = testUpdate(), laterAt = NOW + DAY)))
   }
 
   @Test
   fun nothingIsDueWhileTheSwitchIsOff() {
     assertFalse(isCheckDue(UpdateState(autoCheck = false), NOW))
-    assertFalse(isCheckDue(UpdateState(autoCheck = false, triedAt = NOW + DAY, checkedAt = NOW + DAY), NOW))
+    assertFalse(isCheckDue(UpdateState(autoCheck = false, triedAt = NOW + DAY, answeredAt = NOW + DAY), NOW))
   }
 }

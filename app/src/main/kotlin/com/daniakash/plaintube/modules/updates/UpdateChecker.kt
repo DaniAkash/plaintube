@@ -8,6 +8,7 @@ import androidx.datastore.preferences.core.Preferences
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -16,6 +17,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 
 private val TIME_LIMIT = 20.seconds
@@ -77,18 +79,31 @@ private suspend fun CheckContext.ask(): UpdateFetch {
   // Saved before the request, so leaving the app halfway counts as a try too.
   settings.changeUpdateState { it.copy(triedAt = now()) }
   // Looking up the address can outlast the client's own time limit on a bad connection.
-  val fetch = withTimeoutOrNull(TIME_LIMIT) { source.latest() } ?: UpdateFetch.Failed("Timed out")
-  if (fetch is UpdateFetch.Latest) {
-    settings.changeUpdateState { it.copy(checkedAt = now(), latest = fetch.update).withoutInstalled(installed) }
+  val fetch = withTimeoutOrNull(TIME_LIMIT) { source.latest() } ?: UpdateFetch.NoAnswer("Timed out")
+  // Leaving the app must not lose an answer, or GitHub would be asked again within the day.
+  if (fetch is UpdateFetch.Answer) {
+    withContext(NonCancellable) { settings.changeUpdateState { it.after(fetch, now(), installed) } }
   }
   return fetch
+}
+
+/** What is remembered once GitHub answered: only a release that could be read replaces the one already known. */
+private fun UpdateState.after(answer: UpdateFetch.Answer, now: Long, installed: InstalledApp): UpdateState {
+  val answered = copy(answeredAt = now)
+  return when (answer) {
+    is UpdateFetch.Latest ->
+      answered.copy(checkedAt = now, noRelease = false, latest = answer.update).withoutInstalled(installed)
+    UpdateFetch.NoRelease -> answered.copy(noRelease = true)
+    is UpdateFetch.Unusable -> answered
+  }
 }
 
 /** Drops an update that was installed, then asks for a newer one when the user did or when that is due. */
 private suspend fun CheckContext.check(asked: Boolean) {
   settings.changeUpdateState { it.withoutInstalled(installed) }
   val fetch = if (asked || isCheckDue(settings.updateState().first(), now())) ask() else null
-  progress.value = if (asked && fetch is UpdateFetch.Failed) UpdateProgress.Failed else UpdateProgress.Idle
+  val failed = fetch is UpdateFetch.Unusable || fetch is UpdateFetch.NoAnswer
+  progress.value = if (asked && failed) UpdateProgress.Failed else UpdateProgress.Idle
 }
 
 /** Asks [source] about updates in [scope] and keeps the answers in [settings]. */

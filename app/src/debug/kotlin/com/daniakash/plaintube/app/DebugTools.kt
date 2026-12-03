@@ -65,7 +65,7 @@ fun debugUpdateSource(real: UpdateSource, context: Context): UpdateSource {
     if (!file.exists()) return@UpdateSource real.latest()
     delay(Random.nextLong(STAND_IN_MIN_MS, STAND_IN_MAX_MS))
     withContext(Dispatchers.IO) { parseManifest(file.readText()) }?.let(UpdateFetch::Latest)
-      ?: UpdateFetch.Failed("Not a manifest")
+      ?: UpdateFetch.Unusable("Not a manifest")
   }
 }
 
