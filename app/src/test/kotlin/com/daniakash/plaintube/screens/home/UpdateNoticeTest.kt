@@ -41,6 +41,8 @@ import com.daniakash.plaintube.testing.testGraph
 import com.daniakash.plaintube.testing.testPlayer
 import com.daniakash.plaintube.testing.testUpdate
 import com.daniakash.plaintube.testing.withUpdates
+import kotlinx.coroutines.MainScope
+import kotlinx.coroutines.cancel
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
@@ -63,12 +65,18 @@ class UpdateNoticeTest {
   @get:Rule val folder = TemporaryFolder()
 
   private lateinit var graph: AppGraph
+  private val updates = MainScope()
   private val player by lazy { testPlayer(compose.activity) }
 
-  @After fun close() = endApp(compose.activityRule.scenario, graph)
+  @After
+  fun close() {
+    updates.cancel()
+    endApp(compose.activityRule.scenario, graph)
+  }
 
   private fun launch(known: UpdateManifest?, start: Route = Home) {
-    graph = testGraph(folder.root).withUpdates(UpdateState(latest = known)) { UpdateFetch.Latest(testUpdate()) }
+    graph =
+      testGraph(folder.root).withUpdates(updates, UpdateState(latest = known)) { UpdateFetch.Latest(testUpdate()) }
     graph.seedCreators("Alpha")
     graph.file(graph.seedFolders("Space").single(), 0)
     graph.seedVideo("a1aaaaaaaaa", "Rockets", "UCtest0", at = 300, seconds = 100)

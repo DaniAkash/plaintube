@@ -29,6 +29,8 @@ import com.daniakash.plaintube.testing.seedVideo
 import com.daniakash.plaintube.testing.testGraph
 import com.daniakash.plaintube.testing.testUpdate
 import com.daniakash.plaintube.testing.withUpdates
+import kotlinx.coroutines.MainScope
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -47,9 +49,14 @@ class DeleteAllTest {
   @get:Rule val folder = TemporaryFolder()
 
   private lateinit var graph: AppGraph
+  private val updates = MainScope()
   private val cleared = mutableListOf<String>()
 
-  @After fun close() = endApp(compose.activityRule.scenario, graph)
+  @After
+  fun close() {
+    updates.cancel()
+    endApp(compose.activityRule.scenario, graph)
+  }
 
   private fun launch() {
     val stores =
@@ -62,6 +69,7 @@ class DeleteAllTest {
       testGraph(folder.root)
         .copy(stores = stores)
         .withUpdates(
+          updates,
           UpdateState(
             autoCheck = false,
             triedAt = 1,

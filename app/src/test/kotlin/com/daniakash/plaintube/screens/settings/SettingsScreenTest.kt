@@ -37,6 +37,8 @@ import com.daniakash.plaintube.testing.isHeading
 import com.daniakash.plaintube.testing.testGraph
 import com.daniakash.plaintube.testing.testUpdate
 import com.daniakash.plaintube.testing.withUpdates
+import kotlinx.coroutines.MainScope
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.runBlocking
 import mockwebserver3.MockResponse
 import mockwebserver3.MockWebServer
@@ -57,8 +59,13 @@ class SettingsScreenTest {
   @get:Rule val folder = TemporaryFolder()
 
   private lateinit var graph: AppGraph
+  private val updates = MainScope()
 
-  @After fun close() = endApp(compose.activityRule.scenario, graph)
+  @After
+  fun close() {
+    updates.cancel()
+    endApp(compose.activityRule.scenario, graph)
+  }
 
   private fun launch(prepare: (AppGraph) -> AppGraph = { it }) {
     graph = prepare(testGraph(folder.root))
@@ -97,7 +104,7 @@ class SettingsScreenTest {
 
   @Test
   fun checkNowFindsAnUpdateAndTheRowOpensIt() {
-    launch { it.withUpdates(UpdateState(), { UpdateFetch.Latest(testUpdate()) }) }
+    launch { it.withUpdates(updates, UpdateState(), { UpdateFetch.Latest(testUpdate()) }) }
     compose.onNode(updateRow("Not checked yet")).assertExists()
     tap("Check now")
     compose.awaitNode(updateRow("0.2.0 is out"))
@@ -110,7 +117,9 @@ class SettingsScreenTest {
 
   @Test
   fun checkNowSaysWhenNothingIsNew() {
-    launch { it.withUpdates(UpdateState(), { UpdateFetch.Latest(testUpdate(versionCode = 1, versionName = "0.1.0")) }) }
+    launch {
+      it.withUpdates(updates, UpdateState(), { UpdateFetch.Latest(testUpdate(versionCode = 1, versionName = "0.1.0")) })
+    }
     tap("Check now")
     compose.awaitNode(updateRow("Up to date"))
     compose.onNodeWithText("Last check", substring = true).assertExists()
@@ -118,7 +127,7 @@ class SettingsScreenTest {
 
   @Test
   fun checkNowSaysWhenItFailedAndKeepsAKnownUpdate() {
-    launch { it.withUpdates(UpdateState(), { UpdateFetch.Unusable("HTTP 500") }) }
+    launch { it.withUpdates(updates, UpdateState(), { UpdateFetch.Unusable("HTTP 500") }) }
     tap("Check now")
     compose.awaitNode(updateRow("Couldn't check for updates"))
 
@@ -129,7 +138,7 @@ class SettingsScreenTest {
 
   @Test
   fun checkNowSaysUpToDateWhileNoReleaseIsPublished() {
-    launch { it.withUpdates(UpdateState(), { UpdateFetch.NoRelease }) }
+    launch { it.withUpdates(updates, UpdateState(), { UpdateFetch.NoRelease }) }
     tap("Check now")
     compose.awaitNode(updateRow("Up to date"))
     compose.onNodeWithText("Couldn't check for updates").assertDoesNotExist()
@@ -138,7 +147,7 @@ class SettingsScreenTest {
 
   @Test
   fun theRowSaysWhenTheUpdateNeedsANewerAndroid() {
-    launch { it.withUpdates(UpdateState(latest = testUpdate(minSdk = TestInstalled.sdk + 1))) }
+    launch { it.withUpdates(updates, UpdateState(latest = testUpdate(minSdk = TestInstalled.sdk + 1))) }
     compose.onNode(updateRow("0.2.0 needs a newer Android")).assertExists()
   }
 
@@ -148,7 +157,7 @@ class SettingsScreenTest {
       server.start()
       server.enqueue(MockResponse.Builder().body(encodeManifest(testUpdate())).build())
       val client = lazy { updateHttpClient(OkHttpClient()) }
-      launch { it.withUpdates(UpdateState(), gitHubUpdateSource(client, server.url("/"))) }
+      launch { it.withUpdates(updates, UpdateState(), gitHubUpdateSource(client, server.url("/"))) }
       val switch = compose.onNode(hasText("Check for updates") and hasRole(Role.Switch))
       switch.performScrollTo().assertIsOn().performClick()
       compose.awaitUpdates(graph) { !it.autoCheck }

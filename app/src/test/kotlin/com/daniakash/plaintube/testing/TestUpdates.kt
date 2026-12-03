@@ -11,7 +11,7 @@ import com.daniakash.plaintube.modules.updates.UpdateState
 import com.daniakash.plaintube.modules.updates.changeUpdateState
 import com.daniakash.plaintube.modules.updates.updateChecker
 import com.daniakash.plaintube.modules.updates.updateState
-import kotlinx.coroutines.MainScope
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 
@@ -31,13 +31,17 @@ fun testUpdate(versionCode: Long = 2, versionName: String = "0.2.0", minSdk: Int
     apk = UpdateApk(4_300_000),
   )
 
-/** This graph with the app's real checker, which remembers [known] from earlier and is answered by [source]. */
+/**
+ * This graph with the app's real checker, which runs in [scope] until the test cancels it, remembers [known] from
+ * earlier and is answered by [source].
+ */
 fun AppGraph.withUpdates(
+  scope: CoroutineScope,
   known: UpdateState,
   source: UpdateSource = UpdateSource { UpdateFetch.NoAnswer("No source") },
 ): AppGraph {
   runBlocking { settings.changeUpdateState { known } }
-  return copy(updates = updateChecker(MainScope(), settings, source, TestInstalled))
+  return copy(updates = updateChecker(scope, settings, source, TestInstalled))
 }
 
 /** Waits until what is saved about updates is what [expected] accepts. */
