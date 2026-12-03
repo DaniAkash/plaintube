@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.PathFillType
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.vector.addPathNodes
@@ -14,15 +15,17 @@ import androidx.compose.ui.unit.dp
 import com.daniakash.plaintube.ui.theme.plainTubeColors
 
 private const val MARK_VIEWPORT = 32f
-private const val BACK =
-  "M3 9.5C3 7.6 4.6 6 6.5 6h6.3c1 0 1.9.4 2.6 1.1L17 8.7h8.5c1.9 0 3.5 1.6 3.5 3.5V23c0 1.9-1.6 3.5-3.5 3.5h-19C4.6 " +
-    "26.5 3 24.9 3 23z"
-private const val FRONT = "M3 13.5c0-1.1.9-2 2-2h22c1.1 0 2 .9 2 2V23c0 1.9-1.6 3.5-3.5 3.5h-19C4.6 26.5 3 24.9 3 23z"
-private const val PLAY = "M13.3 16.2v6.6c0 .5.5.8 1 .5l5.4-3.3c.4-.3.4-.8 0-1.1l-5.4-3.2c-.5-.3-1 0-1 .5z"
-private const val DOT = "M22.3 9a3.2 3.2 0 1 0 6.4 0a3.2 3.2 0 1 0-6.4 0"
+private const val GROUND = "M8 0H24A8 8 0 0 1 32 8V24A8 8 0 0 1 24 32H8A8 8 0 0 1 0 24V8A8 8 0 0 1 8 0Z"
 
-/** The folder-with-a-play-button mark, tinted from the current theme so it follows Material You. */
-fun brandMark(back: Color, front: Color, dot: Color): ImageVector =
+// Same geometry as ic_launcher_foreground.xml, scaled to this grid.
+private const val SHEET =
+  "M9.47 5.12H20.03L25.47 10.56V23.94A2.93 2.93 0 0 1 22.53 26.88H9.47A2.93 2.93 0 0 1 6.53 23.94V8.06A2.93" +
+    " 2.93 0 0 1 9.47 5.12ZM19.41 16.2Q20.2 16.65 19.41 17.11L14.14 20.15Q13.35 20.61 13.35 19.69L13.35 13.61" +
+    "Q13.35 12.7 14.14 13.15Z"
+private const val FOLD = "M20.03 5.12L25.47 10.56H20.88a0.84 0.84 0 0 1 -0.84 -0.84Z"
+
+/** The launcher icon's paper sheet with a play cut through it, tinted from the theme so it follows Material You. */
+fun brandMark(ground: Color, fold: Color): ImageVector =
   ImageVector.Builder(
       name = "PlainTubeMark",
       defaultWidth = MARK_VIEWPORT.dp,
@@ -30,17 +33,16 @@ fun brandMark(back: Color, front: Color, dot: Color): ImageVector =
       viewportWidth = MARK_VIEWPORT,
       viewportHeight = MARK_VIEWPORT,
     )
-    .addPath(pathData = addPathNodes(BACK), fill = SolidColor(back))
-    .addPath(pathData = addPathNodes(FRONT), fill = SolidColor(front))
-    .addPath(pathData = addPathNodes(PLAY), fill = SolidColor(Color.White))
-    .addPath(pathData = addPathNodes(DOT), fill = SolidColor(dot))
+    .addPath(pathData = addPathNodes(GROUND), fill = SolidColor(ground))
+    .addPath(pathData = addPathNodes(SHEET), pathFillType = PathFillType.EvenOdd, fill = SolidColor(Color.White))
+    .addPath(pathData = addPathNodes(FOLD), fill = SolidColor(fold))
     .build()
 
 @Composable
 fun BrandMark(modifier: Modifier = Modifier, size: Dp = 28.dp) {
   val colors = plainTubeColors
   Image(
-    painter = rememberVectorPainter(brandMark(colors.mark1, colors.mark2, colors.markDot)),
+    painter = rememberVectorPainter(brandMark(ground = colors.mark1, fold = colors.mark2)),
     contentDescription = null,
     modifier = modifier.size(size),
   )
