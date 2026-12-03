@@ -1,0 +1,15 @@
+---
+import { RELEASE_TEXT } from '@/data/home';
+import { RELEASE_STATE } from '@/data/release';
+---
+
+<section class="sec wrap" id="privacy" aria-labelledby="pr-h">
+  <h2 class="h" id="pr-h">Privacy in four lines</h2>
+  <ul class="priv">
+    <li>Your library, folders, queue and history stay on your phone. Android’s own backup may include them if you turned it on.</li>
+    <li>PlainTube runs without an account, a server or analytics.</li>
+    <li>YouTube’s player loads from youtube.com when you watch. YouTube may collect data about what you watch and show ads there.</li>
+    <li>YouTube sees your IP address when channel lists and thumbnails load. {RELEASE_TEXT[RELEASE_STATE].gitHubSees}</li>
+  </ul>
+  <div class="privfoot"><a class="link" href="/privacy">Read the PlainTube privacy policy</a></div>
+</section>

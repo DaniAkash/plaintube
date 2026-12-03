@@ -1,0 +1,169 @@
+---
+import AppTabBar from '@/components/AppTabBar.astro';
+import AppTopBar from '@/components/AppTopBar.astro';
+import Coin from '@/components/Coin.astro';
+import ThumbArt from '@/components/ThumbArt.astro';
+import VideoLines from '@/components/VideoLines.astro';
+import VideoRow from '@/components/VideoRow.astro';
+import { FOLDERS, IMPORT_CHANNELS, IMPORT_TOTALS, VIDEOS } from '@/data/demo';
+import type { Feature } from '@/data/home';
+
+interface Props {
+  screen: Feature['screen'];
+}
+
+const { screen } = Astro.props;
+const newest = [VIDEOS.loaf, VIDEOS.lines, VIDEOS.chisel, VIDEOS.harbour, VIDEOS.rows];
+const upNext = [VIDEOS.lines, VIDEOS.harbour, VIDEOS.bike];
+const playNext = [VIDEOS.chess, VIDEOS.soup];
+---
+
+<div class="screen">
+  {
+    screen === 'folders' && (
+      <>
+        <AppTopBar />
+        <div class="body">
+          <span class="ttl">All folders</span>
+          <div class="g2">
+            {FOLDERS.map(({ name, tint, channels, art: [behind, front] }) => (
+              <span class:list={['fold', `c-${tint}`]}>
+                <span class="back" />
+                <span class="cards">
+                  <span>
+                    <ThumbArt art={behind} />
+                  </span>
+                  <span>
+                    <ThumbArt art={front} />
+                  </span>
+                </span>
+                <span class="front">
+                  <b>{name}</b>
+                  <small>{channels} channels</small>
+                </span>
+              </span>
+            ))}
+            <span class="fold blank">
+              <span class="back" />
+              <span class="front">
+                <b>New folder</b>
+              </span>
+            </span>
+          </div>
+        </div>
+        <AppTabBar on="Folders" />
+      </>
+    )
+  }
+  {
+    screen === 'newest' && (
+      <>
+        <AppTopBar />
+        <div class="body">
+          <div class="pills">
+            <span class="pill on">All</span>
+            <span class="pill c-tangerine"><i />Kitchen</span>
+            <span class="pill c-sky"><i />Code</span>
+          </div>
+          <ul>
+            {newest.map((video) => (
+              <VideoRow video={video} icon="more" />
+            ))}
+          </ul>
+        </div>
+        <AppTabBar on="Home" />
+      </>
+    )
+  }
+  {
+    screen === 'queue' && (
+      <>
+        <AppTopBar back="Queue" />
+        <div class="body">
+          <span class="nowp">
+            <span class="p">
+              <ThumbArt art="rows" />
+            </span>
+          </span>
+          <span class="ttl">Up next</span>
+          <ul>
+            {upNext.map((video) => (
+              <VideoRow video={video} icon="playlist" />
+            ))}
+          </ul>
+        </div>
+      </>
+    )
+  }
+  {
+    screen === 'import' && (
+      <>
+        <AppTopBar back="Import" />
+        <div class="body">
+          <div class="tiles">
+            {IMPORT_TOTALS.map(({ count, label }) => (
+              <span>
+                <b>{count}</b>
+                {label}
+              </span>
+            ))}
+          </div>
+          <div>
+            {IMPORT_CHANNELS.map(({ video, on }) => (
+              <div class="sw">
+                <Coin video={video} />
+                {video.channel}
+                <span class:list={['switch', { on }]} />
+              </div>
+            ))}
+          </div>
+          <span class="key">Import</span>
+        </div>
+      </>
+    )
+  }
+  {
+    screen === 'player' && (
+      <>
+        <AppTopBar back="Now playing" />
+        <div class="body">
+          <span class="nowp">
+            <span class="p">
+              <ThumbArt art="harbour" />
+            </span>
+            <small>YouTube’s player and its controls appear here</small>
+          </span>
+          <span class="now-title">
+            <VideoLines video={VIDEOS.harbour} />
+          </span>
+          <ul>
+            {playNext.map((video) => (
+              <VideoRow video={video} icon="more" />
+            ))}
+          </ul>
+        </div>
+      </>
+    )
+  }
+  {
+    screen === 'youtube' && (
+      <>
+        <div class="dim">
+          <AppTopBar back="Queue" />
+          <div class="body">
+            <ul>
+              {upNext.map((video) => (
+                <VideoRow video={video} icon="more" />
+              ))}
+            </ul>
+          </div>
+        </div>
+        <div class="sheetup">
+          <span class="ttl">Open the queue in YouTube</span>
+          <span>{upNext.length} videos, in the same order</span>
+          <span class="key">Open in the YouTube app</span>
+        </div>
+      </>
+    )
+  }
+</div>

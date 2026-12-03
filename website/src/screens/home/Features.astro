@@ -1,0 +1,36 @@
+---
+import Icon from '@/components/Icon.astro';
+import { FEATURES } from '@/data/home';
+import DrawnScreen from './DrawnScreen.astro';
+---
+
+<section class="sec" id="does" aria-labelledby="does-h">
+  <div class="wrap shead">
+    <h2 class="h" id="does-h">What PlainTube does</h2>
+    <div class="stripnav">
+      <button type="button" data-go="-1" aria-label="Previous screen"><Icon name="left" /></button>
+      <button type="button" data-go="1" aria-label="Next screen"><Icon name="right" /></button>
+    </div>
+  </div>
+  <div class="strip" id="strip" tabindex="0" role="group" aria-label="Six drawn screens with descriptions">
+    {
+      FEATURES.map(({ screen, title, text }) => (
+        <figure>
+          <div class="phone" aria-hidden="true">
+            <DrawnScreen screen={screen} />
+          </div>
+          <figcaption>
+            <h3>{title}</h3>
+            <p>{text}</p>
+          </figcaption>
+        </figure>
+      ))
+    }
+  </div>
+</section>
+
+<script>
+  import { setUpPhoneStrip } from '@/scripts/phone-strip';
+
+  setUpPhoneStrip();
+</script>
