@@ -33,11 +33,15 @@ import com.daniakash.plaintube.modules.playback.playerBaseUrl
 import com.daniakash.plaintube.modules.playback.playerOrigin
 import com.daniakash.plaintube.modules.playback.requestAutoplay
 import com.daniakash.plaintube.modules.playback.started
+import com.daniakash.plaintube.modules.playback.staysPaused
 import com.daniakash.plaintube.modules.playback.stopped
 import com.daniakash.plaintube.modules.playback.uncovered
 import com.daniakash.plaintube.modules.playback.withVisibility
 
-/** What the app knows about YouTube's player right now. */
+/**
+ * What the app knows about YouTube's player right now. [load] counts the videos handed to it, and [hasPlayed] is true
+ * once the one loaded last has played.
+ */
 data class PlayerStatus(
   val videoId: String? = null,
   val ready: Boolean = false,
@@ -45,6 +49,8 @@ data class PlayerStatus(
   val durationSec: Int? = null,
   val errorCode: Int? = null,
   val positionSec: Int = 0,
+  val load: Int = 0,
+  val hasPlayed: Boolean = false,
 )
 
 /** The status once [event] has happened. */
@@ -52,7 +58,8 @@ fun PlayerStatus.after(event: PlayerEvent): PlayerStatus =
   when (event) {
     PlayerEvent.ApiLoaded -> this
     PlayerEvent.Ready -> copy(ready = true)
-    is PlayerEvent.StateChanged -> copy(playback = event.state)
+    is PlayerEvent.StateChanged ->
+      copy(playback = event.state, hasPlayed = hasPlayed || event.state == PlaybackState.Playing)
     is PlayerEvent.Failed -> copy(errorCode = event.code, playback = PlaybackState.Unstarted)
     is PlayerEvent.Duration -> copy(durationSec = event.seconds)
     is PlayerEvent.Time -> copy(positionSec = event.seconds)
@@ -71,6 +78,9 @@ class EmbedPlayer(private val context: Context) {
 
   var status by mutableStateOf(PlayerStatus())
     private set
+
+  /** Takes in what the page reports. */
+  internal val onEvent: (PlayerEvent) -> Unit = { status = status.after(it) }
 
   /** True while a sheet covers the player; the surface hides it then, since nothing may draw over it. */
   var hidden by mutableStateOf(false)
@@ -96,7 +106,7 @@ class EmbedPlayer(private val context: Context) {
     val (next, startNow) = if (autoplay) gate.requestAutoplay() else gate.copy(pendingPlay = false) to false
     val script = loadVideoScript(videoId, startSeconds, startNow) ?: return
     gate = next
-    status = PlayerStatus(videoId = videoId, ready = status.ready)
+    status = PlayerStatus(videoId = videoId, ready = status.ready, load = status.load + 1)
     exec(script)
   }
 
@@ -105,7 +115,11 @@ class EmbedPlayer(private val context: Context) {
     if (!gate.coveredBySheet) exec(PLAY_SCRIPT)
   }
 
-  fun pause() = exec(PAUSE_SCRIPT)
+  /** Pauses; for something outside the app it also stays paused when a sheet over the player closes next. */
+  fun pause(forOutside: Boolean = false) {
+    if (forOutside) gate = gate.staysPaused()
+    exec(PAUSE_SCRIPT)
+  }
 
   /**
    * The activity started or stopped. Stopping (home, app switch, screen off) pauses the video and the WebView with it;
@@ -171,7 +185,7 @@ class EmbedPlayer(private val context: Context) {
         view,
         applicationId,
         pageHtml,
-        onMessage = { status = status.after(it) },
+        onMessage = onEvent,
         onResize = { width, height -> exec(fitScript(width, height)) },
         onLoaded = {
           pageLoaded = true
@@ -185,7 +199,7 @@ class EmbedPlayer(private val context: Context) {
           view.destroy()
           pageLoaded = false
           queued.clear()
-          status = PlayerStatus()
+          status = PlayerStatus(load = status.load)
           webView = newWebView()
         },
       )

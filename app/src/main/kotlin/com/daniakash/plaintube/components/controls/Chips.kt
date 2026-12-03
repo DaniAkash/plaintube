@@ -23,14 +23,17 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.daniakash.plaintube.ui.theme.PillShape
 import com.daniakash.plaintube.ui.theme.plainTubeColors
 import com.daniakash.plaintube.ui.theme.shadowS1
 
 private val DotShape = RoundedCornerShape(4.dp)
 
-/** A filter chip; the selected one inverts to the ink colour. A [dot] shows a folder colour. */
+/** A filter chip; the selected one inverts to the ink colour. A [dot] shows a folder colour, [count] a small number. */
 @Composable
 fun PlainChip(
   text: String,
@@ -39,6 +42,7 @@ fun PlainChip(
   modifier: Modifier = Modifier,
   dot: Color? = null,
   icon: ImageVector? = null,
+  count: Int? = null,
 ) {
   val colors = plainTubeColors
   val source = remember { MutableInteractionSource() }
@@ -71,6 +75,20 @@ fun PlainChip(
   ) {
     if (dot != null) Box(Modifier.size(10.dp).background(dot, DotShape))
     if (icon != null) Icon(icon, contentDescription = null, tint = ink, modifier = Modifier.size(18.dp))
-    Text(text, color = ink, style = MaterialTheme.typography.labelMedium)
+    Text(
+      text,
+      color = ink,
+      style = MaterialTheme.typography.labelMedium,
+      maxLines = 1,
+      overflow = TextOverflow.Ellipsis,
+    )
+    if (count != null) {
+      Text(
+        count.toString(),
+        color = colors.primaryInk,
+        style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp, fontWeight = FontWeight.Bold),
+        modifier = Modifier.background(colors.primary, PillShape).padding(horizontal = 6.dp, vertical = 2.dp),
+      )
+    }
   }
 }

@@ -13,6 +13,7 @@ import com.daniakash.plaintube.app.ScreenTopBar
 import com.daniakash.plaintube.components.controls.PlainIconButton
 import com.daniakash.plaintube.components.folder.rememberOpenEditFolder
 import com.daniakash.plaintube.modules.playback.LocalPlayQueue
+import com.daniakash.plaintube.modules.playback.PlayKind
 import com.daniakash.plaintube.modules.playback.PlayRequest
 import com.daniakash.plaintube.modules.playback.shuffled
 import com.daniakash.plaintube.ui.icons.LucidePencil
@@ -35,9 +36,17 @@ fun FolderRoute(route: FolderDetail, nav: Navigator, now: () -> Long = System::c
   FolderScreen(
     FolderView(folder, data.creators, data.videos, shown, sort, filter, remember { now() }),
     FolderActions(
-      onPlayAll = { play(PlayRequest(ids, label = folder.name)) },
-      onShuffle = { play(PlayRequest(shuffled(ids), label = "${folder.name}, shuffled")) },
-      onPlay = { video -> play(PlayRequest(listOf(video.id))) },
+      onPlayAll = { play(PlayRequest(ids, folderId = folder.id, kind = PlayKind.All)) },
+      onShuffle = {
+        play(
+          PlayRequest(
+            shuffled(ids),
+            folderId = folder.id,
+            kind = PlayKind.Shuffled,
+          ),
+        )
+      },
+      onPlay = { video -> play(PlayRequest(listOf(video.id), folderId = folder.id)) },
       onFilter = { id -> filter = if (filter == id) null else id },
       onSort = { sort = it },
       onEdit = edit,

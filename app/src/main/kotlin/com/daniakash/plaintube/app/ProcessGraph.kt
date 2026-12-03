@@ -8,6 +8,7 @@ import com.daniakash.plaintube.modules.feeds.feedHttpClient
 import com.daniakash.plaintube.modules.feeds.feedRefresher
 import com.daniakash.plaintube.modules.feeds.networkWatch
 import com.daniakash.plaintube.modules.feeds.youTubeFeedSource
+import com.daniakash.plaintube.modules.playback.savedQueue
 import com.daniakash.plaintube.modules.settings.settingsStore
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -34,6 +35,7 @@ private fun newProcessGraph(app: Context): AppGraph {
     AppGraph(
       library = library,
       settings = store,
+      queue = savedQueue(scope, library),
       feeds =
         feedRefresher(
           scope,

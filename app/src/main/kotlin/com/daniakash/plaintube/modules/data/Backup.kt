@@ -10,6 +10,7 @@ import com.daniakash.plaintube.modules.db.addToPlaylist
 import com.daniakash.plaintube.modules.db.createFolder
 import com.daniakash.plaintube.modules.db.createPlaylist
 import com.daniakash.plaintube.modules.db.ensureWatchLater
+import com.daniakash.plaintube.modules.playback.isVideoId
 import com.daniakash.plaintube.modules.takeout.coinColor
 import com.daniakash.plaintube.ui.theme.FolderColor
 import java.time.Instant
@@ -58,10 +59,17 @@ private val BackupJson = Json {
 
 fun encodeBackup(backup: Backup): String = BackupJson.encodeToString(Backup.serializer(), backup)
 
+/** A backup file can be edited by hand, so what cannot be a video is left out. */
+private fun Backup.onlyVideos(): Backup =
+  copy(
+    folders = folders.map { it.copy(pinned = it.pinned.filter(::isVideoId)) },
+    playlists = playlists.map { it.copy(videos = it.videos.filter(::isVideoId)) },
+  )
+
 /** Reads a PlainTube export; null for anything else. */
 fun decodeBackup(text: String): Backup? =
   try {
-    BackupJson.decodeFromString(Backup.serializer(), text).takeIf { it.app == BACKUP_APP }
+    BackupJson.decodeFromString(Backup.serializer(), text).takeIf { it.app == BACKUP_APP }?.onlyVideos()
   } catch (_: SerializationException) {
     null
   } catch (_: IllegalArgumentException) {

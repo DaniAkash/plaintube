@@ -70,6 +70,9 @@ fun PlayerGate.uncovered(): Pair<PlayerGate, PlayerCommand> {
   return next to if (resumeAfterSheet && next.resumed) PlayerCommand.Play else PlayerCommand.Nothing
 }
 
+/** The video stays paused when the sheet over it closes, and nothing that waited starts. */
+fun PlayerGate.staysPaused(): PlayerGate = copy(pendingPlay = false, resumeAfterSheet = false)
+
 /** The app stopped (home, app switch, screen off): pause, and forget anything waiting to start. */
 fun PlayerGate.stopped(): Pair<PlayerGate, PlayerCommand> =
   copy(resumed = false, pendingPlay = false, resumeAfterSheet = false) to PlayerCommand.Pause

@@ -2,7 +2,8 @@ package com.daniakash.plaintube.components.player
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.MutableState
+import androidx.compose.runtime.State
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -10,140 +11,124 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import com.daniakash.plaintube.modules.db.PlainTubeDatabase
 import com.daniakash.plaintube.modules.playback.PlayQueue
-import com.daniakash.plaintube.modules.playback.PlayRequest
 import com.daniakash.plaintube.modules.playback.PlaybackState
-import com.daniakash.plaintube.modules.playback.afterEnded
+import com.daniakash.plaintube.modules.playback.QueuePlaces
+import com.daniakash.plaintube.modules.playback.SavedQueue
+import com.daniakash.plaintube.modules.playback.WatchOpening
+import com.daniakash.plaintube.modules.playback.WatchTab
 import com.daniakash.plaintube.modules.playback.fillDuration
 import com.daniakash.plaintube.modules.playback.finishProgress
 import com.daniakash.plaintube.modules.playback.isPlayingOrBuffering
-import com.daniakash.plaintube.modules.playback.jumpTo
-import com.daniakash.plaintube.modules.playback.playNext
-import com.daniakash.plaintube.modules.playback.queueFolder
+import com.daniakash.plaintube.modules.playback.queuePlaces
 import com.daniakash.plaintube.modules.playback.recordWatch
-import com.daniakash.plaintube.modules.playback.resumePoint
 import com.daniakash.plaintube.modules.playback.saveProgress
-import com.daniakash.plaintube.modules.playback.toQueue
-import kotlinx.coroutines.launch
+import com.daniakash.plaintube.modules.playback.started
+
+/** Where the player is: not on screen, above the tabs, or in the open watch view. */
+enum class PlayerPlace {
+  Closed,
+  Docked,
+  Watching,
+}
+
+/** The queue and the player at one moment, for Undo to come back to. */
+data class PlayerMoment(val queue: PlayQueue?, val place: PlayerPlace, val playing: Boolean, val started: Boolean)
 
 /**
- * The queue and what the user can do with it. The queue lives in memory only, so it is gone after the app is closed.
- * [queue] is null while nothing is playing; [expanded] is true while the watch view is open, false while docked.
+ * The player and the queue it runs through. While the player is closed, [queue] is the one that is kept, if any.
+ * [started] is false until the player has been given a video, which is when YouTube is first contacted. [places] says
+ * where every video stands in the queue, and [opening] which list the watch view shows. [start] plays a queue's current
+ * video where the user left it, [change] swaps the queue around the video that plays, and [restore] brings a moment
+ * back, with the video that played then when asked to. [handOver] pauses for the YouTube app.
  */
 data class PlayerController(
   val queue: PlayQueue?,
-  val expanded: Boolean,
+  val place: PlayerPlace,
   val playing: Boolean,
-  val play: (PlayRequest) -> Unit,
-  val jump: (Int) -> Unit,
-  val playNext: (String) -> Boolean,
-  val queueFolder: (List<String>, String) -> Unit,
+  val started: Boolean,
+  val opening: WatchOpening,
+  val places: State<QueuePlaces?>,
+  val now: () -> PlayerMoment,
+  val start: (PlayQueue, PlayerPlace) -> Unit,
+  val change: (PlayQueue) -> Unit,
+  val restore: (PlayerMoment, back: Boolean) -> Unit,
+  val step: (Int) -> Unit,
   val togglePlay: () -> Unit,
   val replay: () -> Unit,
+  val handOver: () -> Unit,
   val close: () -> Unit,
+  val forget: () -> Unit,
   val dock: () -> Unit,
   val expand: () -> Unit,
+  val openQueue: () -> Unit,
+  val openWatch: (WatchTab?) -> Unit,
+  val showTab: (WatchTab) -> Unit,
 ) {
   /** Playing in the dock above the tabs, with the app usable around it. */
   val docked: Boolean
-    get() = queue != null && !expanded
+    get() = queue != null && place == PlayerPlace.Docked
+
+  /** The player is closed and a queue waits in the slim bar above the tabs. */
+  val kept: Boolean
+    get() = queue != null && place == PlayerPlace.Closed
 
   /** The watch view is open over the app. */
   val watching: Boolean
-    get() = queue != null && expanded
+    get() = queue != null && place == PlayerPlace.Watching
 }
 
 /**
  * Runs the queue on the activity's player ([lazyPlayer] is null where there is no WebView, as in tests): loads each
- * video where the user left it, records it in the history, saves progress and reported lengths, and moves on when a
- * video ends. The next video only starts by itself while the player is mostly on screen; [EmbedPlayer] holds it until
- * then.
+ * video where the user left it, records it in the history once it plays, saves progress and reported lengths, and moves
+ * on when a video ends. The next video only starts by itself while the player is mostly on screen; [EmbedPlayer] holds
+ * it until then.
  */
 @Composable
 fun rememberPlayerController(
   lazyPlayer: Lazy<EmbedPlayer>?,
   library: PlainTubeDatabase,
+  saved: SavedQueue,
   now: () -> Long = System::currentTimeMillis,
 ): PlayerController {
   val scope = rememberCoroutineScope()
-  val queue = remember { mutableStateOf<PlayQueue?>(null) }
-  val expanded = remember { mutableStateOf(false) }
-  // Only an existing player is read; the first video creates it, so YouTube is not contacted before that.
-  val player = lazyPlayer?.takeIf { queue.value != null || it.isInitialized() }?.value
+  val place = remember { mutableStateOf(PlayerPlace.Closed) }
+  val started = remember { mutableStateOf(false) }
+  val opening = remember { mutableStateOf(WatchOpening()) }
   val session =
-    Session(queue, expanded) { next, from ->
-      queue.value = next
-      val id = next.current
-      scope.launch {
-        library.recordWatch(id, now())
-        val player = lazyPlayer?.value ?: return@launch
-        val start = from ?: library.resumePoint(id)
-        // Two quick plays race here; only the video still current may reach the player.
-        if (queue.value?.current == id) player.load(id, start)
-      }
-    }
+    remember(lazyPlayer, library, saved) { PlayerSession(lazyPlayer, library, saved, place, started, opening, scope) }
+  // The saved queue is a file away; reading it starts with the app, not with a tap.
+  LaunchedEffect(saved) { saved.whenLoaded {} }
+  val queue = session.shownQueue()
+  val places =
+    remember(session) { derivedStateOf { queuePlaces(session.shownQueue(), open = place.value != PlayerPlace.Closed) } }
+  // Only an existing player is read; the first video creates it, so YouTube is not contacted before that.
+  val player = lazyPlayer?.takeIf { started.value || it.isInitialized() }?.value
 
-  PlayerRecords(player, library, queue.value, now, onEnded = session::advance)
+  PlayerRecords(player, library, queue.takeIf { started.value }, now, onEnded = session::advance)
 
   return PlayerController(
-    queue = queue.value,
-    expanded = expanded.value,
-    playing = player?.status?.playback?.isPlayingOrBuffering == true,
-    play = { request ->
-      request.toQueue()?.let {
-        expanded.value = true
-        session.start(it, null)
-      }
-    },
-    jump = { index -> queue.value?.jumpTo(index)?.let { session.start(it, 0) } },
-    playNext = session::playNext,
-    queueFolder = { ids, name -> queue.value = queue.value?.queueFolder(ids, name) },
-    togglePlay = { session.toggle(player) },
-    replay = { queue.value?.let { session.start(it.copy(ended = false), 0) } },
-    close = {
-      player?.pause()
-      queue.value = null
-      expanded.value = false
-    },
-    dock = { if (queue.value != null) expanded.value = false },
-    expand = { if (queue.value != null) expanded.value = true },
+    queue = queue,
+    place = place.value,
+    playing = started.value && player?.status?.playback?.isPlayingOrBuffering == true,
+    started = started.value,
+    opening = opening.value,
+    places = places,
+    now = session::moment,
+    start = session::start,
+    change = saved.set,
+    restore = session::restore,
+    step = session::step,
+    togglePlay = session::toggle,
+    replay = { saved.queue.value?.let { session.start(it.started(), place.value, from = 0) } },
+    handOver = { session.player?.pause(forOutside = true) },
+    close = session::close,
+    forget = session::forget,
+    dock = session::dock,
+    expand = { if (place.value != PlayerPlace.Closed) place.value = PlayerPlace.Watching },
+    openQueue = session::openQueue,
+    openWatch = session::openWatch,
+    showTab = { opening.value = opening.value.copy(tab = it) },
   )
-}
-
-/** The queue state and how to start a video from it ([start] takes where to start, or null to resume). */
-private data class Session(
-  val queue: MutableState<PlayQueue?>,
-  val expanded: MutableState<Boolean>,
-  val start: (PlayQueue, Int?) -> Unit,
-)
-
-/** The video [endedId] finished: start the next one, or mark the queue ended. */
-private fun Session.advance(endedId: String) {
-  val current = queue.value?.takeIf { it.current == endedId } ?: return
-  val next = current.afterEnded()
-  if (next.ended) queue.value = next else start(next, 0)
-}
-
-/** Queues [id] after the current video, or plays it when nothing is playing; false when it was already queued. */
-private fun Session.playNext(id: String): Boolean {
-  val current = queue.value
-  val next = current?.playNext(id)
-  when {
-    current == null -> {
-      expanded.value = true
-      start(PlayQueue(listOf(id)), null)
-    }
-    next != null -> queue.value = next
-  }
-  return current == null || next != null
-}
-
-private fun Session.toggle(player: EmbedPlayer?) {
-  val current = queue.value ?: return
-  when {
-    current.ended -> start(current.copy(ended = false), 0)
-    player?.status?.playback?.isPlayingOrBuffering == true -> player.pause()
-    else -> player?.play()
-  }
 }
 
 /** Keeps the library in step with what YouTube's player reports. */
@@ -165,6 +150,10 @@ private fun PlayerRecords(
       library.finishProgress(id)
       ended(id)
     }
+  }
+  LaunchedEffect(status.load, status.hasPlayed) {
+    val id = status.videoId
+    if (id != null && status.hasPlayed) library.recordWatch(id, now())
   }
   LaunchedEffect(status.videoId, status.durationSec) {
     val id = status.videoId ?: return@LaunchedEffect

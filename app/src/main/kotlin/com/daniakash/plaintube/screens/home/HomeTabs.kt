@@ -1,7 +1,5 @@
 package com.daniakash.plaintube.screens.home
 
-import androidx.compose.foundation.gestures.animateScrollBy
-import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -17,6 +15,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.daniakash.plaintube.components.controls.PlainChip
+import com.daniakash.plaintube.components.controls.bringIntoView
 import com.daniakash.plaintube.components.folder.folderColorOf
 import com.daniakash.plaintube.ui.theme.plainTubeColors
 
@@ -36,22 +35,6 @@ internal fun rememberTabsRow(data: HomeData): LazyListState {
   // The saved tab is known before the folders are, and they load with no event handler here.
   LaunchedEffect(selected) { if (selected != null) row.bringIntoView(selected) }
   return row
-}
-
-/** Centres the item at [index] unless all of it is already in view; an item out of sight is jumped to. */
-private suspend fun LazyListState.bringIntoView(index: Int) {
-  fun item() = layoutInfo.visibleItemsInfo.firstOrNull { it.index == index }
-  val known = item()
-  if (
-    known != null &&
-      known.offset >= layoutInfo.viewportStartOffset &&
-      known.offset + known.size <= layoutInfo.viewportEndOffset
-  )
-    return
-  if (known == null) scrollToItem(index)
-  val shown = item() ?: return
-  val offCentre = shown.offset + shown.size / 2f - (layoutInfo.viewportStartOffset + layoutInfo.viewportEndOffset) / 2f
-  if (known == null) scrollBy(offCentre) else animateScrollBy(offCentre)
 }
 
 /**

@@ -39,14 +39,17 @@ import com.daniakash.plaintube.components.controls.Key
 import com.daniakash.plaintube.components.controls.KeySize
 import com.daniakash.plaintube.components.controls.KeyStyle
 import com.daniakash.plaintube.components.controls.NameField
+import com.daniakash.plaintube.modules.db.PLAYLIST_NAME_MAX
 import com.daniakash.plaintube.ui.icons.LucideBan
 import com.daniakash.plaintube.ui.icons.LucideCheck
 import com.daniakash.plaintube.ui.icons.LucideClock
 import com.daniakash.plaintube.ui.icons.LucideExternalLink
 import com.daniakash.plaintube.ui.icons.LucideFolder
+import com.daniakash.plaintube.ui.icons.LucideListPlay
 import com.daniakash.plaintube.ui.icons.LucideListPlus
 import com.daniakash.plaintube.ui.icons.LucideSkipForward
 import com.daniakash.plaintube.ui.icons.LucideUser
+import com.daniakash.plaintube.ui.icons.LucideX
 import com.daniakash.plaintube.ui.theme.plainTubeColors
 
 /** Opens the menu for a video, by ID. The shell provides it; screens put a More options button on each video. */
@@ -57,12 +60,14 @@ private val CheckShape = RoundedCornerShape(8.dp)
 private val BadgeShape = RoundedCornerShape(999.dp)
 private const val VIA_CREATOR_ALPHA = 0.6f
 
-/** Playlist names stay short enough for a cover caption. */
-const val PLAYLIST_NAME_MAX = 40
-
-/** What the video menu offers; [onCreator] and [onHideChannel] are null when the channel is unknown. */
+/**
+ * What the video menu offers; [onPlayNext] and [onPlayLast] are null for the video that plays, [onUnqueue] for one that
+ * is not queued, [onCreator] and [onHideChannel] when the channel is unknown.
+ */
 data class VideoMenuActions(
-  val onPlayNext: () -> Unit,
+  val onPlayNext: (() -> Unit)?,
+  val onPlayLast: (() -> Unit)?,
+  val onUnqueue: (() -> Unit)?,
   val onAddToPlaylist: () -> Unit,
   val onSaveToFolder: () -> Unit,
   val onToggleWatchLater: () -> Unit,
@@ -80,7 +85,9 @@ data class VideoMarks(val watched: Boolean, val inWatchLater: Boolean)
 fun ColumnScope.VideoMenuSheet(title: String, creatorName: String?, marks: VideoMarks, actions: VideoMenuActions) {
   SheetHeading(title, creatorName, size = 17f)
   Column(Modifier.padding(top = 6.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-    MenuRow(LucideSkipForward, "Play next", actions.onPlayNext)
+    if (actions.onPlayNext != null) MenuRow(LucideSkipForward, "Play next", actions.onPlayNext)
+    if (actions.onPlayLast != null) MenuRow(LucideListPlay, "Play last", actions.onPlayLast)
+    if (actions.onUnqueue != null) MenuRow(LucideX, "Remove from queue", actions.onUnqueue)
     MenuRow(LucideListPlus, "Add to playlist", actions.onAddToPlaylist)
     MenuRow(LucideFolder, "Save to folder", actions.onSaveToFolder)
     MenuRow(
@@ -175,7 +182,8 @@ fun ColumnScope.HandoffSheet(
 ) {
   SheetHeading(
     "Open in YouTube",
-    if (fromButton) "This video opens in the YouTube app." else "Your setting opens videos in the YouTube app.",
+    if (fromButton) "This video opens in the YouTube app. PlainTube pauses."
+    else "Your setting opens videos in the YouTube app.",
   )
   Row(
     Modifier.fillMaxWidth().padding(top = 10.dp, bottom = 4.dp),
@@ -197,7 +205,7 @@ fun ColumnScope.HandoffSheet(
 }
 
 @Composable
-private fun SheetHeading(title: String, subtitle: String?, size: Float = 20f) {
+internal fun SheetHeading(title: String, subtitle: String?, size: Float = 20f) {
   Text(
     title,
     style = MaterialTheme.typography.titleLarge.copy(fontSize = size.sp),

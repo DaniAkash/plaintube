@@ -1,6 +1,7 @@
 package com.daniakash.plaintube.testing
 
 import android.content.Context
+import android.os.Looper
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.semantics.Role
@@ -12,6 +13,7 @@ import androidx.compose.ui.test.junit4.ComposeTestRule
 import androidx.compose.ui.test.performClick
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.room.Room
+import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
 import coil3.ImageLoader
 import coil3.Uri
@@ -22,20 +24,31 @@ import com.daniakash.plaintube.app.AppShell
 import com.daniakash.plaintube.app.LocalAppGraph
 import com.daniakash.plaintube.app.Route
 import com.daniakash.plaintube.app.RouteContent
+import com.daniakash.plaintube.components.player.EmbedPlayer
+import com.daniakash.plaintube.components.player.LocalEmbedPlayer
 import com.daniakash.plaintube.modules.db.PlainTubeDatabase
 import com.daniakash.plaintube.modules.db.createFolder
 import com.daniakash.plaintube.modules.playback.LocalPlayQueue
+import com.daniakash.plaintube.modules.playback.PlayQueue
 import com.daniakash.plaintube.modules.playback.PlayRequest
+import com.daniakash.plaintube.modules.playback.SavedQueue
+import com.daniakash.plaintube.modules.playback.readQueue
+import com.daniakash.plaintube.modules.playback.savedQueue
 import com.daniakash.plaintube.modules.settings.AppSettings
 import com.daniakash.plaintube.modules.settings.appSettings
 import com.daniakash.plaintube.ui.theme.PlainTubeTheme
 import java.io.File
 import java.io.IOException
+import java.time.Duration
+import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.plus
 import kotlinx.coroutines.runBlocking
+import org.robolectric.Shadows.shadowOf
 
 /** An in-memory library and a settings file in [dir], as the activity would provide them. */
 fun testGraph(dir: File): AppGraph {
@@ -45,7 +58,21 @@ fun testGraph(dir: File): AppGraph {
     PreferenceDataStoreFactory.create(scope = CoroutineScope(Dispatchers.IO + SupervisorJob())) {
       File(dir, "settings.preferences_pb")
     }
-  return AppGraph(library = db, settings = store)
+  return AppGraph(library = db, settings = store, queue = loadedQueue(db))
+}
+
+/** A test may end and close its library while the last change is still being written; nothing reads it any more. */
+private val ClosedAfterTest = CoroutineExceptionHandler { _, e ->
+  if (e !is IllegalStateException || "closed" !in e.message.orEmpty()) throw e
+}
+
+/** The queue saved in [library], read as a newly started app does, so that the first tap of a test finds it ready. */
+fun loadedQueue(library: PlainTubeDatabase): SavedQueue {
+  val saved = savedQueue(MainScope() + ClosedAfterTest, library)
+  var loaded = false
+  saved.whenLoaded { loaded = true }
+  while (!loaded) shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(1))
+  return saved
 }
 
 fun AppGraph.currentSettings(): AppSettings = runBlocking { settings.appSettings().first() }
@@ -55,10 +82,14 @@ private val Offline =
 
 /** The real shell and screens, starting at [start]. Thumbnails stay blank instead of reaching YouTube. */
 @Composable
-fun TestApp(graph: AppGraph, start: Route, onPlay: (PlayRequest) -> Unit = {}) {
+fun TestApp(graph: AppGraph, start: Route, player: Lazy<EmbedPlayer>? = null, onPlay: (PlayRequest) -> Unit = {}) {
   setSingletonImageLoaderFactory { context -> ImageLoader.Builder(context).components { add(Offline) }.build() }
   PlainTubeTheme(darkTheme = false, useWallpaperColors = false) {
-    CompositionLocalProvider(LocalAppGraph provides graph, LocalPlayQueue provides onPlay) {
+    CompositionLocalProvider(
+      LocalAppGraph provides graph,
+      LocalPlayQueue provides onPlay,
+      LocalEmbedPlayer provides player,
+    ) {
       AppShell(start = start, dark = false, onToggleTheme = {}) { RouteContent(it) }
     }
   }
@@ -141,4 +172,17 @@ fun ComposeTestRule.dockPlayer() {
   waitUntil(timeoutMillis = 5_000) {
     onAllNodes(hasContentDescription("Dock the player")).fetchSemanticsNodes().isEmpty()
   }
+}
+
+/** Waits until the queue in the library, as the next start of the app would find it, is what [expected] accepts. */
+fun ComposeTestRule.awaitSavedQueue(graph: AppGraph, expected: (PlayQueue?) -> Boolean) =
+  waitUntil(timeoutMillis = 5_000) {
+    waitForIdle()
+    expected(runBlocking { graph.library.readQueue() })
+  }
+
+/** Ends the app before its library closes, so that no list on screen is still reading it. */
+fun endApp(scenario: ActivityScenario<*>, graph: AppGraph) {
+  scenario.close()
+  graph.library.close()
 }

@@ -10,12 +10,15 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.daniakash.plaintube.app.AppGraph
 import com.daniakash.plaintube.app.Settings
 import com.daniakash.plaintube.modules.data.DeviceStores
+import com.daniakash.plaintube.modules.playback.PlayQueue
 import com.daniakash.plaintube.modules.settings.AppSettings
 import com.daniakash.plaintube.modules.settings.updateSettings
 import com.daniakash.plaintube.testing.PHONE
 import com.daniakash.plaintube.testing.TestApp
 import com.daniakash.plaintube.testing.awaitNode
+import com.daniakash.plaintube.testing.awaitSavedQueue
 import com.daniakash.plaintube.testing.currentSettings
+import com.daniakash.plaintube.testing.endApp
 import com.daniakash.plaintube.testing.hasRole
 import com.daniakash.plaintube.testing.isHeading
 import com.daniakash.plaintube.testing.seedCreators
@@ -25,6 +28,7 @@ import com.daniakash.plaintube.testing.testGraph
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -41,7 +45,7 @@ class DeleteAllTest {
   private lateinit var graph: AppGraph
   private val cleared = mutableListOf<String>()
 
-  @After fun close() = graph.library.close()
+  @After fun close() = endApp(compose.activityRule.scenario, graph)
 
   private fun launch() {
     val stores =
@@ -79,6 +83,8 @@ class DeleteAllTest {
   @Test
   fun deletingClearsEveryStoreAndReturnsToWelcome() {
     launch()
+    compose.runOnIdle { graph.queue.whenLoaded { graph.queue.set(PlayQueue(listOf("a1aaaaaaaaa", "b1bbbbbbbbb"))) } }
+    compose.awaitSavedQueue(graph) { it != null }
     deleteRow().performScrollTo().performClick()
     compose.awaitNode(isHeading("Delete all PlainTube data?"))
     compose.onNode(hasText("Delete") and hasRole(Role.Button)).performClick()
@@ -90,6 +96,8 @@ class DeleteAllTest {
       assertTrue(graph.library.library().folders().isEmpty())
       assertTrue(graph.library.videos().get("a1aaaaaaaaa") == null)
     }
+    compose.awaitSavedQueue(graph) { it == null }
+    assertNull(graph.queue.queue.value)
     assertEquals(AppSettings(), graph.currentSettings())
     assertEquals(listOf("http", "images", "web"), cleared)
   }

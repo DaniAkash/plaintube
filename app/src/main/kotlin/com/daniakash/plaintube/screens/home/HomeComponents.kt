@@ -20,7 +20,6 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.progressSemantics
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -29,13 +28,11 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -43,6 +40,7 @@ import com.daniakash.plaintube.components.creator.CreatorCoin
 import com.daniakash.plaintube.components.folder.folderColorOf
 import com.daniakash.plaintube.components.video.MoreOptionsButton
 import com.daniakash.plaintube.components.video.ThumbQuality
+import com.daniakash.plaintube.components.video.VideoSubtitle
 import com.daniakash.plaintube.components.video.VideoThumb
 import com.daniakash.plaintube.components.video.watchProgress
 import com.daniakash.plaintube.modules.feeds.FeedStatus
@@ -54,10 +52,8 @@ import com.daniakash.plaintube.ui.motion.LocalScrollTip
 import com.daniakash.plaintube.ui.motion.pressTilt
 import com.daniakash.plaintube.ui.motion.scrollTip
 import com.daniakash.plaintube.ui.theme.plainTubeColors
-import com.daniakash.plaintube.ui.theme.shadowS1
 import kotlinx.coroutines.delay
 
-private val EmptyShape = RoundedCornerShape(20.dp)
 private val TitleSize = 15.sp
 private val SubSize = 12.5.sp
 
@@ -195,13 +191,11 @@ fun VideoCard(card: FeedCard, now: Long, onPlay: () -> Unit, onCreator: (() -> U
           maxLines = 2,
           overflow = TextOverflow.Ellipsis,
         )
-        Text(
+        VideoSubtitle(
+          card.id,
           listOf(name, timeAgo(card.publishedAt, now)).filter { it.isNotEmpty() }.joinToString(", "),
-          style = MaterialTheme.typography.bodySmall.copy(fontSize = SubSize),
-          color = colors.muted,
-          maxLines = 1,
-          overflow = TextOverflow.Ellipsis,
-          modifier = Modifier.padding(top = 3.dp),
+          Modifier.padding(top = 3.dp),
+          MaterialTheme.typography.bodySmall.copy(fontSize = SubSize),
         )
       }
       MoreOptionsButton(card.id, Modifier.offset(x = 6.dp, y = (-4).dp))
@@ -223,48 +217,19 @@ fun SmallVideoCard(card: FeedCard, now: Long, onPlay: () -> Unit, modifier: Modi
       progress = watchProgress(card.positionSec, card.durationSec),
       modifier = Modifier.scrollTip(LocalScrollTip.current),
     )
-    Text(
-      title,
-      style = MaterialTheme.typography.labelMedium,
-      maxLines = 2,
-      overflow = TextOverflow.Ellipsis,
-      modifier = Modifier.padding(top = 10.dp),
-    )
-    Text(
+    Row(Modifier.padding(top = 10.dp)) {
+      Text(
+        title,
+        style = MaterialTheme.typography.labelMedium,
+        maxLines = 2,
+        overflow = TextOverflow.Ellipsis,
+        modifier = Modifier.weight(1f),
+      )
+      MoreOptionsButton(card.id, Modifier.padding(start = 2.dp).offset(x = 6.dp, y = (-6).dp))
+    }
+    VideoSubtitle(
+      card.id,
       listOfNotNull(card.creatorName, timeAgo(card.publishedAt, now).ifEmpty { null }).joinToString(", "),
-      style = MaterialTheme.typography.bodySmall,
-      color = plainTubeColors.muted,
-      maxLines = 1,
-      overflow = TextOverflow.Ellipsis,
     )
-  }
-}
-
-/** A quiet card that explains an empty list. */
-@Composable
-fun EmptyNote(
-  title: String,
-  body: String,
-  modifier: Modifier = Modifier,
-  content: (@Composable () -> Unit)? = null,
-) {
-  val colors = plainTubeColors
-  Column(
-    modifier
-      .fillMaxWidth()
-      .shadowS1(EmptyShape, colors)
-      .background(colors.surface, EmptyShape)
-      .padding(horizontal = 16.dp, vertical = 22.dp),
-    horizontalAlignment = Alignment.CenterHorizontally,
-  ) {
-    Text(title, style = MaterialTheme.typography.titleSmall.copy(fontSize = 17.sp), textAlign = TextAlign.Center)
-    Text(
-      body,
-      style = MaterialTheme.typography.bodyMedium,
-      color = colors.muted,
-      textAlign = TextAlign.Center,
-      modifier = Modifier.padding(top = 4.dp),
-    )
-    if (content != null) Box(Modifier.padding(top = 14.dp)) { content() }
   }
 }

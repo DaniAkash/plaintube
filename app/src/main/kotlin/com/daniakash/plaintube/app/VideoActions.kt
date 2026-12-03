@@ -5,7 +5,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.platform.LocalContext
+import androidx.datastore.core.DataStore
+import androidx.datastore.preferences.core.Preferences
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.daniakash.plaintube.components.creator.hideChannel
 import com.daniakash.plaintube.components.feedback.Snackbars
@@ -14,6 +17,7 @@ import com.daniakash.plaintube.components.playlist.shownPlaylists
 import com.daniakash.plaintube.components.sheets.Sheets
 import com.daniakash.plaintube.components.video.AddToPlaylistSheet
 import com.daniakash.plaintube.components.video.FolderPick
+import com.daniakash.plaintube.components.video.HandoffList
 import com.daniakash.plaintube.components.video.HandoffSheet
 import com.daniakash.plaintube.components.video.PlaylistPick
 import com.daniakash.plaintube.components.video.SaveToFolderSheet
@@ -27,12 +31,14 @@ import com.daniakash.plaintube.modules.db.createPlaylist
 import com.daniakash.plaintube.modules.db.removeFromPlaylist
 import com.daniakash.plaintube.modules.db.toggleWatchLater
 import com.daniakash.plaintube.modules.handoff.openInYouTube
-import com.daniakash.plaintube.modules.handoff.watchUrl
+import com.daniakash.plaintube.modules.handoff.youTubeUrl
 import com.daniakash.plaintube.modules.playback.PlayRequest
 import com.daniakash.plaintube.modules.playback.recordWatch
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
+
+internal const val CANNOT_OPEN = "This video can't be opened in YouTube"
 
 /** What any screen can do with a video beyond playing it: its menu, and handing it to the YouTube app. */
 data class VideoActions(
@@ -41,18 +47,22 @@ data class VideoActions(
   val addToPlaylist: (String) -> Unit,
   val toggleWatchLater: (String) -> Unit,
   val handoff: (PlayRequest, Boolean) -> Unit,
+  val handoffList: (HandoffList) -> Unit,
 )
 
 /** Everything the video sheets need from the shell. */
-private data class SheetDeps(
+internal data class SheetDeps(
   val library: PlainTubeDatabase,
   val controller: PlayerController,
+  val queue: QueueActions,
   val sheets: Sheets,
   val navigator: Navigator,
   val snackbars: Snackbars,
   val scope: CoroutineScope,
   val play: (PlayRequest) -> Unit,
-  val openInApp: (String) -> Unit,
+  val settings: DataStore<Preferences>,
+  val nextParts: MutableMap<Int, Int>,
+  val openInApp: (List<String>) -> Unit,
 )
 
 /** Saves a video to Watch later or takes it out, and says which. */
@@ -63,11 +73,18 @@ private fun SheetDeps.flipWatchLater(id: String) {
   }
 }
 
+/** Puts a video in the queue with [add]; with nothing open there is no queue to put it in, so it plays. */
+private fun SheetDeps.enqueue(id: String, add: (String) -> Unit) {
+  sheets.close()
+  if (controller.now().queue == null) play(PlayRequest(listOf(id))) else add(id)
+}
+
 /** The video menu, Save to folder and the YouTube app handoff, as sheets over the current screen. */
 @Composable
 fun rememberVideoActions(
   library: PlainTubeDatabase,
   controller: PlayerController,
+  queue: QueueActions,
   sheets: Sheets,
   navigator: Navigator,
   snackbars: Snackbars,
@@ -75,10 +92,21 @@ fun rememberVideoActions(
 ): VideoActions {
   val context = LocalContext.current
   val scope = rememberCoroutineScope()
+  val settings = appGraph.settings
+  // Kept over the app being closed in the background: a part of a list can play in YouTube for hours.
+  val nextParts = rememberSaveable { HashMap<Int, Int>() }
   val deps =
-    SheetDeps(library, controller, sheets, navigator, snackbars, scope, play) { id ->
-      openInYouTube(context, watchUrl(id))
-      scope.launch { library.recordWatch(id, System.currentTimeMillis()) }
+    SheetDeps(library, controller, queue, sheets, navigator, snackbars, scope, play, settings, nextParts) { ids ->
+      sheets.close()
+      val url = youTubeUrl(ids)
+      if (url == null) {
+        snackbars.show(CANNOT_OPEN, null)
+      } else {
+        controller.handOver()
+        openInYouTube(context, url)
+        // YouTube starts the first video at once; whether the others are ever watched, PlainTube cannot know.
+        scope.launch { library.recordWatch(ids.first(), System.currentTimeMillis()) }
+      }
     }
   return VideoActions(
     openMenu = { id -> sheets.open { MenuContent(id, deps) } },
@@ -86,6 +114,7 @@ fun rememberVideoActions(
     addToPlaylist = { id -> sheets.open { AddToPlaylistContent(id, deps) } },
     toggleWatchLater = deps::flipWatchLater,
     handoff = { request, fromButton -> sheets.open { HandoffContent(request, fromButton, deps) } },
+    handoffList = deps::offerList,
   )
 }
 
@@ -96,20 +125,21 @@ private fun ColumnScope.MenuContent(id: String, deps: SheetDeps) {
   val inWatchLater by
     remember(id) { deps.library.playlists().observeInWatchLater(id) }.collectAsStateWithLifecycle(false)
   val creatorId = row?.video?.creatorId
+  val queue = deps.controller.now().queue
+  val current = queue?.current == id
   VideoMenuSheet(
     title = row?.video?.title.orEmpty(),
     creatorName = row?.creatorName,
     marks = VideoMarks(watched, inWatchLater),
     actions =
       VideoMenuActions(
-        onPlayNext = {
-          deps.sheets.close()
-          if (deps.controller.queue == null) {
-            deps.play(PlayRequest(listOf(id)))
-          } else {
-            deps.snackbars.show(if (deps.controller.playNext(id)) "Plays next" else "Already queued", null)
+        onPlayNext = { deps.enqueue(id, deps.queue.addNext) }.takeIf { !current },
+        onPlayLast = { deps.enqueue(id, deps.queue.addLast) }.takeIf { !current },
+        onUnqueue = {
+            deps.sheets.close()
+            deps.queue.remove(id)
           }
-        },
+            .takeIf { !current && queue?.ids.orEmpty().contains(id) },
         onAddToPlaylist = { deps.sheets.open { AddToPlaylistContent(id, deps) } },
         onSaveToFolder = { deps.sheets.open { SaveToFolderContent(id, deps) } },
         onToggleWatchLater = {
@@ -207,11 +237,8 @@ private fun ColumnScope.HandoffContent(request: PlayRequest, fromButton: Boolean
     fromButton = fromButton,
     onStay = {
       deps.sheets.close()
-      if (!fromButton) deps.controller.play(request)
+      if (!fromButton) deps.queue.play(request)
     },
-    onOpen = {
-      deps.sheets.close()
-      deps.openInApp(id)
-    },
+    onOpen = { deps.openInApp(listOf(id)) },
   )
 }

@@ -23,11 +23,14 @@ import com.daniakash.plaintube.testing.PHONE
 import com.daniakash.plaintube.testing.TestApp
 import com.daniakash.plaintube.testing.awaitNode
 import com.daniakash.plaintube.testing.dockPlayer
+import com.daniakash.plaintube.testing.endApp
 import com.daniakash.plaintube.testing.hasRole
 import com.daniakash.plaintube.testing.isHeading
+import com.daniakash.plaintube.testing.playerPlays
 import com.daniakash.plaintube.testing.seedCreators
 import com.daniakash.plaintube.testing.seedVideo
 import com.daniakash.plaintube.testing.testGraph
+import com.daniakash.plaintube.testing.testPlayer
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.After
@@ -48,7 +51,7 @@ class PlaylistsScreenTest {
   private val plays = mutableListOf<PlayRequest>()
   private val cooking = listOf("c1ccccccccc", "c2ccccccccc", "c3ccccccccc")
 
-  @After fun close() = graph.library.close()
+  @After fun close() = endApp(compose.activityRule.scenario, graph)
 
   private fun launch() {
     graph = testGraph(folder.root)
@@ -64,9 +67,11 @@ class PlaylistsScreenTest {
         warnings = emptyList(),
       )
     runBlocking { graph.library.applyImport(ImportDraft(summary, emptySet()), now = 1) }
-    compose.setContent { TestApp(graph, start = Playlists, onPlay = { plays += it }) }
+    compose.setContent { TestApp(graph, start = Playlists, player = player, onPlay = { plays += it }) }
     compose.awaitNode(isHeading("All playlists"))
   }
+
+  private val player by lazy { testPlayer(compose.activity) }
 
   private fun watched(): List<String> = runBlocking { graph.library.history().observe().first().map { it.videoId } }
 
@@ -89,16 +94,15 @@ class PlaylistsScreenTest {
 
     compose.onNode(hasText("Dish 1") and hasRole(Role.Button)).performScrollTo().performClick()
     compose.dockPlayer()
-    compose.onNode(hasText("Play") and hasRole(Role.Button)).performScrollTo().performClick()
-    compose.dockPlayer()
+    compose.playerPlays(player, cooking[1])
+    compose.waitUntil(5_000) { watched() == listOf(cooking[1]) }
+    compose.onNode(hasText("Queue all") and hasRole(Role.Button)).performScrollTo().performClick()
     compose.onNode(hasText("Shuffle") and hasRole(Role.Button)).performScrollTo().performClick()
 
     assertEquals(cooking to 1, plays[0].videoIds to plays[0].startIndex)
     assertEquals(cooking to 0, plays[1].videoIds to plays[1].startIndex)
-    assertEquals("Things to cook", plays[1].label)
     assertEquals(cooking.toSet(), plays[2].videoIds.toSet())
-    assertEquals("Things to cook, shuffled", plays[2].label)
-    compose.waitUntil(5_000) { plays[2].videoIds.first() in watched() }
+    compose.awaitNode(hasText("All of these are already in the queue"))
   }
 
   @Test
@@ -124,6 +128,7 @@ class PlaylistsScreenTest {
     compose.onNode(hasText("Play") and hasRole(Role.Button)).performClick()
     compose.waitUntil(5_000) { plays.isNotEmpty() }
     assertEquals(cooking, plays.single().videoIds)
+    compose.playerPlays(player, cooking.first())
     compose.waitUntil(5_000) { cooking.first() in watched() }
     compose.dockPlayer()
 

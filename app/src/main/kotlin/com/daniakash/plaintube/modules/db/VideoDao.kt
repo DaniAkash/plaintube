@@ -50,7 +50,8 @@ interface VideoDao {
     "DELETE FROM video WHERE creatorId = :creatorId " +
       "AND id NOT IN (SELECT videoId FROM playlist_video) " +
       "AND id NOT IN (SELECT videoId FROM folder_video) " +
-      "AND id NOT IN (SELECT videoId FROM watch_history)",
+      "AND id NOT IN (SELECT videoId FROM watch_history) " +
+      "AND id NOT IN (SELECT videoId FROM queue_video)",
   )
   suspend fun deleteUnsavedBy(creatorId: String)
 

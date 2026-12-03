@@ -11,6 +11,9 @@ import com.daniakash.plaintube.modules.db.PlainTubeDatabase
 import com.daniakash.plaintube.modules.db.VideoEntity
 import com.daniakash.plaintube.modules.db.WatchHistoryEntity
 import com.daniakash.plaintube.modules.db.toggleWatchLater
+import com.daniakash.plaintube.modules.playback.PlayQueue
+import com.daniakash.plaintube.modules.playback.readQueue
+import com.daniakash.plaintube.modules.playback.writeQueue
 import com.daniakash.plaintube.modules.settings.appSettings
 import com.daniakash.plaintube.modules.settings.updateSettings
 import java.io.File
@@ -72,6 +75,18 @@ class RetentionTest {
     val saved = db.videos().get("saved000001")!!
     assertEquals(Triple("", null, null), Triple(saved.title, saved.publishedAt, saved.durationSec))
     assertEquals("Title fresh000001", db.videos().get("fresh000001")!!.title)
+  }
+
+  @Test
+  fun queuedVideosKeepTheirPlaceLikePlaylistVideos() = runTest {
+    db.videos().upsert(listOf(video("queued00001", 40), video("stale000001", 40)))
+    db.writeQueue(PlayQueue(listOf("queued00001", "queued00002")), before = null)
+
+    val result = keepWithinThirtyDays(db, settings(), stores, now)
+
+    assertEquals(1 to 1, result.deleted to result.hidden)
+    assertEquals("", db.videos().get("queued00001")!!.title)
+    assertEquals(listOf("queued00001", "queued00002"), db.readQueue()!!.ids)
   }
 
   @Test

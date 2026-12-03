@@ -45,9 +45,10 @@ suspend fun cleanUpOverdue(
 /**
  * Runs once a visit's refresh has had its chance to renew video details, and from [cleanUpOverdue]. A video counts as
  * refreshed when it was written in the last 30 days, or when its creator's feed was read in that time and still lists
- * it. Videos not refreshed within 30 days are deleted, unless a playlist, folder or the history keeps them; those keep
- * their ID but lose their title, date and length until a refresh brings them back. Videos that the feeds of channels
- * due by [renewing] should renew are left alone. The thumbnail and feed caches are emptied at least every 30 days.
+ * it. Videos not refreshed within 30 days are deleted, unless a playlist, folder, the queue or the history keeps them;
+ * those keep their ID but lose their title, date and length until a refresh brings them back. Videos that the feeds of
+ * channels due by [renewing] should renew are left alone. The thumbnail and feed caches are emptied at least every 30
+ * days.
  */
 suspend fun keepWithinThirtyDays(
   library: PlainTubeDatabase,

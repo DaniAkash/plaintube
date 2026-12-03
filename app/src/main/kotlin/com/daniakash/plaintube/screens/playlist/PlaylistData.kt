@@ -19,6 +19,7 @@ data class PlaylistActions(
   val onShuffle: () -> Unit,
   val onPlayAt: (Int) -> Unit,
   val onEdit: () -> Unit,
+  val onYouTube: () -> Unit,
 )
 
 @Composable

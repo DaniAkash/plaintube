@@ -36,6 +36,7 @@ class SettingsTest {
         pictureInPicture = false,
         lastImportAt = 1_700_000_000_000,
         homeTab = "folder:7",
+        handOverFromHere = true,
       )
     store.updateSettings { changed }
     assertEquals(changed, store.appSettings().first())

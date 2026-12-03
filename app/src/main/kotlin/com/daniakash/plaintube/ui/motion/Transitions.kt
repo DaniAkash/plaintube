@@ -25,6 +25,9 @@ fun <T> toastIn(): TweenSpec<T> = tween(durationMillis = 320, easing = BackOut18
 
 const val TOAST_HOLD_MS = 3200L
 
+/** A snackbar that offers something to do about the queue stays longer. */
+const val OFFER_HOLD_MS = 7000L
+
 fun <T> watchIn(): TweenSpec<T> = tween(durationMillis = 460, easing = Power3Out)
 
 fun <T> watchExpand(): TweenSpec<T> = tween(durationMillis = 420, easing = Power3Out)

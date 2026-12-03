@@ -40,7 +40,7 @@ fun HomeRoute(nav: Navigator, now: () -> Long = System::currentTimeMillis) {
         chosen = key
         scope.launch { graph.settings.updateSettings { it.copy(homeTab = key) } }
       },
-      onPlay = { card -> play(PlayRequest(listOf(card.id))) },
+      onPlay = { card -> play(PlayRequest(listOf(card.id), folderId = (data.tab as? HomeTab.Folder)?.id)) },
       onCreator = { id -> nav.go(Creator(id)) },
       onSort = { nav.go(SortCreators) },
       onRefresh = {

@@ -41,7 +41,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.daniakash.plaintube.components.controls.Key
 import com.daniakash.plaintube.components.controls.KeySize
 import com.daniakash.plaintube.components.controls.KeyStyle
 import com.daniakash.plaintube.components.controls.NameField
@@ -50,14 +49,14 @@ import com.daniakash.plaintube.components.controls.PlainIconButton
 import com.daniakash.plaintube.components.folder.folderColorOf
 import com.daniakash.plaintube.components.playlist.playlistSubtitle
 import com.daniakash.plaintube.components.scenes.CoverScene
-import com.daniakash.plaintube.components.video.PLAYLIST_NAME_MAX
+import com.daniakash.plaintube.components.video.PlayAllKey
 import com.daniakash.plaintube.components.video.VideoRow
 import com.daniakash.plaintube.modules.db.FeedRow
+import com.daniakash.plaintube.modules.db.PLAYLIST_NAME_MAX
 import com.daniakash.plaintube.modules.db.PlaylistEntity
 import com.daniakash.plaintube.ui.icons.LucideCheck
 import com.daniakash.plaintube.ui.icons.LucideChevronDown
 import com.daniakash.plaintube.ui.icons.LucideChevronUp
-import com.daniakash.plaintube.ui.icons.LucidePlay
 import com.daniakash.plaintube.ui.icons.LucidePlus
 import com.daniakash.plaintube.ui.icons.LucideX
 import com.daniakash.plaintube.ui.theme.plainTubeColors
@@ -87,13 +86,12 @@ fun PlaylistEditScreen(
       }
     }
     item(key = "play") {
-      Key(
+      PlayAllKey(
         "Play",
         actions.onPlay,
         Modifier.padding(top = 12.dp),
         KeyStyle.Primary,
         KeySize.Wide,
-        icon = LucidePlay,
         enabled = data.items.isNotEmpty(),
       )
     }

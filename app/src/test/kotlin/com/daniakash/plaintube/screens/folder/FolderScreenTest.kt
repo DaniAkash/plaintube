@@ -23,6 +23,7 @@ import com.daniakash.plaintube.testing.PHONE
 import com.daniakash.plaintube.testing.TestApp
 import com.daniakash.plaintube.testing.awaitNode
 import com.daniakash.plaintube.testing.dockPlayer
+import com.daniakash.plaintube.testing.endApp
 import com.daniakash.plaintube.testing.file
 import com.daniakash.plaintube.testing.folderNames
 import com.daniakash.plaintube.testing.hasRole
@@ -51,7 +52,7 @@ class FolderScreenTest {
   private lateinit var graph: AppGraph
   private val plays = mutableListOf<PlayRequest>()
 
-  @After fun close() = graph.library.close()
+  @After fun close() = endApp(compose.activityRule.scenario, graph)
 
   private fun launch() {
     graph = testGraph(folder.root)
@@ -68,37 +69,31 @@ class FolderScreenTest {
   private fun tap(text: String, role: Role = Role.Button) =
     compose.onNode(hasText(text) and hasRole(role)).performScrollTo().performClick()
 
-  private fun play(text: String) {
-    tap(text)
-    compose.dockPlayer()
-  }
-
   private fun lastQueue() = plays.last().videoIds
 
   @Test
   fun sortChipsAndCreatorFilterShapeWhatPlays() {
     launch()
     compose.onNodeWithText("2 channels, 2 videos, 10 min").assertExists()
-    play("Play all")
+    tap("Play all")
+    compose.dockPlayer()
     assertEquals(listOf("a1aaaaaaaaa", "b1bbbbbbbbb"), lastQueue())
-    assertEquals("Curiosity", plays.last().label)
 
     tap("Oldest", Role.Tab)
-    play("Play all")
+    tap("Queue all")
     assertEquals(listOf("b1bbbbbbbbb", "a1aaaaaaaaa"), lastQueue())
 
     tap("Longest", Role.Tab)
-    play("Play all")
+    tap("Queue all")
     assertEquals(listOf("b1bbbbbbbbb", "a1aaaaaaaaa"), lastQueue())
 
     tap("Alpha", Role.Tab)
-    play("Play all")
+    tap("Queue all")
     assertEquals(listOf("a1aaaaaaaaa"), lastQueue())
 
     tap("Alpha", Role.Tab)
-    play("Shuffle")
+    tap("Shuffle")
     assertEquals(setOf("a1aaaaaaaaa", "b1bbbbbbbbb"), lastQueue().toSet())
-    assertEquals("Curiosity, shuffled", plays.last().label)
   }
 
   @Test

@@ -17,6 +17,7 @@ import com.daniakash.plaintube.components.scenes.FOLDER_MODEL_THUMBS
 import com.daniakash.plaintube.modules.db.folderSummaries
 import com.daniakash.plaintube.modules.db.reorderFolders
 import com.daniakash.plaintube.modules.playback.LocalPlayQueue
+import com.daniakash.plaintube.modules.playback.PlayKind
 import com.daniakash.plaintube.modules.playback.PlayRequest
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
@@ -43,8 +44,7 @@ fun FoldersRoute(nav: Navigator) {
       thumbnailsOf = { db.library().latestInFolder(it, FOLDER_MODEL_THUMBS) },
       onOpen = { nav.go(FolderDetail(it)) },
       onPlay = { id ->
-        val name = list.firstOrNull { it.folder.id == id }?.folder?.name.orEmpty()
-        scope.launch { play(PlayRequest(db.videos().idsInFolder(id), label = name)) }
+        scope.launch { play(PlayRequest(db.videos().idsInFolder(id), folderId = id, kind = PlayKind.All)) }
       },
       onSort = { nav.go(SortCreators) },
       onNewFolder = newFolder,

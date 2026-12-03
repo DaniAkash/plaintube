@@ -9,10 +9,6 @@ import com.daniakash.plaintube.modules.db.CreatorEntity
 import com.daniakash.plaintube.modules.db.CreatorFolder
 import com.daniakash.plaintube.modules.db.PlaylistSummary
 import com.daniakash.plaintube.modules.settings.appSettings
-import java.time.Instant
-import java.time.ZoneId
-import java.time.format.DateTimeFormatter
-import java.util.Locale
 
 /** Everything the Library tab shows. */
 data class LibraryData(
@@ -39,10 +35,6 @@ data class LibraryActions(
 /** Folder names for each creator, in folder order. */
 fun foldersByCreator(links: List<CreatorFolder>): Map<String, List<String>> =
   links.groupBy({ it.creatorId }, { it.folderName })
-
-/** "Dec 1", in the phone's language and time zone. */
-fun shortDate(at: Long, zone: ZoneId = ZoneId.systemDefault(), locale: Locale = Locale.getDefault()): String =
-  DateTimeFormatter.ofPattern("MMM d", locale).format(Instant.ofEpochMilli(at).atZone(zone))
 
 @Composable
 fun rememberLibraryData(): LibraryData? {
