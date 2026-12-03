@@ -63,10 +63,10 @@ class UpdateManifestTest {
   @Test
   fun notesAreAtMostFiveShortPlainLines() {
     val long = "x".repeat(200)
-    val notes = listOf("One\\nline", " ", "\\u202Eturned", long, "<b>four</b>", "five", "six")
+    val notes = listOf("One\\nline\\u2028and\\u2029more", " ", "\\u202Eturned", long, "<b>four</b>", "five", "six")
     val text = published.replace(Regex("\"notes\": \\[.*]")) { "\"notes\": [${notes.joinToString { "\"$it\"" }}]" }
     assertEquals(
-      listOf("One line", "turned", "x".repeat(140), "<b>four</b>", "five"),
+      listOf("One line and more", "turned", "x".repeat(140), "<b>four</b>", "five"),
       parseManifest(text)?.notes,
     )
   }

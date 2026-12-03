@@ -14,7 +14,7 @@ private const val MAX_NOTE_LENGTH = 140
 private val VersionName = Regex("[0-9]{1,6}\\.[0-9]{1,6}\\.[0-9]{1,6}")
 
 /** Characters that have no place in one line of plain text, such as line breaks and direction overrides. */
-private val Unprintable = Regex("[\\p{Cc}\\p{Cf}\\p{Cs}]+")
+private val Unprintable = Regex("[\\p{Cc}\\p{Cf}\\p{Cs}\\p{Zl}\\p{Zp}]+")
 
 /** What a release says about itself, in the `update.json` published with it. */
 @Serializable
