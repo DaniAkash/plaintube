@@ -31,6 +31,8 @@ class LegalTest {
         "No tracking",
         "Every video is treated as made for kids",
         "cookies are always off in the player",
+        "PlainTube can check for a newer version",
+        "Backup files you saved are not removed",
       )
       .forEach { assertTrue("privacy policy mentions $it", text.contains(it)) }
   }

@@ -30,7 +30,7 @@ This feed is public but not documented as part of YouTube API Services.
 
 ## Privacy
 
-Everything PlainTube keeps (your library, folders, playlists, queue, history and settings) stays on your phone. PlainTube has no account, analytics, crash reporting or ads SDK. Cookies are off in the player, and every video is treated as made for kids for tracking purposes. Read [PRIVACY.md](PRIVACY.md) and [TERMS.md](TERMS.md) for the details.
+Everything PlainTube keeps (your library, folders, playlists, queue, history and settings) stays on your phone. PlainTube has no account, analytics, crash reporting or ads SDK. Cookies are off in the player, and every video is treated as made for kids for tracking purposes. At most once a day, while the app is open, PlainTube reads a small file from its latest release on GitHub to see whether there is a newer version. You can turn this off in About and settings. PlainTube never downloads or installs an update itself. Read [PRIVACY.md](PRIVACY.md) and [TERMS.md](TERMS.md) for the details.
 
 ## Building
 
