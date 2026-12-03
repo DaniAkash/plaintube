@@ -25,7 +25,7 @@ brand/
 | `wordmark/plaintube-wordmark-cream.svg` | on ink or any dark background |
 | `wordmark/plaintube-wordmark-blueberry.svg` | one colour, brand blue |
 | `lockup/plaintube-lockup.svg` | the default signature |
-| `lockup/plaintube-lockup-tagline.svg` | with "The creators you chose, and nothing else." |
+| `lockup/plaintube-lockup-tagline.svg` | with "The channels you chose, and nothing else." |
 | `lockup/plaintube-lockup-dark.svg` | on ink |
 | `lockup/plaintube-lockup-stacked.svg` | centred, for narrow spaces |
 | `github/readme-header-light.png` | README header, transparent, for light backgrounds |
