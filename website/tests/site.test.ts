@@ -78,7 +78,7 @@ describe.each(STATES)('%s', (state) => {
       expect(attributes(page, 'meta[name=author]', 'content')).toEqual(['Dani Akash']);
       expect(attributes(page, 'link[rel=author]', 'href')).toEqual(['https://daniakash.com']);
       expect(textOf(page)).toContain('It is not affiliated with or endorsed by YouTube or Google.');
-      expect(page).not.toMatch(/[–—]|placeholder|lorem|note for the owner/i);
+      expect(page).not.toMatch(/[\u{2013}\u{2014}]|placeholder|lorem|note for the owner/iu);
     });
   });
 
