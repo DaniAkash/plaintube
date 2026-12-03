@@ -30,6 +30,7 @@ const socialImage = `${SITE_URL}${page.share.path}`;
     <link rel="author" href={AUTHOR.url} />
     <meta name="robots" content={indexed ? 'index, follow, max-image-preview:large' : 'noindex'} />
     {indexed && <link rel="canonical" href={canonical} />}
+    {page.markdown && <link rel="alternate" type="text/markdown" href={page.markdown} />}
     <meta name="theme-color" content="#FBF7F2" media="(prefers-color-scheme: light)" />
     <meta name="theme-color" content="#16130F" media="(prefers-color-scheme: dark)" />
     <meta property="og:type" content="website" />

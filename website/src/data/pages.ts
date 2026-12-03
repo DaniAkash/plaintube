@@ -18,6 +18,8 @@ export interface PageMeta {
   /** Shown in the breadcrumb. The home page has none. */
   crumb?: string;
   share: ShareImage;
+  /** Address of the same text as Markdown. The license has none, because its text is not Markdown. */
+  markdown?: `/${string}.md`;
 }
 
 export const HOME_PAGE = {
@@ -25,6 +27,7 @@ export const HOME_PAGE = {
   title: 'YouTube subscriptions in folders, on Android | PlainTube',
   description:
     'PlainTube is a free, open-source Android app that keeps your YouTube channels in folders, newest first. Not affiliated with YouTube or Google.',
+  markdown: '/index.md',
   share: {
     path: '/share/home.png',
     title: 'The channels you chose, and nothing else.',
@@ -39,6 +42,7 @@ export const INSTALL_PAGE = {
   description:
     'Install PlainTube from its APK file, set up Android for apps from unverified developers, and check where your download came from.',
   crumb: 'Install',
+  markdown: '/install.md',
   share: {
     path: '/share/install.png',
     title: 'How to install PlainTube on Android',
@@ -54,6 +58,7 @@ export const DOCUMENT_PAGES = {
     description:
       'What the PlainTube Android app keeps on your phone, where its video lists come from, and what YouTube sees when you watch.',
     crumb: 'Privacy policy',
+    markdown: '/privacy.md',
     share: {
       path: '/share/privacy.png',
       title: 'Privacy policy',
@@ -67,6 +72,7 @@ export const DOCUMENT_PAGES = {
     description:
       'The terms for using PlainTube. The YouTube Terms of Service apply, and the app is free software that comes with no warranty.',
     crumb: 'Terms of use',
+    markdown: '/terms.md',
     share: {
       path: '/share/terms.png',
       title: 'Terms of use',
@@ -80,6 +86,7 @@ export const DOCUMENT_PAGES = {
     description:
       'All notable changes to PlainTube, the open-source Android app for YouTube channels in folders, listed by version.',
     crumb: 'Changelog',
+    markdown: '/changelog.md',
     share: {
       path: '/share/changelog.png',
       title: 'Changelog',
@@ -110,3 +117,7 @@ export const NOT_FOUND_PAGE = {
 } as const satisfies PageMeta;
 
 export const INDEXED_PAGES: readonly PageMeta[] = [HOME_PAGE, INSTALL_PAGE, ...Object.values(DOCUMENT_PAGES)];
+
+type MarkdownPage = PageMeta & Required<Pick<PageMeta, 'markdown'>>;
+
+export const MARKDOWN_PAGES = INDEXED_PAGES.filter((page): page is MarkdownPage => page.markdown !== undefined);
