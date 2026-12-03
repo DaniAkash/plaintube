@@ -30,7 +30,7 @@ This feed is public but not documented as part of YouTube API Services.
 
 ## Privacy
 
-Everything PlainTube keeps (your library, folders, playlists, queue, history and settings) stays on your phone. PlainTube has no account, analytics, crash reporting or ads SDK. Cookies are off in the player, and every video is treated as made for kids for tracking purposes. Read [PRIVACY.md](PRIVACY.md) and [TERMS.md](TERMS.md) for the details.
+Everything PlainTube keeps (your library, folders, playlists, queue, history and settings) stays on your phone. PlainTube has no account, analytics, crash reporting or ads SDK. Cookies are off in the player, and every video is treated as made for kids for tracking purposes. At most once a day, while the app is open, PlainTube reads a small file from its latest release on GitHub to see whether there is a newer version. You can turn this off in About and settings. PlainTube never downloads or installs an update itself. Read [PRIVACY.md](PRIVACY.md) and [TERMS.md](TERMS.md) for the details.
 
 ## Building
 
@@ -44,7 +44,7 @@ You need JDK 21 and the Android SDK (compile SDK 37). Then:
 
 ## Releases
 
-Releases are built and signed by [F-Droid](https://f-droid.org) from this public source code, so you can check what you installed. This repository holds no signing keys and the developer does not sign release builds. The store listing text lives in F-Droid's own metadata; the app icon and screenshots F-Droid shows live in `fastlane/metadata/android/en-US/images/`. The mark, wordmark and lockups are in [`brand/`](brand/README.md), and the launcher icon itself is three vector drawables in `app/src/main/res/`. Changes are listed in [CHANGELOG.md](CHANGELOG.md).
+Releases will be published on this repository's [GitHub Releases page](https://github.com/DaniAkash/plaintube/releases). The mark, wordmark, lockups and store images are in [`brand/`](brand/README.md), and the launcher icon itself is three vector drawables in `app/src/main/res/`. Changes are listed in [CHANGELOG.md](CHANGELOG.md).
 
 ## Contributing
 

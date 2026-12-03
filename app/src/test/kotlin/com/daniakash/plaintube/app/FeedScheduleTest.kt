@@ -11,6 +11,9 @@ import com.daniakash.plaintube.modules.db.CreatorEntity
 import com.daniakash.plaintube.modules.db.VideoEntity
 import com.daniakash.plaintube.modules.feeds.FeedRefresher
 import com.daniakash.plaintube.modules.feeds.FeedStatus
+import com.daniakash.plaintube.modules.legal.CONSENT_VERSION
+import com.daniakash.plaintube.modules.settings.updateSettings
+import com.daniakash.plaintube.modules.updates.NoUpdateChecks
 import com.daniakash.plaintube.testing.testGraph
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CompletableJob
@@ -51,7 +54,9 @@ class FeedScheduleTest {
       },
     )
   private var stores = DeviceStores()
-  private val graph by lazy { testGraph(folder.root).copy(feeds = feeds, stores = stores) }
+  private val updateEvents = mutableListOf<String>()
+  private val updates = NoUpdateChecks.copy(checkIfDue = { updateEvents += "check" }, stop = { updateEvents += "stop" })
+  private val graph by lazy { testGraph(folder.root).copy(feeds = feeds, stores = stores, updates = updates) }
 
   @After fun close() = graph.library.close()
 
@@ -67,13 +72,17 @@ class FeedScheduleTest {
   /**
    * Runs the test's coroutines, waiting for the database and settings threads, until [expected] is all that happened.
    */
-  private fun TestScope.awaitEvents(vararg expected: String) {
+  private fun TestScope.awaitEvents(vararg expected: String, from: List<String> = events) {
     repeat(WAITS) {
       runCurrent()
-      if (events == expected.toList()) return
+      if (from == expected.toList()) return
       Thread.sleep(WAIT_MS)
     }
-    assertEquals(expected.toList(), events)
+    assertEquals(expected.toList(), from)
+  }
+
+  private suspend fun agree() {
+    graph.settings.updateSettings { it.copy(onboarded = true, consentVersion = CONSENT_VERSION) }
   }
 
   private suspend fun seedOldVideo() {
@@ -220,6 +229,39 @@ class FeedScheduleTest {
 
       clearing.complete(Unit)
       awaitEvents("clean up", "clearing", "pause", "cleared", "clean up", "clearing", "cleared", "start")
+    }
+
+  @Test
+  fun updatesAreCheckedOnEachVisitWithoutWaitingForTheFeeds() =
+    runTest(StandardTestDispatcher()) {
+      agree()
+      schedule()
+      move(Lifecycle.State.STARTED)
+      runCurrent()
+      assertEquals(emptyList<String>(), updateEvents)
+
+      graph.screenDrawn.value = true
+      awaitEvents("check", from = updateEvents)
+      assertEquals(true, running.none { it.isCompleted })
+
+      move(Lifecycle.State.CREATED)
+      awaitEvents("check", "stop", from = updateEvents)
+      move(Lifecycle.State.STARTED)
+      awaitEvents("check", "stop", "check", from = updateEvents)
+    }
+
+  @Test
+  fun updatesAreNotCheckedBeforeTheUserAgreedToTheCurrentPolicy() =
+    runTest(StandardTestDispatcher()) {
+      graph.settings.updateSettings { it.copy(onboarded = true, consentVersion = CONSENT_VERSION - 1) }
+      graph.screenDrawn.value = true
+      schedule()
+      move(Lifecycle.State.STARTED)
+      awaitEvents("clean up", "start")
+      assertEquals(emptyList<String>(), updateEvents)
+
+      agree()
+      awaitEvents("check", from = updateEvents)
     }
 }
 

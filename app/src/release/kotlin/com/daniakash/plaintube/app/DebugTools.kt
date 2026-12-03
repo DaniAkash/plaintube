@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.compose.runtime.Composable
 import com.daniakash.plaintube.modules.db.PlainTubeDatabase
 import com.daniakash.plaintube.modules.feeds.ChannelVideoSource
+import com.daniakash.plaintube.modules.updates.UpdateSource
 
 /** Release builds have no debug screens. */
 val DebugLinks: List<Pair<String, Route>> = emptyList()
@@ -20,6 +21,9 @@ fun enableDebugTools() = Unit
 
 /** Release builds always ask YouTube. */
 @Suppress("UnusedParameter") fun debugFeedSource(real: ChannelVideoSource, context: Context): ChannelVideoSource = real
+
+/** Release builds always ask GitHub. */
+@Suppress("UnusedParameter") fun debugUpdateSource(real: UpdateSource, context: Context): UpdateSource = real
 
 @Suppress("UnusedParameter") fun traceFeeds(message: String) = Unit
 

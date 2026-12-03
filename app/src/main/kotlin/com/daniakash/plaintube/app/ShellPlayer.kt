@@ -4,6 +4,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.State
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -50,6 +51,9 @@ import kotlinx.coroutines.launch
 
 /** Stops whatever is playing and forgets the queue; the shell provides it. */
 val LocalStopPlayback = staticCompositionLocalOf<() -> Unit> { {} }
+
+/** Whether a video plays right now; the shell provides it. */
+val LocalVideoPlaying = compositionLocalOf { false }
 
 /**
  * The shell's player: its controller, video sheets and queue actions (all null without a library, as in shell-only
@@ -130,6 +134,7 @@ fun ProvidePlayer(shellPlayer: ShellPlayer, content: @Composable () -> Unit) {
   CompositionLocalProvider(
     LocalPlayQueue provides shellPlayer.play,
     LocalStopPlayback provides { shellPlayer.controller?.forget?.invoke() },
+    LocalVideoPlaying provides (shellPlayer.controller?.playing == true),
     LocalQueuePlaces provides shellPlayer.places,
     LocalVideoMenu provides (shellPlayer.video?.openMenu ?: {}),
     LocalHandoffList provides (shellPlayer.video?.handoffList ?: {}),

@@ -1,10 +1,14 @@
 package com.daniakash.plaintube.app
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -24,7 +28,10 @@ import com.daniakash.plaintube.ui.icons.LucideSun
 import com.daniakash.plaintube.ui.theme.WordmarkStyle
 import com.daniakash.plaintube.ui.theme.plainTubeColors
 
-/** Brand and shortcuts on a tab root; back and the screen title everywhere else. */
+/**
+ * Brand and shortcuts on a tab root; back and the screen title everywhere else. [updateAvailable] puts a dot on the
+ * gear.
+ */
 @Composable
 fun TopBar(
   route: Route,
@@ -35,6 +42,7 @@ fun TopBar(
   onSettings: () -> Unit,
   modifier: Modifier = Modifier,
   content: TopBarContent? = null,
+  updateAvailable: Boolean = false,
 ) {
   Row(
     modifier.fillMaxWidth().height(52.dp).padding(start = 14.dp, end = 10.dp),
@@ -57,7 +65,7 @@ fun TopBar(
         onToggleTheme,
         bare = true,
       )
-      PlainIconButton(LucideSettings, "About and settings", onSettings, bare = true)
+      SettingsButton(onSettings, updateAvailable)
     } else {
       PlainIconButton(LucideChevronLeft, "Back", onBack, bare = true)
       Text(
@@ -69,6 +77,26 @@ fun TopBar(
         overflow = TextOverflow.Ellipsis,
       )
       content?.actions?.invoke(this)
+    }
+  }
+}
+
+@Composable
+private fun SettingsButton(onClick: () -> Unit, updateAvailable: Boolean) {
+  Box {
+    PlainIconButton(
+      LucideSettings,
+      if (updateAvailable) "About and settings, update available" else "About and settings",
+      onClick,
+      bare = true,
+    )
+    if (updateAvailable) {
+      Box(
+        Modifier.align(Alignment.TopEnd)
+          .padding(top = 8.dp, end = 5.dp)
+          .size(8.dp)
+          .background(plainTubeColors.primary, CircleShape),
+      )
     }
   }
 }

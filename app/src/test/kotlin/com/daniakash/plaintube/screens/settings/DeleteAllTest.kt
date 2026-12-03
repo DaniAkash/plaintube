@@ -13,11 +13,13 @@ import com.daniakash.plaintube.modules.data.DeviceStores
 import com.daniakash.plaintube.modules.playback.PlayQueue
 import com.daniakash.plaintube.modules.settings.AppSettings
 import com.daniakash.plaintube.modules.settings.updateSettings
+import com.daniakash.plaintube.modules.updates.UpdateState
 import com.daniakash.plaintube.testing.PHONE
 import com.daniakash.plaintube.testing.TestApp
 import com.daniakash.plaintube.testing.awaitNode
 import com.daniakash.plaintube.testing.awaitSavedQueue
 import com.daniakash.plaintube.testing.currentSettings
+import com.daniakash.plaintube.testing.currentUpdates
 import com.daniakash.plaintube.testing.endApp
 import com.daniakash.plaintube.testing.hasRole
 import com.daniakash.plaintube.testing.isHeading
@@ -25,6 +27,10 @@ import com.daniakash.plaintube.testing.seedCreators
 import com.daniakash.plaintube.testing.seedFolders
 import com.daniakash.plaintube.testing.seedVideo
 import com.daniakash.plaintube.testing.testGraph
+import com.daniakash.plaintube.testing.testUpdate
+import com.daniakash.plaintube.testing.withUpdates
+import kotlinx.coroutines.MainScope
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -43,9 +49,14 @@ class DeleteAllTest {
   @get:Rule val folder = TemporaryFolder()
 
   private lateinit var graph: AppGraph
+  private val updates = MainScope()
   private val cleared = mutableListOf<String>()
 
-  @After fun close() = endApp(compose.activityRule.scenario, graph)
+  @After
+  fun close() {
+    updates.cancel()
+    endApp(compose.activityRule.scenario, graph)
+  }
 
   private fun launch() {
     val stores =
@@ -54,7 +65,21 @@ class DeleteAllTest {
         clearImages = { cleared += "images" },
         clearWeb = { cleared += "web" },
       )
-    graph = testGraph(folder.root).copy(stores = stores)
+    graph =
+      testGraph(folder.root)
+        .copy(stores = stores)
+        .withUpdates(
+          updates,
+          UpdateState(
+            autoCheck = false,
+            triedAt = 1,
+            answeredAt = 1,
+            checkedAt = 1,
+            noRelease = true,
+            latest = testUpdate(),
+            laterAt = 1,
+          ),
+        )
     graph.seedCreators("Alpha")
     graph.seedFolders("Code")
     graph.seedVideo("a1aaaaaaaaa", "Rockets", "UCtest0", at = 1, seconds = 60)
@@ -99,6 +124,7 @@ class DeleteAllTest {
     compose.awaitSavedQueue(graph) { it == null }
     assertNull(graph.queue.queue.value)
     assertEquals(AppSettings(), graph.currentSettings())
+    assertEquals(UpdateState(), graph.currentUpdates())
     assertEquals(listOf("http", "images", "web"), cleared)
   }
 }

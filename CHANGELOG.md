@@ -28,7 +28,8 @@ First release (versionCode 1).
 - A true fullscreen for the player's fullscreen button, sideways for wide videos.
 - Playlists, Watch later, a playlist builder and Add to a playlist.
 - Library, history with Clear history, and search over titles, channels and folders.
-- About and settings: theme, wallpaper colours, how PlainTube plays videos, legal links and the "developed with YouTube" attribution.
+- About and settings: theme, wallpaper colours, how PlainTube plays videos, links to GitHub, legal links and the "developed with YouTube" attribution.
+- Update notice: at most once a day while the app is open, PlainTube reads a small file from its latest release on GitHub. A newer version shows as a card on Home and a dot on the gear, with what is new and a way to its download page in the browser. Later, Skip this version, a switch and Check now are there too. Nothing is downloaded or installed by the app.
 - Export folders and playlists as JSON, import a backup, refresh or remove video details older than 30 days, and delete all PlainTube data.
 - Folder, shelf, playlist cover and Takeout unpack scenes, with tilt and reduced motion support.
 
@@ -36,3 +37,4 @@ First release (versionCode 1).
 
 - No account, server, analytics, crash reporting or ads SDK.
 - Cookies are off in the player, and every video is treated as made for kids for tracking purposes.
+- Privacy policy version 5 describes the update check and what a backup file holds, so the app asks for consent again.

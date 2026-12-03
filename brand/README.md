@@ -11,7 +11,8 @@ brand/
 ├── mark/      the icon on its own, in every shape a surface asks for
 ├── wordmark/  PlainTube set in Bricolage Grotesque Bold, outlined
 ├── lockup/    mark plus wordmark, horizontal and stacked
-└── github/    README header and the repo's social preview
+├── github/    README header and the repo's social preview
+└── store/     icon and feature graphic for a store listing
 ```
 
 | File | Use |
@@ -31,8 +32,10 @@ brand/
 | `github/readme-header-light.png` | README header, transparent, for light backgrounds |
 | `github/readme-header-dark.png` | the same with the type in cream, for dark |
 | `github/social-preview.png` | the repo's social preview, 1280x640 |
+| `store/icon.png` | the app icon for a store listing, 512x512 |
+| `store/featureGraphic.png` | the banner for a store listing, 1024x500 |
 
-The app icon itself is not here. It lives where Android expects it: `app/src/main/res/drawable/ic_launcher_{background,foreground,monochrome}.xml`, tied together by `app/src/main/res/mipmap-anydpi/ic_launcher.xml`. The F-Droid listing images are in `fastlane/metadata/android/en-US/images/`.
+The app icon itself is not here. It lives where Android expects it: `app/src/main/res/drawable/ic_launcher_{background,foreground,monochrome}.xml`, tied together by `app/src/main/res/mipmap-anydpi/ic_launcher.xml`.
 
 ## Colours
 

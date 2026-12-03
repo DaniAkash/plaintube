@@ -2,6 +2,7 @@ package com.daniakash.plaintube.screens.settings
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -33,6 +34,7 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.daniakash.plaintube.components.controls.PlainSwitchTrack
+import com.daniakash.plaintube.ui.icons.LucideChevronRight
 import com.daniakash.plaintube.ui.icons.LucidePictureInPicture
 import com.daniakash.plaintube.ui.theme.PillShape
 import com.daniakash.plaintube.ui.theme.plainTubeColors
@@ -92,20 +94,33 @@ fun <T> Segmented(options: List<Pair<T, String>>, selected: T, onSelect: (T) -> 
   }
 }
 
-/** One fact about the app: a label on the left, its value on the right. */
+private val TappableFact = 48.dp
+
+/** One fact about the app: a label on the left, its value on the right. With [onClick] the row is a button. */
 @Composable
-fun FactRow(label: String, value: String) {
+fun FactRow(label: String, value: String, modifier: Modifier = Modifier, onClick: (() -> Unit)? = null) {
   val colors = plainTubeColors
-  Column {
+  val tap =
+    if (onClick == null) Modifier
+    else Modifier.clickable(role = Role.Button, onClick = onClick).defaultMinSize(minHeight = TappableFact)
+  Column(modifier) {
     HorizontalDivider(color = colors.line)
-    Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+    Row(
+      Modifier.fillMaxWidth().then(tap).padding(vertical = 8.dp),
+      horizontalArrangement = Arrangement.spacedBy(12.dp),
+      verticalAlignment = Alignment.CenterVertically,
+    ) {
       Text(label, style = MaterialTheme.typography.bodyMedium, color = colors.muted)
       Text(
         value,
         style = MaterialTheme.typography.bodyMedium,
+        color = if (onClick == null) colors.text else colors.primary,
         textAlign = TextAlign.End,
         modifier = Modifier.weight(1f),
       )
+      if (onClick != null) {
+        Icon(LucideChevronRight, contentDescription = null, tint = colors.primary, modifier = Modifier.size(16.dp))
+      }
     }
   }
 }

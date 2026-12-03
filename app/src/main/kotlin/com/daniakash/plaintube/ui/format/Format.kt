@@ -1,6 +1,7 @@
 package com.daniakash.plaintube.ui.format
 
 import java.time.Instant
+import java.time.LocalDate
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.Locale
@@ -11,6 +12,7 @@ private const val MONTH_DAYS = 30
 private const val YEAR_DAYS = 365
 private const val MINUTE = 60
 private const val HOUR = 3600
+private const val BYTES_PER_MB = 1024.0 * 1024
 
 /** "1 channel", "3 channels". */
 fun plural(n: Int, one: String, many: String = one + "s"): String = "$n ${if (n == 1) one else many}"
@@ -43,6 +45,14 @@ fun totalTime(seconds: Int): String {
   val minutes = (seconds + MINUTE / 2) / MINUTE
   return if (minutes >= MINUTE) "${minutes / MINUTE} hr ${minutes % MINUTE} min" else "$minutes min"
 }
+
+/** "4.1 MB", counted the way GitHub's release pages do. */
+fun fileSize(bytes: Long, locale: Locale = Locale.getDefault()): String =
+  String.format(locale, "%.1f MB", bytes / BYTES_PER_MB)
+
+/** "12 January 2027", in the phone's language. */
+fun longDate(day: LocalDate, locale: Locale = Locale.getDefault()): String =
+  DateTimeFormatter.ofPattern("d MMMM yyyy", locale).format(day)
 
 /** "Dec 1", in the phone's language and time zone. */
 fun shortDate(at: Long, zone: ZoneId = ZoneId.systemDefault(), locale: Locale = Locale.getDefault()): String =

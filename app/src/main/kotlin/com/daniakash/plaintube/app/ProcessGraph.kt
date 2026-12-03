@@ -10,6 +10,10 @@ import com.daniakash.plaintube.modules.feeds.networkWatch
 import com.daniakash.plaintube.modules.feeds.youTubeFeedSource
 import com.daniakash.plaintube.modules.playback.savedQueue
 import com.daniakash.plaintube.modules.settings.settingsStore
+import com.daniakash.plaintube.modules.updates.gitHubUpdateSource
+import com.daniakash.plaintube.modules.updates.installedApp
+import com.daniakash.plaintube.modules.updates.updateChecker
+import com.daniakash.plaintube.modules.updates.updateHttpClient
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -46,6 +50,13 @@ private fun newProcessGraph(app: Context): AppGraph {
           trace = ::traceFeeds,
         ),
       stores = deviceStores(app, http),
+      updates =
+        updateChecker(
+          scope,
+          store,
+          debugUpdateSource(gitHubUpdateSource(lazy { updateHttpClient(http.value) }), app),
+          installedApp(app),
+        ),
     )
   traceInvalidations(library)
   scheduleFeeds(ProcessLifecycleOwner.get().lifecycle, scope, graph)

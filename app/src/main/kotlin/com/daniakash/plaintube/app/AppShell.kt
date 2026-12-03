@@ -33,6 +33,7 @@ import androidx.compose.ui.layout.layout
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation3.runtime.NavBackStack
 import androidx.navigation3.runtime.NavEntry
 import androidx.navigation3.runtime.NavKey
@@ -216,6 +217,7 @@ private fun ShellColumn(
         onSettings = { navigator.go(Settings) },
         modifier = Modifier.windowInsetsPadding(WindowInsets.statusBars),
         content = topBars[top],
+        updateAvailable = isUpdateAvailable(),
       )
     }
     Pages(stack, direction, Modifier.weight(1f), content)
@@ -224,6 +226,13 @@ private fun ShellColumn(
       TabBar(activeTab(routes), navigator.openTab, Modifier.windowInsetsPadding(WindowInsets.navigationBars))
     }
   }
+}
+
+/** Whether the gear points out a newer PlainTube; shell-only tests have no graph to ask. */
+@Composable
+private fun isUpdateAvailable(): Boolean {
+  val updates = LocalAppGraph.current?.updates ?: return false
+  return updates.status.collectAsStateWithLifecycle().value?.offer?.announced == true
 }
 
 private fun pageTurnTransform() =

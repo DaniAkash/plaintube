@@ -22,6 +22,8 @@ import com.daniakash.plaintube.components.feedback.LocalSnackbars
 import com.daniakash.plaintube.components.feedback.Snackbars
 import com.daniakash.plaintube.components.legal.LegalSheet
 import com.daniakash.plaintube.components.sheets.LocalSheets
+import com.daniakash.plaintube.components.sheets.Sheets
+import com.daniakash.plaintube.components.updates.showUpdate
 import com.daniakash.plaintube.modules.data.BACKUP_FILE_NAME
 import com.daniakash.plaintube.modules.data.applyBackup
 import com.daniakash.plaintube.modules.data.decodeBackup
@@ -70,7 +72,9 @@ fun SettingsRoute(nav: Navigator) {
     }
   val activity = LocalActivity.current
   val pipOffered = remember(activity) { activity != null && canOfferPip(activity) }
+  val status by graph.updates.status.collectAsStateWithLifecycle()
   val current = settings ?: return
+  val updates = status ?: return
   fun update(change: (AppSettings) -> AppSettings) {
     scope.launch { store.updateSettings(change) }
   }
@@ -78,6 +82,7 @@ fun SettingsRoute(nav: Navigator) {
     SettingsView(
       current,
       remember(context) { versionName(context) },
+      updates,
       pictureInPicture = current.pictureInPicture.takeIf { pipOffered },
     ),
     SettingsActions(
@@ -85,30 +90,38 @@ fun SettingsRoute(nav: Navigator) {
       onWallpaperColors = { on -> update { it.copy(useWallpaperColors = on) } },
       onOpenInYouTubeApp = { on -> update { it.copy(openInYouTubeApp = on) } },
       onPictureInPicture = { on -> update { it.copy(pictureInPicture = on) } },
+      onShowUpdate = { updates.offer?.let { sheets.showUpdate(it.update, updates.installed, graph.updates, context) } },
+      onCheckNow = graph.updates.checkNow,
+      onAutoCheck = graph.updates.setAutoCheck,
       onReimport = { nav.go(ImportPick) },
       onOpenLegal = { doc -> sheets.open { LegalSheet(doc, onClose = sheets.close) } },
       onExport = { exporter.launch(BACKUP_FILE_NAME) },
       onImportBackup = { importer.launch(arrayOf(JSON, "text/plain", "application/octet-stream")) },
       onDeleteAll = {
-        sheets.open {
-          DeleteAllSheet(
-            onKeep = sheets.close,
-            onDelete = {
-              sheets.close()
-              stopPlayback()
-              graph.feeds.pause()
-              graph.importDraft.value = null
-              scope.launch {
-                deleteAllData(graph.library, graph.settings, graph.stores, context)
-                forgetHomeTabs(graph.library)
-                nav.setRoot(Welcome)
-                snackbars.show("PlainTube data deleted", null)
-              }
-            },
-          )
+        sheets.confirmDeleteAll {
+          stopPlayback()
+          graph.feeds.pause()
+          graph.updates.stop()
+          graph.importDraft.value = null
+          scope.launch {
+            deleteAllData(graph.library, graph.settings, graph.stores, context)
+            forgetHomeTabs(graph.library)
+            nav.setRoot(Welcome)
+            snackbars.show("PlainTube data deleted", null)
+          }
         }
       },
     ),
+  )
+}
+
+private fun Sheets.confirmDeleteAll(onDelete: () -> Unit) = open {
+  DeleteAllSheet(
+    onKeep = close,
+    onDelete = {
+      close()
+      onDelete()
+    },
   )
 }
 
