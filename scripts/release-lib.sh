@@ -30,7 +30,7 @@ sha256_of() {
 # The expected certificate fingerprint, or a failure while the owner has not added it.
 expected_certificate() {
   [ -f "$CERTIFICATE_FILE" ] ||
-    die "$CERTIFICATE_FILE is missing. Add the release certificate's SHA-256 first, see RELEASING.md."
+    die "$CERTIFICATE_FILE is missing. Add the release certificate's SHA-256 first."
   # jq reads the whole file, so a second line or a stray character is caught too.
   jq -Rse 'test("\\A[0-9a-f]{64}\\n?\\z")' "$CERTIFICATE_FILE" >/dev/null ||
     die "$CERTIFICATE_FILE must hold 64 lowercase hexadecimal characters on one line and nothing else."

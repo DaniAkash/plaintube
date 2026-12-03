@@ -1,5 +1,4 @@
-# Builds, signs and publishes a release when a version tag is pushed. The steps
-# for the owner, and the one-time setup this needs, are in RELEASING.md.
+# Builds, signs and publishes a release when a version tag is pushed.
 #
 # Only `sign` can reach the signing key. It waits for a maintainer's approval
 # through the `release` environment, and runs no Gradle and no third-party build

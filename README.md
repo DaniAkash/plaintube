@@ -68,7 +68,7 @@ apksigner verify --print-certs PlainTube.apk
 
 The workflow reads the fingerprint from [`config/release/signing-cert.sha256`](config/release/signing-cert.sha256) and publishes nothing that is signed with another certificate.
 
-The maintainer's steps are in [RELEASING.md](RELEASING.md) and changes are listed in [CHANGELOG.md](CHANGELOG.md). The mark, wordmark, lockups and store images are in [`brand/`](brand/README.md), and the launcher icon itself is three vector drawables in `app/src/main/res/`.
+Changes are listed in [CHANGELOG.md](CHANGELOG.md). The mark, wordmark, lockups and store images are in [`brand/`](brand/README.md), and the launcher icon itself is three vector drawables in `app/src/main/res/`.
 
 ## Contributing
 
