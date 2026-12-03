@@ -258,6 +258,10 @@ code,
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
+.fingerprint {
+  -webkit-user-select: all;
+  user-select: all;
+}
 .c-sunflower {
   --c: var(--sunflower);
 }
