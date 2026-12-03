@@ -68,8 +68,8 @@ data class SettingsActions(
   val onAutoCheck: (Boolean) -> Unit,
   val onReimport: () -> Unit,
   val onOpenLegal: (LegalDoc) -> Unit,
-  val onExport: () -> Unit,
-  val onImportBackup: () -> Unit,
+  val onBackUp: () -> Unit,
+  val onRestore: () -> Unit,
   val onDeleteAll: () -> Unit,
 )
 
@@ -119,21 +119,22 @@ fun SettingsScreen(view: SettingsView, actions: SettingsActions, modifier: Modif
     )
     view.pictureInPicture?.let { on -> PictureInPictureRow(on, actions.onPictureInPicture) }
     SettingsSection("Your data")
-    LinkTile(LucideDownload, "Export folders and playlists", "Saves a JSON file.", actions.onExport)
     LinkTile(
-      LucideRotateCcw,
-      "Import a backup",
-      "Brings back folders and playlists from an export.",
-      actions.onImportBackup,
+      LucideDownload,
+      "Back up folders and playlists",
+      "Saves a file. Keep a copy somewhere other than this phone.",
+      detailLines = Int.MAX_VALUE,
+      onClick = actions.onBackUp,
     )
+    LinkTile(LucideRotateCcw, "Restore a backup", "Shows what is in the file first.", onClick = actions.onRestore)
     LinkTile(
       LucideFileText,
       "Import from Takeout again",
       listOfNotNull("Keeps your folders.", settings.lastImportAt?.let { "Last import ${shortDate(it)}." })
         .joinToString(" "),
-      actions.onReimport,
+      onClick = actions.onReimport,
     )
-    LinkTile(LucideTrash, "Delete all PlainTube data", null, actions.onDeleteAll)
+    LinkTile(LucideTrash, "Delete all PlainTube data", null, onClick = actions.onDeleteAll)
     SettingsSection("Legal")
     LegalLinks(onOpen = actions.onOpenLegal)
     Spacer(Modifier.height(28.dp))

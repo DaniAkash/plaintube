@@ -4,22 +4,26 @@ import android.content.Context
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import com.daniakash.plaintube.modules.db.CreatorEntity
 import com.daniakash.plaintube.modules.db.FolderCreatorEntity
 import com.daniakash.plaintube.modules.db.FolderVideoEntity
 import com.daniakash.plaintube.modules.db.PlainTubeDatabase
 import com.daniakash.plaintube.modules.db.VideoEntity
 import com.daniakash.plaintube.modules.db.WATCH_LATER_ID
-import com.daniakash.plaintube.modules.db.addToPlaylist
 import com.daniakash.plaintube.modules.db.createFolder
 import com.daniakash.plaintube.modules.db.createPlaylist
+import com.daniakash.plaintube.modules.db.reorderFolders
 import com.daniakash.plaintube.modules.db.toggleWatchLater
+import com.daniakash.plaintube.testing.channelId
+import com.daniakash.plaintube.testing.followedChannel
+import com.daniakash.plaintube.testing.madeByUser
+import com.daniakash.plaintube.testing.opened
+import com.daniakash.plaintube.testing.sampleBackup
+import com.daniakash.plaintube.testing.videoId
 import com.daniakash.plaintube.ui.theme.FolderColor
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.junit.After
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNull
+import org.junit.Assert.assertFalse
 import org.junit.Test
 import org.junit.runner.RunWith
 
@@ -35,72 +39,57 @@ class BackupTest {
 
   @After fun close() = databases.forEach { it.close() }
 
-  private fun creator(id: String, name: String) =
-    CreatorEntity(id, name, "https://www.youtube.com/channel/$id", "Sky", addedAt = 1, source = "takeout")
-
   private suspend fun PlainTubeDatabase.seed() {
-    creators().upsert(listOf(creator("UCa", "Alpha"), creator("UCb", "Beta")))
-    videos().upsert(listOf("a1aaaaaaaaa", "b1bbbbbbbbb", "b2bbbbbbbbb").map { VideoEntity(it, it, fetchedAt = 1) })
-    val code = createFolder("Code", FolderColor.Sky, now = 1)
-    folders().addCreators(listOf(FolderCreatorEntity(code, "UCa")))
-    folders().pinVideo(FolderVideoEntity(code, "b1bbbbbbbbb"))
-    val mix = createPlaylist("Mix", now = 2)
-    addToPlaylist(mix, "b2bbbbbbbbb")
-    addToPlaylist(mix, "a1aaaaaaaaa")
-    toggleWatchLater("b1bbbbbbbbb")
-  }
-
-  private suspend fun PlainTubeDatabase.shape(): List<String> {
-    val folders =
-      library().folders().map { f ->
-        val members = folders().observeCreators(f.id).first().map { it.id }
-        val pins = library().folderVideos().filter { it.folderId == f.id }.map { it.videoId }
-        "${f.name}:${f.color}:$members:$pins"
-      }
-    val lists = playlists().all().map { "${it.name}:${it.isWatchLater}:${playlists().videoIds(it.id)}" }
-    return folders + lists + creators().all().filter { it.followed }.map { it.id }.sorted()
+    creators()
+      .upsert(listOf(followedChannel("alpha"), followedChannel("beta"), followedChannel("quiet", hidden = true)))
+    videos().upsert(listOf("a1", "b1", "b2").map { VideoEntity(videoId(it), "Title of $it", fetchedAt = 1) })
+    val code = createFolder("Code", FolderColor.Sage, now = 1)
+    folders().addCreators(listOf(FolderCreatorEntity(code, channelId("alpha"))))
+    folders().pinVideo(FolderVideoEntity(code, videoId("b1")))
+    val calm = createFolder("Calm", FolderColor.Blush, now = 1)
+    folders().addCreators(listOf(FolderCreatorEntity(calm, channelId("quiet"))))
+    reorderFolders(listOf(calm, code))
+    createPlaylist("Mix", now = 2, videoIds = listOf(videoId("b2"), videoId("a1")))
+    toggleWatchLater(videoId("b1"))
   }
 
   @Test
-  fun exportThenImportIntoAnEmptyPhoneGivesBackTheSameFoldersAndPlaylists() = runTest {
+  fun aBackupBringsEverythingBackIntoAnEmptyApp() = runTest {
     val before = database().apply { seed() }
     val text = encodeBackup(before.exportBackup(now = 1_764_590_400_000))
-    val backup = decodeBackup(text)!!
+    val backup = opened(text).backup
     assertEquals("2025-12-01T12:00:00Z", backup.exported)
+    assertFalse("Title of" in text)
 
     val after = database()
-    val counts = after.applyBackup(backup, now = 5)
-    assertEquals(BackupCounts(creators = 2, folders = 1, playlists = 2), counts)
-    assertEquals(before.shape(), after.shape())
-    assertEquals(listOf("b1bbbbbbbbb"), after.playlists().videoIds(WATCH_LATER_ID))
+    after.applyRestore(backup, SameNames.Combine, now = 5)
+    assertEquals(before.madeByUser(), after.madeByUser())
+    assertEquals(listOf(channelId("quiet")), after.creators().all().filter { it.hidden }.map { it.id })
+    assertEquals(listOf(videoId("b1")), after.playlists().videoIds(WATCH_LATER_ID))
   }
 
   @Test
-  fun importingTwiceMergesByNameWithoutDuplicates() = runTest {
+  fun aNewPlaylistNeverNamedOrFilledIsNotInTheFile() = runTest {
     val db = database().apply { seed() }
-    val backup = db.exportBackup(now = 1)
-    val shape = db.shape()
-    assertEquals(BackupCounts(creators = 0, folders = 1, playlists = 2), db.applyBackup(backup, now = 9))
-    assertEquals(shape, db.shape())
+    db.createPlaylist("Playlist 2", now = 3, named = false)
+    db.createPlaylist("Playlist 3", now = 4, named = false, videoIds = listOf(videoId("a1")))
+    db.createPlaylist("Empty but named", now = 5)
+    val names = db.exportBackup(now = 1).playlists.map { it.name }
+    assertEquals(listOf("Watch later", "Mix", "Playlist 3", "Empty but named"), names)
   }
 
   @Test
-  fun whatCannotBeAVideoIsLeftOutOfAnImport() = runTest {
-    val text =
-      """{"app":"plaintube","exported":"x","creators":[],
-        "folders":[{"name":"Code","color":"Sky","creators":[],"videos":["a1aaaaaaaaa","a&list=PL12"]}],
-        "playlists":[{"name":"Mix","videos":["b1bbbbbbbbb&x=1","b2bbbbbbbbb","","a1aaaaaaaaa"]}]}"""
-    val after = database()
-    after.applyBackup(decodeBackup(text)!!, now = 5)
-    assertEquals(listOf("a1aaaaaaaaa"), after.library().folderVideos().map { it.videoId })
-    val mix = after.playlists().all().single { it.name == "Mix" }
-    assertEquals(listOf("b2bbbbbbbbb", "a1aaaaaaaaa"), after.playlists().videoIds(mix.id))
-  }
-
-  @Test
-  fun onlyPlainTubeExportsAreRead() {
-    assertNull(decodeBackup("""{"app":"something-else","exported":"x","creators":[],"folders":[],"playlists":[]}"""))
-    assertNull(decodeBackup("not json"))
-    assertNull(decodeBackup("[]"))
+  fun aVersionOneFileRestoresAsItAlwaysDid() = runTest {
+    val backup = opened(sampleBackup("v1.json")).backup
+    val db = database()
+    db.applyRestore(backup, SameNames.Combine, now = 5)
+    assertEquals(
+      backup.copy(
+        exported = "",
+        version = 2,
+        folders = backup.folders.map { it.copy(creators = it.creators.sorted()) },
+      ),
+      db.madeByUser(),
+    )
   }
 }

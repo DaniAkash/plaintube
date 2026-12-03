@@ -30,7 +30,8 @@ First release (versionCode 1).
 - Library, history with Clear history, and search over titles, channels and folders.
 - About and settings: theme, wallpaper colours, how PlainTube plays videos, links to GitHub, legal links and the "developed with YouTube" attribution.
 - Update notice: at most once a day while the app is open, PlainTube reads a small file from its latest release on GitHub. A newer version shows as a card on Home and a dot on the gear, with what is new and a way to its download page in the browser. Later, Skip this version, a switch and Check now are there too. Nothing is downloaded or installed by the app.
-- Export folders and playlists as JSON, import a backup, refresh or remove video details older than 30 days, and delete all PlainTube data.
+- Back up channels, folders and playlists to a file, and restore it from About and settings or from the first screen of a new phone, without a Takeout import. A review page shows what a restore adds before anything is written. Nothing already on the phone is removed or overwritten, folders and playlists of the same name can be combined or kept apart, and hidden channels stay hidden. Export files from earlier builds still restore.
+- Refresh or remove video details older than 30 days, and delete all PlainTube data.
 - Folder, shelf, playlist cover and Takeout unpack scenes, with tilt and reduced motion support.
 
 ### Privacy

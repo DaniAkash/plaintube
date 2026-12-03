@@ -53,6 +53,7 @@ class ConsentFlowTest {
 
   private val consentTitle = isHeading("Before you start")
   private val guideTitle = isHeading("Export your subscriptions")
+  private val restoreTitle = isHeading("Choose your backup")
 
   @Test
   fun importStartsWithConsentAndAgreeingIsStored() {
@@ -102,6 +103,30 @@ class ConsentFlowTest {
     launch { it.copy(consentVersion = CONSENT_VERSION) }
     compose.onNodeWithText("Get started").performClick()
     compose.awaitNode(guideTitle)
+    compose.onNode(consentTitle).assertDoesNotExist()
+  }
+
+  @Test
+  fun restoringABackupAsksForConsentFirstAndSkipsTheTakeoutGuide() {
+    launch()
+    compose.onNodeWithText("Restore a backup").performClick()
+    compose.awaitNode(consentTitle)
+    compose.onNode(restoreTitle).assertDoesNotExist()
+
+    compose.onNodeWithText("Agree and continue").performClick()
+    compose.awaitNode(restoreTitle)
+    compose.onNode(guideTitle).assertDoesNotExist()
+    assertEquals(CONSENT_VERSION, graph.currentSettings().consentVersion)
+
+    compose.onNodeWithContentDescription("Back").performClick()
+    compose.onNodeWithText("Get started").assertIsDisplayed()
+  }
+
+  @Test
+  fun agreedUsersGoStraightToChoosingTheirBackup() {
+    launch { it.copy(consentVersion = CONSENT_VERSION) }
+    compose.onNodeWithText("Restore a backup").performClick()
+    compose.awaitNode(restoreTitle)
     compose.onNode(consentTitle).assertDoesNotExist()
   }
 

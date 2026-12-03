@@ -22,6 +22,13 @@ import kotlinx.serialization.Serializable
 
 @Serializable data object SortCreators : Route
 
+/** [Consent] on the way to restoring a backup instead of importing from Takeout. */
+@Serializable data object RestoreConsent : Route
+
+@Serializable data object RestorePick : Route
+
+@Serializable data object RestorePreview : Route
+
 @Serializable data object Home : Route
 
 @Serializable data object Folders : Route
@@ -51,11 +58,23 @@ import kotlinx.serialization.Serializable
 val TabRoots: List<Route> = listOf(Home, Folders, Playlists, Library)
 
 private val Onboarding: Set<Route> =
-  setOf(Welcome, Consent, ImportGuide, ImportPick, ImportUnpack, ImportPreview, NameFolders, SortCreators)
+  setOf(
+    Welcome,
+    Consent,
+    ImportGuide,
+    ImportPick,
+    ImportUnpack,
+    ImportPreview,
+    NameFolders,
+    SortCreators,
+    RestoreConsent,
+    RestorePick,
+    RestorePreview,
+  )
 
 fun isTabRoot(route: Route): Boolean = route in TabRoots
 
-/** Onboarding screens hide the top bar and tabs. */
+/** Onboarding screens, and the same pages opened from settings, hide the top bar and tabs. */
 fun isImmersive(route: Route): Boolean = route in Onboarding
 
 /** The tab to highlight: the top of the stack if it is a tab, else the tab the stack started from. */
@@ -75,6 +94,9 @@ private val FixedTitles: Map<Route, String> =
     ImportPreview to "Import preview",
     NameFolders to "Name your folders",
     SortCreators to "Sort channels",
+    RestoreConsent to "Before you start",
+    RestorePick to "Choose your backup",
+    RestorePreview to "Review your backup",
     Home to "Home",
     Folders to "Folders",
     Playlists to "Playlists",

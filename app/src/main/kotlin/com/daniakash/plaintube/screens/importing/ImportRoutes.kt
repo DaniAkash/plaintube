@@ -46,7 +46,8 @@ fun ImportGuideRoute(nav: Navigator) {
   ImportGuideScreen(onBack = nav.back, onHaveFile = { nav.go(ImportPick) })
 }
 
-private fun displayName(context: Context, uri: Uri): String =
+/** The name of the file at [uri], as the user sees it. */
+fun displayName(context: Context, uri: Uri): String =
   context.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { cursor ->
     if (cursor.moveToFirst()) cursor.getString(0) else null
   } ?: uri.lastPathSegment.orEmpty()
