@@ -1,0 +1,61 @@
+#!/usr/bin/env bash
+# Stands in for GitHub's releases. The state is the JSON file GH_STATE: { tag, sha, next, releases: [...] }.
+# GH_FAIL makes one command fail: "upload" after the draft exists with one file, "edit" before anything changes.
+# shellcheck disable=SC2016 # The dollars in single quotes are jq's.
+set -euo pipefail
+
+change() {
+  jq "$@" "$GH_STATE" >"$GH_STATE.new"
+  mv "$GH_STATE.new" "$GH_STATE"
+}
+
+asset() {
+  local sum
+  if command -v sha256sum >/dev/null; then sum=$(sha256sum <"$1"); else sum=$(shasum -a 256 <"$1"); fi
+  jq -nc --arg name "$(basename "$1")" --arg digest "sha256:${sum%% *}" '{name: $name, digest: $digest}'
+}
+
+case "$1 $2" in
+  'release create')
+    tag=$3
+    shift 3
+    files=()
+    while [ $# -gt 0 ]; do
+      case $1 in
+        --draft | --verify-tag) ;;
+        --title) shift ;;
+        --notes-file) notes=$(cat) && shift ;;
+        *) files+=("$1") ;;
+      esac
+      shift
+    done
+    [ "$(jq -r .tag "$GH_STATE")" = "$tag" ] || { echo "tag $tag doesn't exist" >&2 && exit 1; }
+    [ "${GH_FAIL:-}" != upload ] || files=("${files[0]}")
+    assets=$(for file in "${files[@]}"; do asset "$file"; done | jq -sc .)
+    change --arg tag "$tag" --arg body "$notes" --argjson assets "$assets" \
+      '.releases += [{id: .next, tag_name: $tag, draft: true, latest: false, body: $body, assets: $assets}] | .next += 1'
+    [ "${GH_FAIL:-}" != upload ] || { echo "upload failed" >&2 && exit 1; }
+    ;;
+  'release edit')
+    [ "$4 $5" = '--draft=false --latest' ] || exit 2
+    [ "${GH_FAIL:-}" != edit ] || { echo "HTTP 502" >&2 && exit 1; }
+    change --arg tag "$3" '.releases |= map(if .tag_name == $tag then .draft = false | .latest = true else .latest = false end)'
+    ;;
+  'api --method')
+    [ "$3" = DELETE ] || exit 2
+    change --argjson id "${4##*/}" '.releases |= map(select(.id != $id or .draft == false))'
+    ;;
+  'api '*)
+    shift
+    [ "$1" != --paginate ] || shift
+    case $1 in
+      */commits/tags/*) body=$(jq '{sha}' "$GH_STATE") ;;
+      */releases/latest) body=$(jq '.releases[] | select(.latest)' "$GH_STATE") ;;
+      */releases/*) body=$(jq --argjson id "${1##*/}" '.releases[] | select(.id == $id)' "$GH_STATE") ;;
+      */releases\?*) body=$(jq .releases "$GH_STATE") ;;
+      *) exit 2 ;;
+    esac
+    jq -r "$3" <<<"$body"
+    ;;
+  *) exit 2 ;;
+esac

@@ -1,0 +1,9 @@
+#!/usr/bin/env bash
+# Stands in for curl: answers with LATEST_STATUS and LATEST_BODY, or fails like a lost connection.
+set -euo pipefail
+[ "$LATEST_STATUS" != offline ] || exit 6
+while [ $# -gt 0 ]; do
+  if [ "$1" = --output ]; then printf '%s' "${LATEST_BODY:-}" >"$2"; fi
+  shift
+done
+printf '%s' "$LATEST_STATUS"
