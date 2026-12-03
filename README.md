@@ -7,7 +7,7 @@
 
 PlainTube is a free, open-source Android app for watching the YouTube channels you already follow, and nothing else. Bring your subscriptions over from Google Takeout, sort the channels into your own folders, and watch their latest videos newest first.
 
-It is for people who open YouTube for a few channels they chose and would rather not be shown anything else. Your folders, playlists and history stay on your phone.
+Open it and you see the channels you chose, with no recommendations and no Shorts. Your folders, playlists and history stay on your phone.
 
 PlainTube works with YouTube. It uses YouTube API Services and is not affiliated with or endorsed by YouTube or Google.
 
@@ -15,7 +15,7 @@ PlainTube works with YouTube. It uses YouTube API Services and is not affiliated
 
 ## Download and install
 
-1. On your phone, download `PlainTube.apk` from [plaintube.app](https://plaintube.app) or from the [latest release](https://github.com/DaniAkash/plaintube/releases/latest) here on GitHub.
+1. On your phone, download `PlainTube.apk` from [plaintube.app](https://plaintube.app) or from the [latest release](https://github.com/DaniAkash/plaintube/releases/latest) on GitHub.
 2. Open the file. Android asks you to allow installs from the app you opened it with, such as your browser.
 3. Install it, agree to the terms and privacy policy, and pick your Google Takeout file or a PlainTube backup.
 
@@ -89,15 +89,15 @@ Opening the app checks the channels that are due, oldest first. Pulling to refre
 Checking is kept light:
 
 - 3 channels at a time, with short random pauses and a longer rest every 50.
-- At most 300 channels each time the app opens, and 2,500 requests a day.
+- At most 300 channels each time the app opens or you pull to refresh, and at most 2,500 requests a day.
 - A channel that fails waits longer after each failure, up to a day.
-- If YouTube answers 403 or 429, checking stops for at least an hour, doubling with each refusal in a row up to a day. If YouTube's Retry-After asks for longer than that hour or its doubling, PlainTube waits that long, up to a day. The pause is saved, so restarting the app does not lift it.
+- If YouTube answers 403 or 429, checking stops for at least an hour, and the pause doubles with each refusal in a row, up to a day. When YouTube's Retry-After asks for longer, PlainTube waits that long, also up to a day. The pause is saved, so restarting the app does not lift it.
 - While the phone is offline, checking waits for the connection instead of counting failures.
 - A feed that lists exactly what it did last time writes nothing to the library.
 
 ## Backup files
 
-A backup is a plain JSON file named `plaintube-backup-<date>.json`, saved wherever the file picker can save. It holds the channels you follow with their names, your folders, and the IDs of pinned and playlist videos. Hidden channels stay hidden. History, watch positions, the queue and settings are not in it. Video titles are not in it either, so some older videos may show no title after a restore; they still play.
+A backup is a plain JSON file named `plaintube-backup-<date>.json`, saved wherever the file picker can save. It holds the channels you follow with their names, your folders, and the IDs of pinned and playlist videos. Hidden channels stay hidden. History, watch positions, the queue and settings are not in it. Video titles are not in it either, so some older videos may show no title after a restore. They still play.
 
 The file is not encrypted, so anyone who gets it can read your channel list.
 
