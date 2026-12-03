@@ -132,7 +132,6 @@ private fun Color.withAlpha(alpha: Float) = copy(alpha = alpha)
 /** Maps a Material You scheme onto the prototype's roles, the same way the prototype maps its simulated wallpapers. */
 fun dynamicPlainTubeColors(scheme: ColorScheme, dark: Boolean): PlainTubeColors {
   val primaryTones = TonalPalette.fromInt(scheme.primary.toArgb())
-  val tertiaryTones = TonalPalette.fromInt(scheme.tertiary.toArgb())
   fun tone(palette: TonalPalette, light: Int, darkTone: Int) = Color(palette.tone(if (dark) darkTone else light))
   val lineAlpha = if (dark) 0.24f else 0.2f
   val line2Alpha = if (dark) 0.42f else 0.36f
