@@ -1,8 +1,18 @@
 package com.daniakash.plaintube.testing
 
+import com.daniakash.plaintube.app.AppGraph
 import com.daniakash.plaintube.modules.updates.InstalledApp
 import com.daniakash.plaintube.modules.updates.UpdateApk
+import com.daniakash.plaintube.modules.updates.UpdateFetch
 import com.daniakash.plaintube.modules.updates.UpdateManifest
+import com.daniakash.plaintube.modules.updates.UpdateSource
+import com.daniakash.plaintube.modules.updates.UpdateState
+import com.daniakash.plaintube.modules.updates.changeUpdateState
+import com.daniakash.plaintube.modules.updates.updateChecker
+import com.daniakash.plaintube.modules.updates.updateState
+import kotlinx.coroutines.MainScope
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
 
 /** The phone and the PlainTube that tests run on. */
 val TestInstalled = InstalledApp(versionCode = 1, versionName = "0.1.0", sdk = 36)
@@ -19,3 +29,14 @@ fun testUpdate(versionCode: Long = 2, versionName: String = "0.2.0", minSdk: Int
     notes = listOf("Folders can be shared as a file", "Faster start on older phones"),
     apk = UpdateApk(4_300_000),
   )
+
+/** This graph with the app's real checker, which remembers [known] from earlier and is answered by [source]. */
+fun AppGraph.withUpdates(
+  known: UpdateState,
+  source: UpdateSource = UpdateSource { UpdateFetch.Failed("No source") },
+): AppGraph {
+  runBlocking { settings.changeUpdateState { known } }
+  return copy(updates = updateChecker(MainScope(), settings, source, TestInstalled))
+}
+
+fun AppGraph.currentUpdates(): UpdateState = runBlocking { settings.updateState().first() }

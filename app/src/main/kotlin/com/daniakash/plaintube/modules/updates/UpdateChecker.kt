@@ -30,6 +30,8 @@ data class UpdateStatus(
 ) {
   val offer: UpdateOffer?
     get() = offerFor(state, installed)
+
+  fun card(now: Long): UpdateManifest? = cardFor(state, installed, now)
 }
 
 /**

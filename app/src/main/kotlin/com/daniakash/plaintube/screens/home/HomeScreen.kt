@@ -52,11 +52,18 @@ import kotlinx.coroutines.launch
 /**
  * Newest uploads from followed creators, nothing else: tabs to narrow it, a nudge to sort, videos to pick up again, and
  * the whole feed by upload date. The tabs stay on screen while the feed scrolls. Pull down to check for new videos now;
- * a status over the top of the feed says how that is going.
+ * a status over the top of the feed says how that is going. A card about the app itself goes in [content], above the
+ * feed and in the item that is always there, so the list keeps its place by the same count of items with it or without.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun HomeScreen(data: HomeData, now: Long, actions: HomeActions, modifier: Modifier = Modifier) {
+fun HomeScreen(
+  data: HomeData,
+  now: Long,
+  actions: HomeActions,
+  modifier: Modifier = Modifier,
+  content: @Composable () -> Unit = {},
+) {
   val tip = rememberScrollTip()
   val list = data.feed.list
   val tabs = rememberTabsRow(data)
@@ -80,7 +87,12 @@ fun HomeScreen(data: HomeData, now: Long, actions: HomeActions, modifier: Modifi
           contentPadding = PaddingValues(start = 14.dp, end = 14.dp, bottom = 28.dp),
         ) {
           // An item that is always there keeps a list at its top there when a row appears above the feed.
-          item(key = "top") { Spacer(Modifier.height(6.dp)) }
+          item(key = "top") {
+            Column {
+              Spacer(Modifier.height(6.dp))
+              content()
+            }
+          }
           if (data.tab == HomeTab.Unsorted) item(key = "unsorted") { UnsortedHeader(data.unsorted, actions.onSort) }
           pickUp(data.feed.pickUp, now, actions)
           item(key = "newest") { Section("Newest first") }
