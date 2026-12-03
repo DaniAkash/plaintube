@@ -10,6 +10,11 @@
 /_astro/*
   Cache-Control: public, max-age=31536000, immutable
 
+# An index for programs, which find it by its address or a link. Search results show the pages.
+/llms.txt
+  Content-Type: text/plain; charset=utf-8
+  X-Robots-Tag: noindex
+
 /*.md
   Content-Type: text/markdown; charset=utf-8
 

@@ -1,4 +1,5 @@
 ---
+import { APP } from '@/data/app';
 import { AUTHOR, ISSUES_URL, REPO_URL } from '@/data/links';
 import Logo from './Logo.astro';
 
@@ -9,7 +10,7 @@ const links = [
   { href: ISSUES_URL, label: 'Issues' },
   { href: '/privacy', label: 'Privacy policy' },
   { href: '/terms', label: 'Terms of use' },
-  { href: '/license', label: 'License, GPL-3.0-or-later' },
+  { href: '/license', label: `License, ${APP.license}` },
 ];
 ---
 
@@ -20,6 +21,6 @@ const links = [
   </nav>
   <div class="madeby">
     <p>Made by <a href={AUTHOR.url} rel="author">{AUTHOR.name}</a>. © 2026</p>
-    <p>PlainTube works with YouTube. It is not affiliated with or endorsed by YouTube or Google.</p>
+    <p>{APP.affiliation}</p>
   </div>
 </footer>

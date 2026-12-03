@@ -1,7 +1,8 @@
 import { beforeAll, describe, expect, test } from 'bun:test';
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { MARKDOWN_PAGES } from '../src/data/pages.ts';
+import { APP } from '../src/data/app.ts';
+import { INDEXED_PAGES, MARKDOWN_PAGES } from '../src/data/pages.ts';
 import { SITE_URL } from '../src/data/links.ts';
 import { DOWNLOAD_URL, type ReleaseState } from '../src/data/release.ts';
 import { attributes, buildSite, readPage, textOf } from './built-site.ts';
@@ -59,8 +60,12 @@ describe.each(STATES)('%s', (state) => {
     expectLinksToResolve(sites[state], readPage(sites[state], path));
   });
 
+  test('every link in llms.txt resolves', () => {
+    expectLinksToResolve(sites[state], readPage(sites[state], 'llms.txt'));
+  });
+
   test('the download is named only once it exists', () => {
-    for (const path of ['/index.md', '/install.md']) {
+    for (const path of ['/index.md', '/install.md', '/llms.txt']) {
       expect(readPage(sites[state], path).includes(DOWNLOAD_URL), path).toBe(state === 'released');
     }
   });
@@ -80,4 +85,60 @@ test('each page points to its Markdown copy, and the copy names the page as the 
     expect(attributes(page, 'link[rel=alternate][type="text/markdown"]', 'href')).toEqual([markdown]);
     expect(headers).toContain(`${markdown}\n  Link: <${SITE_URL}${path}>; rel="canonical"`);
   }
+});
+
+describe('llms.txt', () => {
+  const llms = () => readPage(sites.released, 'llms.txt');
+
+  test('has the parts of the format in their order', () => {
+    expect(llms()).toMatch(/^# PlainTube\n\n> [^\n]+\n\n/);
+    expect(llms().match(/^# /gm)).toHaveLength(1);
+    const [, ...sections] = llms().split(/^## .+\n\n/m);
+    expect(sections.length).toBeGreaterThan(0);
+    for (const section of sections) {
+      for (const line of section.trim().split('\n')) expect(line).toMatch(/^- \[[^\]]+\]\(https:[^)]+\): .+/);
+    }
+  });
+
+  test('says what PlainTube is, who makes it, what it runs on and what it costs', () => {
+    for (const fact of [
+      'PlainTube is an Android app',
+      'It is not affiliated with or endorsed by YouTube or Google.',
+      '[Dani Akash](https://daniakash.com)',
+      'Runs on: Android 8.0 or later',
+      'Price: free',
+      'License: GPL-3.0-or-later',
+      `[PlainTube.apk](${DOWNLOAD_URL})`,
+      'Videos YouTube serves as Shorts are left out',
+    ]) {
+      expect(llms()).toContain(fact);
+    }
+  });
+
+  test('lists every page, and every page points to it', () => {
+    for (const { path, markdown } of INDEXED_PAGES) {
+      expect(llms()).toContain(`(${SITE_URL}${markdown ?? path}): `);
+      const page = readPage(sites.released, fileFor(path));
+      expect(attributes(page, 'link[rel=describedby]', 'href')).toEqual(['/llms.txt']);
+    }
+  });
+
+  test('is served as plain text and kept out of search results', () => {
+    expect(readPage(sites.released, '_headers')).toContain(
+      '/llms.txt\n  Content-Type: text/plain; charset=utf-8\n  X-Robots-Tag: noindex\n',
+    );
+  });
+});
+
+test('the Android version is the one the app is built for', () => {
+  const build = readFileSync(join(import.meta.dir, '../../app/build.gradle.kts'), 'utf8');
+  // API level 26 is Android 8.0.
+  expect(build).toContain('minSdk = 26\n');
+  expect(APP.operatingSystem).toBe('Android 8.0 or later');
+});
+
+test('robots.txt lets every crawler in', () => {
+  const robots = readPage(sites.released, 'robots.txt');
+  expect(robots).toContain('User-agent: *\nAllow: /\n');
+  expect(robots).not.toContain('Disallow');
 });
