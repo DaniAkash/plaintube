@@ -20,6 +20,7 @@ import com.daniakash.plaintube.app.AppGraph
 import com.daniakash.plaintube.app.RestorePreview
 import com.daniakash.plaintube.app.Route
 import com.daniakash.plaintube.app.Settings
+import com.daniakash.plaintube.app.Welcome
 import com.daniakash.plaintube.modules.data.Backup
 import com.daniakash.plaintube.modules.db.createFolder
 import com.daniakash.plaintube.modules.feeds.NoFeedRefresh
@@ -29,6 +30,7 @@ import com.daniakash.plaintube.modules.settings.updateSettings
 import com.daniakash.plaintube.testing.PHONE
 import com.daniakash.plaintube.testing.TestApp
 import com.daniakash.plaintube.testing.awaitNode
+import com.daniakash.plaintube.testing.currentSettings
 import com.daniakash.plaintube.testing.endApp
 import com.daniakash.plaintube.testing.hasRole
 import com.daniakash.plaintube.testing.isHeading
@@ -45,7 +47,9 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
@@ -153,6 +157,24 @@ class RestoreFlowTest {
     assertEquals(listOf("Watch later", "Weekend", "Mix", "mix"), made().playlists.map { it.name })
     assertEquals(1, checks)
     assertNull(graph.restoreDraft.value)
+  }
+
+  @Test
+  fun aNewPhoneGoesFromWelcomeToHomeWithoutATakeoutImport() {
+    launch(start = Welcome, settings = AppSettings())
+    tapKey("Restore a backup")
+    compose.awaitNode(isHeading("Before you start"))
+    tapKey("Agree and continue")
+    review(sample)
+    assertFalse(graph.currentSettings().onboarded)
+    tapKey("Restore")
+    compose.awaitNode(hasText("Restored 3 folders and 4 playlists"))
+    compose.awaitNode(hasText("Kitchen") and hasRole(Role.Tab))
+    assertEquals(listOf("Kitchen", "Code", "Code"), made().folders.map { it.name })
+    assertEquals(listOf("Quiet Workshop"), made().creators.filter { it.hidden }.map { it.name })
+    assertTrue(graph.currentSettings().onboarded)
+    assertEquals(CONSENT_VERSION, graph.currentSettings().consentVersion)
+    assertEquals(1, checks)
   }
 
   @Test

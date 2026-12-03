@@ -15,13 +15,16 @@ import com.daniakash.plaintube.components.onboarding.PageSub
 import com.daniakash.plaintube.components.onboarding.PageTitle
 import com.daniakash.plaintube.components.scenes.HeroScene
 
-/** The first screen: what PlainTube is, and the way in. */
+/** The first screen: what PlainTube is, and the two ways in. */
 @Composable
-fun WelcomeScreen(onImport: () -> Unit, modifier: Modifier = Modifier) {
+fun WelcomeScreen(onImport: () -> Unit, onRestore: () -> Unit, modifier: Modifier = Modifier) {
   OnboardingPage(
     modifier = modifier,
     scrollable = false,
-    footer = { Key("Get started", onClick = onImport, style = KeyStyle.Primary, size = KeySize.Wide) },
+    footer = {
+      Key("Get started", onClick = onImport, style = KeyStyle.Primary, size = KeySize.Wide)
+      Key("Restore a backup", onClick = onRestore, style = KeyStyle.Ghost, size = KeySize.Wide)
+    },
   ) {
     HeroScene(Modifier.weight(1f).fillMaxWidth().heightIn(min = 120.dp))
     PageTitle("Only the channels you follow.", size = 34.sp)

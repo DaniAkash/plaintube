@@ -22,6 +22,9 @@ import kotlinx.serialization.Serializable
 
 @Serializable data object SortCreators : Route
 
+/** [Consent] on the way to restoring a backup instead of importing from Takeout. */
+@Serializable data object RestoreConsent : Route
+
 @Serializable data object RestorePick : Route
 
 @Serializable data object RestorePreview : Route
@@ -64,6 +67,7 @@ private val Onboarding: Set<Route> =
     ImportPreview,
     NameFolders,
     SortCreators,
+    RestoreConsent,
     RestorePick,
     RestorePreview,
   )
@@ -90,6 +94,7 @@ private val FixedTitles: Map<Route, String> =
     ImportPreview to "Import preview",
     NameFolders to "Name your folders",
     SortCreators to "Sort channels",
+    RestoreConsent to "Before you start",
     RestorePick to "Choose your backup",
     RestorePreview to "Review your backup",
     Home to "Home",

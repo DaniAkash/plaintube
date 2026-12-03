@@ -52,13 +52,14 @@ fun RouteContent(route: Route) {
 private fun OnboardingContent(route: Route, nav: Navigator) {
   when (route) {
     Welcome -> WelcomeRoute(nav)
-    Consent -> ConsentRoute(nav)
+    Consent -> ConsentRoute(nav, next = ImportGuide)
     ImportGuide -> ImportGuideRoute(nav)
     ImportPick -> ImportPickRoute(nav)
     ImportUnpack -> ImportUnpackRoute(nav)
     ImportPreview -> ImportPreviewRoute(nav)
     NameFolders -> NameFoldersRoute(nav)
     SortCreators -> SortCreatorsRoute(nav)
+    RestoreConsent -> ConsentRoute(nav, next = RestorePick)
     RestorePick -> RestorePickRoute(nav)
     RestorePreview -> RestorePreviewRoute(nav)
     else -> PlaceholderRoute(route, nav, onFinishOnboarding = rememberFinishOnboarding(nav))
@@ -101,18 +102,20 @@ fun rememberFinishOnboarding(nav: Navigator): () -> Unit {
 private fun WelcomeRoute(nav: Navigator) {
   val store = appGraph.settings
   val scope = rememberCoroutineScope()
+  fun start(next: Route, consent: Route) {
+    scope.launch {
+      val agreed = store.appSettings().first().consentVersion >= CONSENT_VERSION
+      nav.go(if (agreed) next else consent)
+    }
+  }
   WelcomeScreen(
-    onImport = {
-      scope.launch {
-        val agreed = store.appSettings().first().consentVersion >= CONSENT_VERSION
-        nav.go(if (agreed) ImportGuide else Consent)
-      }
-    },
+    onImport = { start(next = ImportGuide, consent = Consent) },
+    onRestore = { start(next = RestorePick, consent = RestoreConsent) },
   )
 }
 
 @Composable
-private fun ConsentRoute(nav: Navigator) {
+private fun ConsentRoute(nav: Navigator, next: Route) {
   val store = appGraph.settings
   val sheets = LocalSheets.current
   val scope = rememberCoroutineScope()
@@ -123,7 +126,7 @@ private fun ConsentRoute(nav: Navigator) {
       scope.launch {
         val before = store.appSettings().first()
         store.updateSettings { it.copy(consentVersion = CONSENT_VERSION) }
-        if (before.onboarded) nav.setRoot(Home) else nav.replace(ImportGuide)
+        if (before.onboarded) nav.setRoot(Home) else nav.replace(next)
       }
     },
   )
