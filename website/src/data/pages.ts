@@ -105,7 +105,7 @@ export const DOCUMENT_PAGES = {
 export const NOT_FOUND_PAGE = {
   path: '/404',
   title: 'Page not found | PlainTube',
-  description: 'There is no page at this address on plaintube.app.',
+  description: 'There is no page at this address on plaintube.app. The home page links to everything on the site.',
   share: HOME_PAGE.share,
 } as const satisfies PageMeta;
 

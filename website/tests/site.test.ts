@@ -2,9 +2,9 @@ import { beforeAll, describe, expect, test } from 'bun:test';
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import jsQR from 'jsqr';
-import { HOME_PAGE, INDEXED_PAGES } from '../src/data/pages.ts';
+import { HOME_PAGE, INDEXED_PAGES, NOT_FOUND_PAGE } from '../src/data/pages.ts';
 import { DOWNLOAD_URL, type ReleaseState } from '../src/data/release.ts';
-import { attributes, buildSite, PAGE_FILES, readPage, textOf } from './built-site.ts';
+import { attributes, buildSite, decodeEntities, PAGE_FILES, readPage, textOf } from './built-site.ts';
 
 const STATES: ReleaseState[] = ['coming-soon', 'released'];
 const sites: Record<ReleaseState, string> = { 'coming-soon': '', released: '' };
@@ -109,6 +109,66 @@ describe('search tags', () => {
     expect(new Set(titles).size).toBe(INDEXED_PAGES.length);
     expect(new Set(descriptions).size).toBe(INDEXED_PAGES.length);
     expect(canonicals).toEqual(INDEXED_PAGES.map(({ path }) => `https://plaintube.app${path}`));
+  });
+
+  test('every page is described to search engines and link previews', () => {
+    for (const { path, title, description, share } of [...INDEXED_PAGES, NOT_FOUND_PAGE]) {
+      const page = readPage(sites.released, fileFor(path));
+      const indexed = path !== NOT_FOUND_PAGE.path;
+      const address = indexed ? [`https://plaintube.app${path}`] : [];
+      const image = `https://plaintube.app${share.path}`;
+      const meta = (name: string) =>
+        attributes(page, `meta[name="${name}"], meta[property="${name}"]`, 'content');
+
+      expect(title.length, title).toBeLessThanOrEqual(60);
+      expect(description.length, description).toBeGreaterThanOrEqual(70);
+      expect(description.length, description).toBeLessThanOrEqual(160);
+      expect(decodeEntities(/<title>(.*?)<\/title>/.exec(page)?.[1] ?? '')).toBe(title);
+      expect(attributes(page, 'link[rel=canonical]', 'href')).toEqual(address);
+      const expected: Record<string, string[]> = {
+        description: [description],
+        robots: [indexed ? 'index, follow, max-image-preview:large' : 'noindex'],
+        'theme-color': ['#FBF7F2', '#16130F'],
+        'og:type': ['website'],
+        'og:site_name': ['PlainTube'],
+        'og:locale': ['en_US'],
+        'og:url': address,
+        'og:title': [title],
+        'og:description': [description],
+        'og:image': [image],
+        'og:image:type': ['image/png'],
+        'og:image:width': ['1200'],
+        'og:image:height': ['630'],
+        'og:image:alt': [share.alt],
+        'twitter:card': ['summary_large_image'],
+        'twitter:title': [title],
+        'twitter:description': [description],
+        'twitter:image': [image],
+        'twitter:image:alt': [share.alt],
+        'twitter:site': [],
+        'twitter:creator': [],
+      };
+      for (const [name, values] of Object.entries(expected)) {
+        expect(meta(name), `${path} ${name}`).toEqual(values);
+      }
+    }
+  });
+
+  test('every page names the icons, and /favicon.ico answers on its own', () => {
+    for (const file of PAGE_FILES) {
+      const page = readPage(sites.released, file);
+      expect(attributes(page, 'link[rel=icon], link[rel=apple-touch-icon]', 'href')).toEqual([
+        '/favicon.ico',
+        '/favicon-96x96.png',
+        '/favicon.svg',
+        '/apple-touch-icon.png',
+      ]);
+    }
+    expect(pngSize('/favicon-96x96.png')).toEqual([96, 96]);
+    expect(pngSize('/apple-touch-icon.png')).toEqual([180, 180]);
+    const ico = readFileSync(join(sites.released, 'favicon.ico'));
+    const sizes = Array.from({ length: ico.readUInt16LE(4) }, (_, index) => ico[6 + index * 16]);
+    expect(sizes).toEqual([16, 32, 48]);
   });
 
   test('the sitemap lists every page except the 404 page', () => {
