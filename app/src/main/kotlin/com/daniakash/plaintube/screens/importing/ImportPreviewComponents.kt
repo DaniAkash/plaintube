@@ -26,9 +26,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.daniakash.plaintube.components.controls.PlainSwitchTrack
@@ -52,6 +54,7 @@ import com.daniakash.plaintube.ui.theme.shadowS1
 import com.daniakash.plaintube.ui.theme.shadowS2
 
 private val TileShape = RoundedCornerShape(18.dp)
+private val TileGap = 8.dp
 private val LineShape = RoundedCornerShape(11.dp)
 private val TreeShape = RoundedCornerShape(16.dp)
 private val ListIconShape = RoundedCornerShape(12.dp)
@@ -60,20 +63,41 @@ private const val TILE_TILT = 5f
 
 @Composable
 fun CountTiles(summary: TakeoutSummary) {
-  Row(Modifier.padding(top = 14.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-    CountTile(summary.creators.size, if (summary.creators.size == 1) "channel" else "channels", Modifier.weight(1f))
-    CountTile(summary.playlists.size, if (summary.playlists.size == 1) "playlist" else "playlists", Modifier.weight(1f))
-    CountTile(summary.history.size, "watched", Modifier.weight(1f))
+  CountTileRows {
+    CountTile(summary.creators.size, if (summary.creators.size == 1) "channel" else "channels")
+    CountTile(summary.playlists.size, if (summary.playlists.size == 1) "playlist" else "playlists")
+    CountTile(summary.history.size, "watched")
+  }
+}
+
+/** Tiles of equal width in one row, or in more rows when large text would break a word. */
+@Composable
+fun CountTileRows(content: @Composable () -> Unit) {
+  Layout(content, Modifier.padding(top = 14.dp)) { measurables, constraints ->
+    val gap = TileGap.roundToPx()
+    val width = constraints.maxWidth
+    fun share(columns: Int) = (width - gap * (columns - 1)) / columns
+    val widest = measurables.maxOf { it.minIntrinsicWidth(Constraints.Infinity) }
+    val columns = (measurables.size downTo 2).firstOrNull { share(it) >= widest } ?: 1
+    val rows =
+      measurables.chunked(columns).map { row -> row.map { it.measure(Constraints.fixedWidth(share(row.size))) } }
+    val heights = rows.map { row -> row.maxOf { it.height } }
+    layout(width, heights.sum() + gap * (rows.size - 1)) {
+      var y = 0
+      rows.forEachIndexed { index, row ->
+        row.forEachIndexed { column, tile -> tile.placeRelative(column * (tile.width + gap), y) }
+        y += heights[index] + gap
+      }
+    }
   }
 }
 
 /** A number with its name under it, on a card tipped back a little. */
 @Composable
-fun CountTile(count: Int, label: String, modifier: Modifier) {
+fun CountTile(count: Int, label: String) {
   val colors = plainTubeColors
   Column(
-    modifier
-      .graphicsLayer {
+    Modifier.graphicsLayer {
         rotationX = TILE_TILT
         cameraDistance = cameraDistanceFor(PerspectiveTile)
       }

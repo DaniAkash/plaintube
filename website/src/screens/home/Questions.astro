@@ -1,5 +1,6 @@
 ---
 import Faq from '@/components/Faq.astro';
+import { APP } from '@/data/app';
 import { RELEASE_TEXT } from '@/data/home';
 import { RELEASE_STATE } from '@/data/release';
 ---
@@ -9,6 +10,7 @@ import { RELEASE_STATE } from '@/data/release';
   <div class="faq">
     <Faq question="Why isn’t PlainTube on the Play Store?" open>{RELEASE_TEXT[RELEASE_STATE].playStore}</Faq>
     <Faq question="Android says the developer isn’t verified. Is that expected?">Yes. PlainTube’s developer does not register with Google’s developer verification. Follow the <a href="/install#unverified">one-time setup for unverified developers</a>. You can also <a href="/install#check">check where your download came from</a>.</Faq>
+    <Faq question="Is PlainTube free?">Yes. PlainTube is free to download and use, and runs on {APP.operatingSystem}. It is open source under the <a href="/license">GNU General Public License, version 3 or later</a>. PlainTube adds no ads, and YouTube’s player still shows YouTube’s own.</Faq>
     <Faq question="Is PlainTube affiliated with YouTube?">No. PlainTube works with YouTube. It is not affiliated with or endorsed by YouTube or Google. It uses YouTube API Services, so the <a href="https://www.youtube.com/t/terms">YouTube Terms of Service</a> apply when you use it. Read the <a href="/terms">PlainTube terms of use</a>.</Faq>
   </div>
 </section>

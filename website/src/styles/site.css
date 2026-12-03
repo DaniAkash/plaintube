@@ -870,6 +870,11 @@
   align-items: center;
   min-height: 44px;
 }
+.crumbs a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
 .crumbs li + li::before {
   content: '/' / '';
   margin-right: 10px;

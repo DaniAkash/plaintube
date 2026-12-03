@@ -3,7 +3,8 @@
 #
 # PRIVACY.md, TERMS.md, CHANGELOG.md and LICENSE are in the path filter because
 # the website builds a page from each of them, and the certificate fingerprint
-# because the install page shows it.
+# because the install page shows it. A test compares the Android version the
+# website names with app/build.gradle.kts.
 #
 # Local parity: `bun install && bun run check` in website/.
 
@@ -22,6 +23,7 @@ on:
       - 'CHANGELOG.md'
       - 'LICENSE'
       - 'config/release/signing-cert.sha256'
+      - 'app/build.gradle.kts'
   workflow_dispatch:
 
 concurrency:

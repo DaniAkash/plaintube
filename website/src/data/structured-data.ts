@@ -1,3 +1,4 @@
+import { APP } from './app.ts';
 import { AUTHOR, REPO_URL, SITE_URL } from './links.ts';
 import { HOME_PAGE, type PageMeta } from './pages.ts';
 import { DOWNLOAD_URL, RELEASE_STATE, type ReleaseState } from './release.ts';
@@ -31,9 +32,9 @@ function mobileApplication(release: ReleaseState) {
     description:
       'An open-source Android app for watching the YouTube channels you already follow, in your own folders, newest first. Not affiliated with YouTube or Google.',
     applicationCategory: 'MultimediaApplication',
-    operatingSystem: 'Android 8.0 or later',
+    operatingSystem: APP.operatingSystem,
     isAccessibleForFree: true,
-    license: 'https://spdx.org/licenses/GPL-3.0-or-later.html',
+    license: `https://spdx.org/licenses/${APP.license}.html`,
     author: { '@id': PERSON_ID },
     sameAs: REPO_URL,
     ...(release === 'released' && {

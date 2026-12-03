@@ -33,6 +33,7 @@ import com.daniakash.plaintube.modules.data.RestorePlan
 import com.daniakash.plaintube.modules.data.SameNames
 import com.daniakash.plaintube.modules.takeout.coinColor
 import com.daniakash.plaintube.screens.importing.CountTile
+import com.daniakash.plaintube.screens.importing.CountTileRows
 import com.daniakash.plaintube.screens.settings.Segmented
 import com.daniakash.plaintube.ui.format.plural
 import com.daniakash.plaintube.ui.format.shortDate
@@ -73,9 +74,9 @@ fun restoredLine(plan: RestorePlan): String {
 /** How much is in the file. */
 @Composable
 fun BackupTiles(backup: Backup) {
-  Row(Modifier.padding(top = 14.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+  CountTileRows {
     listOf(backup.creators.size to "channel", backup.folders.size to "folder", backup.playlists.size to "playlist")
-      .forEach { (count, one) -> CountTile(count, if (count == 1) one else one + "s", Modifier.weight(1f)) }
+      .forEach { (count, one) -> CountTile(count, if (count == 1) one else one + "s") }
   }
 }
 

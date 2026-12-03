@@ -6,13 +6,14 @@ import ReleaseLink from '@/components/ReleaseLink.astro';
 import Thumb from '@/components/Thumb.astro';
 import VideoLines from '@/components/VideoLines.astro';
 import VideoRow from '@/components/VideoRow.astro';
+import { APP } from '@/data/app';
 import { HOME_FEED, QUEUE_START } from '@/data/demo';
 ---
 
 <section class="wrap hero" aria-labelledby="h1">
   <div class="say">
     <h1 id="h1">The channels you chose, and nothing else.</h1>
-    <p class="sub">PlainTube is an Android app for watching the YouTube channels you already follow, in your own folders, newest first.</p>
+    <p class="sub">{APP.summary}</p>
     <ReleaseLink />
     <a class="link" href="#install">How to install it</a>
   </div>

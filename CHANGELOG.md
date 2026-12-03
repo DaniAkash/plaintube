@@ -2,6 +2,18 @@
 
 All notable changes to PlainTube are listed here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [Semantic Versioning](https://semver.org/).
 
+## [0.1.1] - 2026-12-03
+
+Second release (versionCode 2).
+
+### Highlights
+
+- Large text no longer breaks words on the review pages
+
+### Fixed
+
+- The number tiles on the Takeout preview and the backup review keep each word on one line at large text sizes. They use more rows when there is no room, and look the same at the normal size.
+
 ## [0.1.0] - 2026-12-03
 
 First release (versionCode 1).
