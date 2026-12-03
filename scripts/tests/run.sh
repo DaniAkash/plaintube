@@ -196,6 +196,10 @@ done
 refuses_to_sign "a wrong password" "could not sign" sign release "wrong-password"
 refuses_to_sign "a wrong alias" "could not sign" sign alias "$password"
 refuses_to_sign "another key" "signing-cert.sha256 says" sign other "$password"
+cp config/release/signing-cert.sha256 "$work/test-cert.sha256"
+cp "$repo/config/release/signing-cert.sha256" config/release/
+refuses_to_sign "a throwaway key against the real fingerprint" "says $(cat "$repo/config/release/signing-cert.sha256")" sign release "$password"
+mv "$work/test-cert.sha256" config/release/signing-cert.sha256
 refuses_to_sign "a broken keystore secret" "valid base64" \
   env RELEASE_KEYSTORE_BASE64='%%%' RELEASE_KEYSTORE_PASSWORD="$password" \
   "$repo/scripts/sign-apk.sh" "$work/unsigned.apk" "$signed"
