@@ -1,0 +1,139 @@
+# Builds, signs and publishes a release when a version tag is pushed. The steps
+# for the owner, and the one-time setup this needs, are in RELEASING.md.
+#
+# Only `sign` can reach the signing key. It waits for a maintainer's approval
+# through the `release` environment, and runs no Gradle and no third-party build
+# code. Nothing is restored from a cache, so a release holds nothing that
+# another run stored.
+
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v[0-9]+.[0-9]+.[0-9]+'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  check:
+    name: Check
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4.4.0
+        with:
+          # The script compares the tag with main's history.
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: gradle/actions/wrapper-validation@v6.4.1
+      - name: Tag, version, changelog and certificate fingerprint
+        env:
+          TAG: ${{ github.ref_name }}
+        run: scripts/check-release.sh "$TAG"
+      - uses: actions/setup-java@v4.9.1
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Format, static analysis, lint and tests
+        run: ./gradlew check
+
+  build:
+    name: Build unsigned
+    needs: check
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4.4.0
+        with:
+          persist-credentials: false
+      - uses: gradle/actions/wrapper-validation@v6.4.1
+      - uses: actions/setup-java@v4.9.1
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: assembleRelease
+        run: ./gradlew assembleRelease
+      - uses: actions/upload-artifact@v7.0.2
+        with:
+          name: unsigned
+          path: app/build/outputs/apk/release/app-release-unsigned.apk
+          if-no-files-found: error
+          # GitHub gives up on an approval after 30 days.
+          retention-days: 30
+          overwrite: true
+
+  sign:
+    name: Sign
+    needs: build
+    runs-on: ubuntu-latest
+    environment: release
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      id-token: write
+      attestations: write
+    steps:
+      - uses: actions/checkout@v4.4.0
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v8.0.2
+        with:
+          name: unsigned
+          path: unsigned
+      - name: Align, sign and verify
+        env:
+          RELEASE_KEYSTORE_BASE64: ${{ secrets.RELEASE_KEYSTORE_BASE64 }}
+          RELEASE_KEYSTORE_PASSWORD: ${{ secrets.RELEASE_KEYSTORE_PASSWORD }}
+        run: scripts/sign-apk.sh unsigned/app-release-unsigned.apk signed/PlainTube.apk
+      # The script deletes the keystore itself. This covers a script that was killed.
+      - name: Delete the keystore
+        if: always()
+        run: rm -rf "$RUNNER_TEMP"/release-signing.*
+      - name: Write update.json
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          scripts/update-json.sh signed/PlainTube.apk "$TAG" > signed/update.json
+          cat signed/update.json
+      - uses: actions/attest@v4.2.2
+        with:
+          subject-path: |
+            signed/PlainTube.apk
+            signed/update.json
+      - uses: actions/upload-artifact@v7.0.2
+        with:
+          name: signed
+          path: |
+            signed/PlainTube.apk
+            signed/update.json
+          if-no-files-found: error
+          retention-days: 30
+          overwrite: true
+
+  publish:
+    name: Publish
+    needs: sign
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4.4.0
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v8.0.2
+        with:
+          name: signed
+          path: signed
+      - name: Publish as the latest release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ github.ref_name }}
+        run: scripts/publish-release.sh "$TAG" signed
