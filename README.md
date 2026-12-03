@@ -16,6 +16,7 @@ PlainTube works with YouTube. It uses YouTube API Services and is not affiliated
 - **Your folders.** Channels live in folders you name, such as Kitchen, Code or Wind down, in the order you drag them into. Play a folder, or browse its newest videos. A channel can be hidden and brought back, and a new one added from its channel link.
 - **YouTube's own player.** Videos play in the official embedded player, with its controls and its ads, never smaller than YouTube allows inside the app. It docks while you browse and pauses when it is out of sight. On Android 12 and later, leaving the app moves the video to picture-in-picture. You can turn this off in settings.
 - **A queue that stays.** Add videos from the channel's and folder's lists under the player, or from any video's menu with Play next and Play last. Drag them into order. Tapping another video adds it to the end, closing the app keeps the queue, and only Clear empties it. One tap saves it as a playlist. It moves on only while the player is on screen.
+- **Back up and restore.** Save your channels, folders, pinned videos and playlists to one file, wherever the file picker can save. On a new phone, "Restore a backup" on the first screen brings them back without a Takeout import. A review page shows what is new and what is already there before anything is written, and nothing is removed or overwritten. Hidden channels stay hidden.
 - **The YouTube app is one tap away.** A video, the queue or a playlist opens in the YouTube app in the same order, up to 50 videos at a time. Premium features such as background play work there. The list is not saved to your YouTube account.
 
 These limits are PlainTube's choice, not YouTube's. The YouTube app has the full experience.
@@ -27,6 +28,12 @@ PlainTube has no server and no API key. To find new videos it reads each followe
 Checking is kept light: 3 channels at a time with short random pauses and a longer rest every 50, at most 300 channels each time the app opens and 2,500 requests a day. A channel that fails waits longer after each failure, up to a day. If YouTube answers 403 or 429, checking stops and waits at least an hour, doubling with each refusal in a row up to a day, or as long as YouTube's Retry-After asks; that pause is saved, so restarting the app does not lift it. While the phone is offline, checking waits for the connection instead of counting failures. A feed that lists exactly what it did last time writes nothing to the library.
 
 This feed is public but not documented as part of YouTube API Services.
+
+## Backup files
+
+A backup is a plain JSON file named `plaintube-backup-<date>.json`. It holds the channels you follow with their names, your folders, and the IDs of pinned and playlist videos. Video titles are not in it, so some older videos may show no title after a restore; they still play. History, watch positions, the queue and settings are not in it either. PlainTube reads its own version of the format and every older one, and refuses a newer one instead of restoring part of it. The file is not encrypted, so anyone who gets it can read your channel list.
+
+When a folder or playlist of the same name is already on the phone, the review page offers Combine, the default, or Keep both. Restoring the same file again with Combine adds nothing.
 
 ## Privacy
 
