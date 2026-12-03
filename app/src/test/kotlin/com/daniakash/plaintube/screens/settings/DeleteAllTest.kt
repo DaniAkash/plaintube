@@ -23,6 +23,8 @@ import com.daniakash.plaintube.testing.currentUpdates
 import com.daniakash.plaintube.testing.endApp
 import com.daniakash.plaintube.testing.hasRole
 import com.daniakash.plaintube.testing.isHeading
+import com.daniakash.plaintube.testing.opened
+import com.daniakash.plaintube.testing.sampleBackup
 import com.daniakash.plaintube.testing.seedCreators
 import com.daniakash.plaintube.testing.seedFolders
 import com.daniakash.plaintube.testing.seedVideo
@@ -80,6 +82,7 @@ class DeleteAllTest {
             laterAt = 1,
           ),
         )
+    graph.restoreDraft.value = opened(sampleBackup("v2.json"))
     graph.seedCreators("Alpha")
     graph.seedFolders("Code")
     graph.seedVideo("a1aaaaaaaaa", "Rockets", "UCtest0", at = 1, seconds = 60)
@@ -123,6 +126,7 @@ class DeleteAllTest {
     }
     compose.awaitSavedQueue(graph) { it == null }
     assertNull(graph.queue.queue.value)
+    assertNull(graph.restoreDraft.value)
     assertEquals(AppSettings(), graph.currentSettings())
     assertEquals(UpdateState(), graph.currentUpdates())
     assertEquals(listOf("http", "images", "web"), cleared)

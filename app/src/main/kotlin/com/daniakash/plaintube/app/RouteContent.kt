@@ -24,6 +24,8 @@ import com.daniakash.plaintube.screens.namefolders.NameFoldersRoute
 import com.daniakash.plaintube.screens.playlist.PlaylistRoute
 import com.daniakash.plaintube.screens.playlistedit.PlaylistEditRoute
 import com.daniakash.plaintube.screens.playlists.PlaylistsRoute
+import com.daniakash.plaintube.screens.restore.RestorePickRoute
+import com.daniakash.plaintube.screens.restore.RestorePreviewRoute
 import com.daniakash.plaintube.screens.search.SearchRoute
 import com.daniakash.plaintube.screens.settings.SettingsRoute
 import com.daniakash.plaintube.screens.sort.SortCreatorsRoute
@@ -57,6 +59,8 @@ private fun OnboardingContent(route: Route, nav: Navigator) {
     ImportPreview -> ImportPreviewRoute(nav)
     NameFolders -> NameFoldersRoute(nav)
     SortCreators -> SortCreatorsRoute(nav)
+    RestorePick -> RestorePickRoute(nav)
+    RestorePreview -> RestorePreviewRoute(nav)
     else -> PlaceholderRoute(route, nav, onFinishOnboarding = rememberFinishOnboarding(nav))
   }
 }

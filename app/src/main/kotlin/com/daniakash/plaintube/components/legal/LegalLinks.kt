@@ -47,9 +47,9 @@ fun LegalLinks(onOpen: (LegalDoc) -> Unit, modifier: Modifier = Modifier) {
   }
 }
 
-/** A tappable row with a soft icon tile, a title and an optional detail line. */
+/** A tappable row with a soft icon tile, a title and an optional detail of up to [detailLines] lines. */
 @Composable
-fun LinkTile(icon: ImageVector, title: String, detail: String?, onClick: () -> Unit) {
+fun LinkTile(icon: ImageVector, title: String, detail: String?, detailLines: Int = 1, onClick: () -> Unit) {
   val colors = plainTubeColors
   Row(
     Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onClick).padding(vertical = 10.dp),
@@ -66,7 +66,7 @@ fun LinkTile(icon: ImageVector, title: String, detail: String?, onClick: () -> U
           detail,
           style = MaterialTheme.typography.bodySmall,
           color = colors.muted,
-          maxLines = 1,
+          maxLines = detailLines,
           overflow = TextOverflow.Ellipsis,
         )
       }

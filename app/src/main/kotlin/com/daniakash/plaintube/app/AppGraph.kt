@@ -8,6 +8,7 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import com.daniakash.plaintube.modules.data.DeviceStores
+import com.daniakash.plaintube.modules.data.OpenedBackup
 import com.daniakash.plaintube.modules.db.PlainTubeDatabase
 import com.daniakash.plaintube.modules.feeds.FeedRefresher
 import com.daniakash.plaintube.modules.feeds.NoFeedRefresh
@@ -20,15 +21,16 @@ import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.flow.MutableStateFlow
 
 /**
- * What screens need from outside Compose: the library, the settings store, an import in progress, feeds, the caches
- * kept beside them and PlainTube's own updates. [queue] is the one queue of the process. [screenDrawn] turns true once
- * the first screen is on the display.
+ * What screens need from outside Compose: the library, the settings store, an import or a restore in progress, feeds,
+ * the caches kept beside them and PlainTube's own updates. [queue] is the one queue of the process. [screenDrawn] turns
+ * true once the first screen is on the display.
  */
 data class AppGraph(
   val library: PlainTubeDatabase,
   val settings: DataStore<Preferences>,
   val queue: SavedQueue = savedQueue(MainScope(), library),
   val importDraft: MutableState<ImportDraft?> = mutableStateOf(null),
+  val restoreDraft: MutableState<OpenedBackup?> = mutableStateOf(null),
   val feeds: FeedRefresher = NoFeedRefresh,
   val stores: DeviceStores = DeviceStores(),
   val updates: UpdateChecker = NoUpdateChecks,

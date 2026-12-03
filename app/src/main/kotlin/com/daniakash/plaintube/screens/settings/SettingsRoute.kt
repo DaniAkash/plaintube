@@ -16,6 +16,7 @@ import com.daniakash.plaintube.app.AppGraph
 import com.daniakash.plaintube.app.ImportPick
 import com.daniakash.plaintube.app.LocalStopPlayback
 import com.daniakash.plaintube.app.Navigator
+import com.daniakash.plaintube.app.RestorePick
 import com.daniakash.plaintube.app.Welcome
 import com.daniakash.plaintube.app.appGraph
 import com.daniakash.plaintube.components.feedback.LocalSnackbars
@@ -24,22 +25,16 @@ import com.daniakash.plaintube.components.legal.LegalSheet
 import com.daniakash.plaintube.components.sheets.LocalSheets
 import com.daniakash.plaintube.components.sheets.Sheets
 import com.daniakash.plaintube.components.updates.showUpdate
-import com.daniakash.plaintube.modules.data.BackupProblem
-import com.daniakash.plaintube.modules.data.RestorePlan
-import com.daniakash.plaintube.modules.data.SameNames
-import com.daniakash.plaintube.modules.data.applyRestore
 import com.daniakash.plaintube.modules.data.backupFileName
 import com.daniakash.plaintube.modules.data.deleteAllData
 import com.daniakash.plaintube.modules.data.encodeBackup
 import com.daniakash.plaintube.modules.data.exportBackup
-import com.daniakash.plaintube.modules.data.readBackup
 import com.daniakash.plaintube.modules.pip.canOfferPip
 import com.daniakash.plaintube.modules.settings.AppSettings
 import com.daniakash.plaintube.modules.settings.appSettings
 import com.daniakash.plaintube.modules.settings.updateSettings
 import com.daniakash.plaintube.screens.home.forgetHomeTabs
 import com.daniakash.plaintube.screens.importing.displayName
-import com.daniakash.plaintube.ui.format.plural
 import java.io.IOException
 import java.time.LocalDate
 import kotlinx.coroutines.CoroutineScope
@@ -67,13 +62,9 @@ fun SettingsRoute(nav: Navigator) {
   val stopPlayback = LocalStopPlayback.current
   val scope = rememberCoroutineScope()
   val settings by remember(store) { store.appSettings() }.collectAsStateWithLifecycle(null)
-  val exporter =
+  val saver =
     rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument(JSON)) { uri ->
-      uri?.let { scope.exportTo(context, graph, it, snackbars) }
-    }
-  val importer =
-    rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-      uri?.let { scope.importFrom(context, graph, it, snackbars) }
+      uri?.let { scope.backUpTo(context, graph, it, snackbars) }
     }
   val activity = LocalActivity.current
   val pipOffered = remember(activity) { activity != null && canOfferPip(activity) }
@@ -100,14 +91,15 @@ fun SettingsRoute(nav: Navigator) {
       onAutoCheck = graph.updates.setAutoCheck,
       onReimport = { nav.go(ImportPick) },
       onOpenLegal = { doc -> sheets.open { LegalSheet(doc, onClose = sheets.close) } },
-      onExport = { exporter.launch(backupFileName(LocalDate.now())) },
-      onImportBackup = { importer.launch(arrayOf(JSON, "text/plain", "application/octet-stream")) },
+      onBackUp = { saver.launch(backupFileName(LocalDate.now())) },
+      onRestore = { nav.go(RestorePick) },
       onDeleteAll = {
         sheets.confirmDeleteAll {
           stopPlayback()
           graph.feeds.pause()
           graph.updates.stop()
           graph.importDraft.value = null
+          graph.restoreDraft.value = null
           scope.launch {
             deleteAllData(graph.library, graph.settings, graph.stores, context)
             forgetHomeTabs(graph.library)
@@ -130,7 +122,7 @@ private fun Sheets.confirmDeleteAll(onDelete: () -> Unit) = open {
   )
 }
 
-private fun CoroutineScope.exportTo(context: Context, graph: AppGraph, uri: Uri, snackbars: Snackbars) = launch {
+private fun CoroutineScope.backUpTo(context: Context, graph: AppGraph, uri: Uri, snackbars: Snackbars) = launch {
   val saved = withContext(Dispatchers.IO) { saveBackup(context, graph, uri) }
   snackbars.show(if (saved != null) "Saved $saved" else "Couldn't save the backup", null)
 }
@@ -148,36 +140,3 @@ private suspend fun saveBackup(context: Context, graph: AppGraph, uri: Uri): Str
   } catch (_: SecurityException) {
     null
   }
-
-private fun problemText(problem: BackupProblem?): String =
-  when (problem) {
-    BackupProblem.NewerApp -> "This backup was made by a newer PlainTube. Update the app, then try again."
-    BackupProblem.TooLarge -> "This file is too large to be a PlainTube backup."
-    BackupProblem.Unreadable -> "PlainTube couldn't read this file. Choose it again."
-    else -> "This isn't a PlainTube backup, or the file is damaged."
-  }
-
-/** Counts only what the restore added something to. */
-private fun restoredText(plan: RestorePlan): String {
-  val folders = plan.folders.count { it.changes }
-  val playlists = plan.playlists.count { it.changes }
-  return when {
-    plan.changesNothing -> "Nothing new to add"
-    folders + playlists == 0 -> "Restored ${plural(plan.newChannels.size, "channel")}"
-    else -> "Restored ${plural(folders, "folder")} and ${plural(playlists, "playlist")}"
-  }
-}
-
-private fun CoroutineScope.importFrom(context: Context, graph: AppGraph, uri: Uri, snackbars: Snackbars) = launch {
-  val reading = withContext(Dispatchers.IO) { readBackup { context.contentResolver.openInputStream(uri) } }
-  val opened = reading.opened
-  if (opened == null) {
-    snackbars.show(problemText(reading.problem), null)
-  } else {
-    val added =
-      withContext(Dispatchers.IO) {
-        graph.library.applyRestore(opened.backup, SameNames.Combine, System.currentTimeMillis())
-      }
-    snackbars.show(restoredText(added), null)
-  }
-}

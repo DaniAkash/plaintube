@@ -61,14 +61,15 @@ private const val TILE_TILT = 5f
 @Composable
 fun CountTiles(summary: TakeoutSummary) {
   Row(Modifier.padding(top = 14.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-    Tile(summary.creators.size, if (summary.creators.size == 1) "channel" else "channels", Modifier.weight(1f))
-    Tile(summary.playlists.size, if (summary.playlists.size == 1) "playlist" else "playlists", Modifier.weight(1f))
-    Tile(summary.history.size, "watched", Modifier.weight(1f))
+    CountTile(summary.creators.size, if (summary.creators.size == 1) "channel" else "channels", Modifier.weight(1f))
+    CountTile(summary.playlists.size, if (summary.playlists.size == 1) "playlist" else "playlists", Modifier.weight(1f))
+    CountTile(summary.history.size, "watched", Modifier.weight(1f))
   }
 }
 
+/** A number with its name under it, on a card tipped back a little. */
 @Composable
-private fun Tile(count: Int, label: String, modifier: Modifier) {
+fun CountTile(count: Int, label: String, modifier: Modifier) {
   val colors = plainTubeColors
   Column(
     modifier
@@ -206,15 +207,22 @@ fun EmptyNote(text: String) {
 /** What was not imported, with a count per reason; nothing when nothing was left out. */
 @Composable
 fun LeftOutBox(left: LeftOut) {
-  val colors = plainTubeColors
-  val reasons =
+  LeftOutCard(
+    "Not imported",
     listOf(
-        left.shorts to "Shorts",
-        left.ads to "Ads",
-        left.removed to "Removed videos",
-        left.outside to "Channels you don't follow",
-      )
-      .filter { it.first > 0 }
+      left.shorts to "Shorts",
+      left.ads to "Ads",
+      left.removed to "Removed videos",
+      left.outside to "Channels you don't follow",
+    ),
+  )
+}
+
+/** A card with a [title] and each reason that counts anything; nothing when none does. */
+@Composable
+fun LeftOutCard(title: String, counts: List<Pair<Int, String>>) {
+  val colors = plainTubeColors
+  val reasons = counts.filter { it.first > 0 }
   if (reasons.isEmpty()) return
   Column(
     Modifier.padding(top = 14.dp)
@@ -224,7 +232,7 @@ fun LeftOutBox(left: LeftOut) {
       .padding(13.dp),
     verticalArrangement = Arrangement.spacedBy(6.dp),
   ) {
-    Text("Not imported", style = MaterialTheme.typography.labelMedium, color = colors.text)
+    Text(title, style = MaterialTheme.typography.labelMedium, color = colors.text)
     reasons.forEach { (count, reason) ->
       Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         Text(reason, style = MaterialTheme.typography.bodySmall, color = colors.muted, modifier = Modifier.weight(1f))
