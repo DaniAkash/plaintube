@@ -1,0 +1,53 @@
+---
+// Built only by scripts/share-images.ts, which adds a route for it. The published site has no such page.
+import '@/styles/base.css';
+import '@/styles/site.css';
+import './share-image.css';
+import Lockup from '@/../../brand/lockup/plaintube-lockup.svg';
+import Sheet from '@/../../brand/mark/plaintube-mark-sheet.svg';
+import SystemScreen from '@/components/SystemScreen.astro';
+import ThumbSprite from '@/components/ThumbSprite.astro';
+import { INDEXED_PAGES, type ShareImage } from '@/data/pages';
+import DrawnScreen from '@/screens/home/DrawnScreen.astro';
+
+export function getStaticPaths() {
+  return INDEXED_PAGES.map(({ share }) => ({
+    params: { name: share.path.slice('/share/'.length, -'.png'.length) },
+    props: { share },
+  }));
+}
+
+interface Props {
+  share: ShareImage;
+}
+
+const { title, art } = Astro.props.share;
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>{title}</title>
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+  </head>
+  <body class="share">
+    <ThumbSprite />
+    <div class="share-words">
+      <Lockup viewBox="32.6 32.6 326.8 95.8" width={293} height={86} />
+      <h1 class:list={{ long: title.length > 30 }}>{title}</h1>
+      <p>plaintube.app</p>
+    </div>
+    <div class="share-art">
+      {art === 'sheet' && <Sheet viewBox="310 280 404 464" width={370} height={425} />}
+      {art === 'android-setting' && <SystemScreen title="Install unknown apps" option="Your browser" position="first" />}
+      {
+        art !== 'sheet' && art !== 'android-setting' && (
+          <div class="phone">
+            <DrawnScreen screen={art} />
+          </div>
+        )
+      }
+    </div>
+  </body>
+</html>

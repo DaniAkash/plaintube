@@ -1,0 +1,57 @@
+/* One layout for every share image, 1200x630. Link previews ignore a reader's theme, so it is always light. */
+:root:has(.share) {
+  color-scheme: light;
+}
+.share {
+  display: grid;
+  grid-template-columns: 620px 480px;
+  gap: 20px;
+  width: 1200px;
+  height: 630px;
+  padding: 24px 24px 24px 56px;
+  overflow: hidden;
+}
+.share-words {
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  padding: 32px 0 28px;
+}
+.share-words h1 {
+  align-self: center;
+  font-size: 100px;
+  font-weight: 800;
+  letter-spacing: -0.035em;
+  line-height: 0.96;
+}
+.share-words h1.long {
+  font-size: 88px;
+}
+.share-words p {
+  font: 600 34px/1 var(--body);
+  color: var(--muted);
+}
+.share-art {
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  border-radius: 36px;
+  background: linear-gradient(165deg, var(--blueberry-light), var(--blueberry-deep));
+  overflow: hidden;
+}
+.share-art > svg {
+  align-self: center;
+  height: 582px;
+  width: 340px;
+}
+.share-art .phone {
+  width: 320px;
+  height: 660px;
+  margin-top: 44px;
+  zoom: 1.2;
+}
+.share-art .phone-note {
+  display: none;
+}
+.share-art .sys {
+  align-content: start;
+}

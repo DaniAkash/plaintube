@@ -17,6 +17,13 @@ function fileFor(path: string): string {
   return path === '/' ? 'index.html' : `${path.slice(1)}.html`;
 }
 
+function pngSize(path: string): [width: number, height: number] {
+  const file = readFileSync(join(sites.released, path));
+  expect(file.subarray(0, 8).toString('latin1'), path).toBe('\x89PNG\r\n\x1a\n');
+  expect(file.length, path).toBeLessThan(300 * 1024);
+  return [file.readUInt32BE(16), file.readUInt32BE(20)];
+}
+
 /** Draws the page's QR code into pixels and reads it the way a camera app would. */
 function readQrCode(page: string): string | undefined {
   const svg = /<svg[^>]*class="qr"[^>]*viewBox="0 0 (\d+) \d+"[^>]*>\s*<path d="([^"]+)"/.exec(page);
@@ -114,6 +121,24 @@ describe('search tags', () => {
       'Sitemap: https://plaintube.app/sitemap.xml',
     );
     expect(readPage(sites['coming-soon'], '404.html')).toContain('noindex');
+  });
+});
+
+describe('share images', () => {
+  test('each page has its own, a 1200x630 PNG under 300 KB at its absolute address', () => {
+    const paths = INDEXED_PAGES.map(({ path }) => {
+      const page = readPage(sites.released, fileFor(path));
+      const [url = ''] = attributes(page, 'meta[property="og:image"]', 'content');
+      expect(attributes(page, 'meta[name="twitter:image"]', 'content')).toEqual([url]);
+      expect(url).toMatch(/^https:\/\/plaintube\.app\/share\/[a-z]+\.png$/);
+      return new URL(url).pathname;
+    });
+    expect(new Set(paths).size).toBe(INDEXED_PAGES.length);
+    for (const path of paths) expect(pngSize(path), path).toEqual([1200, 630]);
+  });
+
+  test('the first share image still answers, because links to it are out there', () => {
+    expect(pngSize('/social-image.png')).toEqual([1200, 630]);
   });
 });
 

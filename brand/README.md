@@ -64,6 +64,8 @@ Bricolage Grotesque Bold for the wordmark, at the app's own tracking of -0.02em,
 
 The two headers are transparent, so they sit on whatever background GitHub is using rather than on a band of their own. They are exported at twice the width the README asks for, so they stay sharp on a high-density screen.
 
+The website's share images, one for each page, are in `website/public/share/`. `bun run share-images` in `website/` draws them from the page titles, the lockup, the sheet and the site's own drawings of the app.
+
 ## Using the header in the README
 
 ```html

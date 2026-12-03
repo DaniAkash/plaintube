@@ -8,6 +8,7 @@
     "build": "astro check && astro build",
     "preview": "wrangler dev --ip 127.0.0.1",
     "test": "bun test",
+    "share-images": "bun scripts/share-images.ts",
     "check": "bun run build && bun run test"
   },
   "devDependencies": {
