@@ -2,6 +2,7 @@
 import { APP } from '@/data/app';
 import { AUTHOR, ISSUES_URL, REPO_URL } from '@/data/links';
 import { gitHubFileUrl } from '@/modules/documents/documents';
+import GitHubMark from './GitHubMark.astro';
 import Logo from './Logo.astro';
 
 const links = [
@@ -20,7 +21,18 @@ const links = [
 <footer class="foot">
   <Logo />
   <nav aria-label="Project links">
-    <ul>{links.map(({ href, label }) => <li><a href={href}>{label}</a></li>)}</ul>
+    <ul>
+      {
+        links.map(({ href, label }) => (
+          <li>
+            <a href={href}>
+              {href === REPO_URL && <GitHubMark />}
+              {label}
+            </a>
+          </li>
+        ))
+      }
+    </ul>
   </nav>
   <div class="madeby">
     <p>Made by <a href={AUTHOR.url} rel="author">{AUTHOR.name}</a>. © 2026</p>

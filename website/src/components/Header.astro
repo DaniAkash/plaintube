@@ -1,5 +1,6 @@
 ---
 import { REPO_URL } from '@/data/links';
+import GitHubMark from './GitHubMark.astro';
 import Logo from './Logo.astro';
 
 const path = Astro.url.pathname.replace(/\.html$/, '');
@@ -19,7 +20,8 @@ const links = [
         links.map(({ href, label, wide }) => (
           <li class={wide ? 'wide' : undefined}>
             <a href={href} aria-current={href === path ? 'page' : undefined}>
-              {label}
+              {href === REPO_URL && <GitHubMark />}
+              <span class={href === REPO_URL ? 'gh-label' : undefined}>{label}</span>
             </a>
           </li>
         ))

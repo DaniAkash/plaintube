@@ -219,6 +219,33 @@ a:hover {
   min-height: 44px;
   font-weight: 600;
 }
+.gh {
+  flex: none;
+  width: 1.15em;
+  height: 1.15em;
+  margin-right: 0.5em;
+}
+/* Small phones have no room for the words beside the logo. The link keeps its name for screen readers. */
+@media (max-width: 419px) {
+  .nav a:has(.gh) {
+    justify-content: center;
+    min-width: 44px;
+    padding: 0 11px;
+  }
+  .nav .gh {
+    width: 22px;
+    height: 22px;
+    margin: 0;
+  }
+  .gh-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
 .ico {
   width: 1.25em;
   height: 1.25em;
