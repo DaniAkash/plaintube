@@ -7,7 +7,8 @@
 #   Repo Settings → Environments → New environment → name `ci-approval`
 #   → enable "Required reviewers" → add yourself → save.
 #
-# Local parity: `./gradlew check assembleDebug` runs every job below.
+# Local parity: `./gradlew check assembleDebug` and `scripts/tests/run.sh` run
+# every job below.
 
 name: CI
 
@@ -140,3 +141,16 @@ jobs:
             ${{ runner.os }}-gradle-
       - name: assembleDebug
         run: ./gradlew assembleDebug
+
+  release-scripts:
+    name: Release scripts
+    needs: approve
+    if: always() && (needs.approve.result == 'success' || needs.approve.result == 'skipped')
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4.4.0
+        with:
+          persist-credentials: false
+      - name: Release script tests
+        run: scripts/tests/run.sh

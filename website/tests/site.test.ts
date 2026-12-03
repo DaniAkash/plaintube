@@ -153,6 +153,17 @@ describe('the download', () => {
   });
 });
 
+test.each([
+  ['coming-soon', 'Releases will be signed with this certificate.'],
+  ['released', 'Releases are signed with this certificate.'],
+] as const)('%s: the install page shows the repository’s certificate fingerprint', (state, sentence) => {
+  const file = readFileSync(join(import.meta.dir, '../../config/release/signing-cert.sha256'), 'utf8');
+  const page = readPage(sites[state], 'install.html');
+  const shown = /\b([0-9A-F]{2}:){31}[0-9A-F]{2}\b/.exec(textOf(page))?.[0] ?? '';
+  expect(`${shown.replaceAll(':', '').toLowerCase()}\n`).toBe(file);
+  expect(textOf(page)).toContain(sentence);
+});
+
 test('the fonts and icons ship with their licenses', () => {
   for (const name of ['BricolageGrotesque-OFL', 'InstrumentSans-OFL', 'DMMono-OFL', 'Lucide-LICENSE']) {
     const copy = readFileSync(join(sites.released, 'licenses', `${name}.txt`), 'utf8');

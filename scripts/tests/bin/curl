@@ -1,0 +1,19 @@
+#!/usr/bin/env bash
+# Stands in for curl: answers with LATEST_STATUS and LATEST_BODY, or fails like a lost connection. Asked for the page of
+# the latest release, it prints LATEST_PAGE, where GitHub would redirect to. By default that means no release.
+set -euo pipefail
+[ "$LATEST_STATUS" != offline ] || exit 6
+for arg in "$@"; do
+  case $arg in
+    https://github.com/*/releases/latest)
+      [ "${LATEST_PAGE:-}" != offline ] || exit 6
+      printf '%s' "${LATEST_PAGE-${arg%/latest}}"
+      exit 0
+      ;;
+  esac
+done
+while [ $# -gt 0 ]; do
+  if [ "$1" = --output ]; then printf '%s' "${LATEST_BODY:-}" >"$2"; fi
+  shift
+done
+printf '%s' "$LATEST_STATUS"

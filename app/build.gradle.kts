@@ -25,6 +25,12 @@ android {
     }
   }
 
+  // Google Play's encrypted list of dependencies. Nobody else can read it, and it has no use outside Play.
+  dependenciesInfo {
+    includeInApk = false
+    includeInBundle = false
+  }
+
   buildFeatures { compose = true }
 
   testOptions { unitTests.isIncludeAndroidResources = true }

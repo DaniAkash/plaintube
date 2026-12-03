@@ -1,8 +1,9 @@
 import { beforeAll, describe, expect, test } from 'bun:test';
-import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
+import { CERTIFICATE_FILE, certificateFingerprint } from '../src/modules/certificate/certificate.ts';
 import { readRepoFile, splitMarkdownTitle } from '../src/modules/documents/documents.loader.ts';
 import { REPO_DOCUMENTS, toSitePath } from '../src/modules/documents/documents.ts';
 import { attributes, buildSite, readPage, textOf } from './built-site.ts';
@@ -89,5 +90,14 @@ describe('a broken repository file stops the build', () => {
   test('when it has no title or no text', () => {
     expect(() => splitMarkdownTitle('No title here.', 'TERMS.md')).toThrow('must start with');
     expect(() => splitMarkdownTitle('# Title\n\n', 'TERMS.md')).toThrow('no text');
+  });
+
+  test('when the certificate fingerprint is missing or malformed', () => {
+    expect(() => certificateFingerprint(root)).toThrow(`${CERTIFICATE_FILE} is missing`);
+    mkdirSync(new URL('config/release/', root), { recursive: true });
+    for (const text of ['TODO', 'a'.repeat(63), 'A'.repeat(64), `${'a'.repeat(64)}\n\n`, 'ab:'.repeat(32)]) {
+      writeFileSync(new URL(CERTIFICATE_FILE, root), text);
+      expect(() => certificateFingerprint(root)).toThrow('64 lowercase hexadecimal characters');
+    }
   });
 });

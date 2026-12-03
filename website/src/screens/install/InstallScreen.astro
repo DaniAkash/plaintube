@@ -8,6 +8,7 @@ import SystemScreen from '@/components/SystemScreen.astro';
 import { RELEASE_TEXT } from '@/data/home';
 import { INSTALL_PAGE } from '@/data/pages';
 import { RELEASE_STATE } from '@/data/release';
+import { certificateFingerprint } from '@/modules/certificate/certificate';
 ---
 
 <BaseLayout page={INSTALL_PAGE}>
@@ -58,6 +59,9 @@ import { RELEASE_STATE } from '@/data/release';
       <h2 id="ck-h">How to check your download</h2>
       <p>{RELEASE_TEXT[RELEASE_STATE].signing} Once you have the file, run this with GitHub’s command line tool:</p>
       <pre class="code">gh attestation verify PlainTube.apk -R DaniAkash/plaintube</pre>
+      <p>{RELEASE_TEXT[RELEASE_STATE].certificate} This is its SHA-256 fingerprint:</p>
+      <pre class="code fingerprint">{certificateFingerprint()}</pre>
+      <p>To compare it, run <code>apksigner verify --print-certs PlainTube.apk</code> from the Android SDK’s build tools. It shows the same characters in lowercase, without colons.</p>
     </div>
   </section>
 
