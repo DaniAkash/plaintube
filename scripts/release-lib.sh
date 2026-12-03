@@ -37,16 +37,29 @@ expected_certificate() {
   tr -d '\n' <"$CERTIFICATE_FILE"
 }
 
+# Fails unless GitHub has no release at all. It redirects the latest release to its tag, or to the list without one.
+no_release_yet() {
+  local releases=$1 page
+  page=$(curl --silent --show-error --proto '=https' --retry 3 --max-time 30 \
+    --output /dev/null --write-out '%{redirect_url}' "$releases/latest") || die "Could not read $releases/latest."
+  case $page in
+    "$releases") ;;
+    "$releases/tag/"*) die "The latest release, ${page##*/}, has no update.json." ;;
+    *) die "Could not tell whether there is a release: GitHub pointed to \"$page\"." ;;
+  esac
+}
+
 # The versionCode in the latest release's update.json, or 0 when there is no release.
 latest_version_code() {
-  local url="https://github.com/${GITHUB_REPOSITORY:-DaniAkash/plaintube}/releases/latest/download/update.json"
+  local releases="https://github.com/${GITHUB_REPOSITORY:-DaniAkash/plaintube}/releases"
+  local url="$releases/latest/download/update.json"
   local file status code
   file=$(mktemp)
   status=$(curl --silent --show-error --location --proto '=https' --retry 3 --max-time 30 \
     --output "$file" --write-out '%{http_code}' "$url") || { rm -f "$file"; die "Could not read $url."; }
   case $status in
     200) code=$(jq -er '.versionCode | select(type == "number" and . > 0 and . == floor)' "$file" 2>/dev/null) || code= ;;
-    404) code=0 ;;
+    404) rm -f "$file"; no_release_yet "$releases"; code=0 ;;
     *) rm -f "$file"; die "GitHub answered $status for $url." ;;
   esac
   rm -f "$file"

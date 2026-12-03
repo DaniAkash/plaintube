@@ -86,6 +86,12 @@ export LATEST_STATUS=200 LATEST_BODY='{"versionCode": 1}'
 new_repo
 succeeds "accepts a good release" check
 LATEST_STATUS=404 succeeds "accepts the first release" check
+LATEST_STATUS=404 LATEST_PAGE=https://github.com/DaniAkash/plaintube/releases/tag/v0.1.0 \
+  refuses "refuses when the latest release has no update.json" "has no update.json" check
+for page in "" https://example.com/; do
+  LATEST_STATUS=404 LATEST_PAGE=$page refuses "stops when GitHub points to '$page'" "Could not tell" check
+done
+LATEST_STATUS=404 LATEST_PAGE=offline refuses "stops when that cannot be read" "Could not read" check
 git -c user.name=Test -c user.email=test@example.com tag -f -a -m "0.2.0" v0.2.0 >/dev/null
 succeeds "accepts an annotated tag" check
 commit "later" && git update-ref refs/remotes/origin/main HEAD && git checkout --quiet v0.2.0
