@@ -44,7 +44,31 @@ You need JDK 21 and the Android SDK (compile SDK 37). Then:
 
 ## Releases
 
-Releases will be published on this repository's [GitHub Releases page](https://github.com/DaniAkash/plaintube/releases). The mark, wordmark, lockups and store images are in [`brand/`](brand/README.md), and the launcher icon itself is three vector drawables in `app/src/main/res/`. Changes are listed in [CHANGELOG.md](CHANGELOG.md).
+PlainTube is released on this repository's [GitHub Releases page](https://github.com/DaniAkash/plaintube/releases). When that page is empty, there is no release yet. Each release has two files: `PlainTube.apk`, and `update.json`, the small file the app reads to see whether there is a newer version.
+
+Releases are made by [`release.yml`](.github/workflows/release.yml) when a version tag is pushed. GitHub runs the checks and builds an unsigned APK from the tagged commit without access to the signing key. A separate job then waits for the maintainer's approval, signs the APK, compares its certificate with the one this repository expects, and records on GitHub where both files came from.
+
+To check a downloaded release with [GitHub's command line tool](https://cli.github.com/):
+
+```sh
+gh attestation verify PlainTube.apk -R DaniAkash/plaintube
+```
+
+Releases are signed with the certificate that has this SHA-256 fingerprint:
+
+```
+0F:90:5D:E7:0A:F2:FC:5B:36:AC:BC:EB:B2:D5:CB:A8:AB:E7:6C:9A:16:17:D3:39:E0:BD:D3:4C:8C:4D:FE:5F
+```
+
+Compare it with your download's, using `apksigner` from the Android SDK's build tools. It shows the same characters in lowercase, without colons, as "certificate SHA-256 digest":
+
+```sh
+apksigner verify --print-certs PlainTube.apk
+```
+
+The workflow reads the fingerprint from [`config/release/signing-cert.sha256`](config/release/signing-cert.sha256) and publishes nothing that is signed with another certificate.
+
+The maintainer's steps are in [RELEASING.md](RELEASING.md) and changes are listed in [CHANGELOG.md](CHANGELOG.md). The mark, wordmark, lockups and store images are in [`brand/`](brand/README.md), and the launcher icon itself is three vector drawables in `app/src/main/res/`.
 
 ## Contributing
 
