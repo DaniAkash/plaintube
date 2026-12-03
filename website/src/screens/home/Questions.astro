@@ -1,0 +1,14 @@
+---
+import Faq from '@/components/Faq.astro';
+import { RELEASE_TEXT } from '@/data/home';
+import { RELEASE_STATE } from '@/data/release';
+---
+
+<section class="sec wrap" id="questions" aria-labelledby="q-h">
+  <h2 class="h" id="q-h">Questions</h2>
+  <div class="faq">
+    <Faq question="Why isn’t PlainTube on the Play Store?" open>{RELEASE_TEXT[RELEASE_STATE].playStore}</Faq>
+    <Faq question="Android says the developer isn’t verified. Is that expected?">Yes. PlainTube’s developer does not register with Google’s developer verification. Follow the <a href="/install#unverified">one-time setup for unverified developers</a>. You can also <a href="/install#check">check where your download came from</a>.</Faq>
+    <Faq question="Is PlainTube affiliated with YouTube?">No. PlainTube works with YouTube. It is not affiliated with or endorsed by YouTube or Google. It uses YouTube API Services, so the <a href="https://www.youtube.com/t/terms">YouTube Terms of Service</a> apply when you use it. Read the <a href="/terms">PlainTube terms of use</a>.</Faq>
+  </div>
+</section>

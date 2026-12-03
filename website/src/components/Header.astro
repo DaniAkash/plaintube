@@ -1,0 +1,29 @@
+---
+import { REPO_URL } from '@/data/links';
+import Logo from './Logo.astro';
+
+const path = Astro.url.pathname.replace(/\.html$/, '');
+const links = [
+  { href: '/install', label: 'Install' },
+  { href: '/privacy', label: 'Privacy', wide: true },
+  { href: '/#questions', label: 'Questions', wide: true },
+  { href: REPO_URL, label: 'Source code' },
+];
+---
+
+<header class="wrap head">
+  <Logo />
+  <nav class="nav" aria-label="Main">
+    <ul>
+      {
+        links.map(({ href, label, wide }) => (
+          <li class={wide ? 'wide' : undefined}>
+            <a href={href} aria-current={href === path ? 'page' : undefined}>
+              {label}
+            </a>
+          </li>
+        ))
+      }
+    </ul>
+  </nav>
+</header>

@@ -55,7 +55,7 @@ Releases will be published on this repository's [GitHub Releases page](https://g
 
 ## Contributing
 
-Issues and pull requests are welcome at [github.com/DaniAkash/plaintube](https://github.com/DaniAkash/plaintube).
+Issues and pull requests are welcome at [github.com/DaniAkash/plaintube](https://github.com/DaniAkash/plaintube). The source of [plaintube.app](https://plaintube.app) is in `website/`; `bun install` and `bun run check` there run its checks.
 
 ## License
 

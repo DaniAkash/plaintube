@@ -1,0 +1,15 @@
+---
+import type { Video } from '@/data/demo';
+import Icon, { type IconName } from './Icon.astro';
+import Thumb from './Thumb.astro';
+import VideoLines from './VideoLines.astro';
+
+interface Props {
+  video: Video;
+  icon?: IconName;
+}
+
+const { video, icon } = Astro.props;
+---
+
+<li class="vrow"><Thumb video={video} /><VideoLines video={video} />{icon && <Icon name={icon} />}</li>

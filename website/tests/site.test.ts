@@ -1,0 +1,161 @@
+import { beforeAll, describe, expect, test } from 'bun:test';
+import { existsSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import jsQR from 'jsqr';
+import { HOME_PAGE, INDEXED_PAGES } from '../src/data/pages.ts';
+import { DOWNLOAD_URL, type ReleaseState } from '../src/data/release.ts';
+import { attributes, buildSite, PAGE_FILES, readPage, textOf } from './built-site.ts';
+
+const STATES: ReleaseState[] = ['coming-soon', 'released'];
+const sites: Record<ReleaseState, string> = { 'coming-soon': '', released: '' };
+
+beforeAll(() => {
+  for (const state of STATES) sites[state] = buildSite(state);
+}, 240_000);
+
+function fileFor(path: string): string {
+  return path === '/' ? 'index.html' : `${path.slice(1)}.html`;
+}
+
+/** Draws the page's QR code into pixels and reads it the way a camera app would. */
+function readQrCode(page: string): string | undefined {
+  const svg = /<svg[^>]*class="qr"[^>]*viewBox="0 0 (\d+) \d+"[^>]*>\s*<path d="([^"]+)"/.exec(page);
+  if (!svg) return undefined;
+  const size = Number(svg[1]);
+  const scale = 8;
+  const width = size * scale;
+  const pixels = new Uint8ClampedArray(width * width * 4).fill(255);
+  for (const [, x, y] of (svg[2] ?? '').matchAll(/M(\d+) (\d+)h1v1h-1z/g)) {
+    for (let row = 0; row < scale; row++) {
+      const start = ((Number(y) * scale + row) * width + Number(x) * scale) * 4;
+      for (let column = 0; column < scale; column++)
+        pixels.fill(0, start + column * 4, start + column * 4 + 3);
+    }
+  }
+  return jsQR(pixels, width, width)?.data;
+}
+
+describe.each(STATES)('%s', (state) => {
+  describe.each([...PAGE_FILES])('%s', (file) => {
+    test('has one h1 and no skipped heading level', () => {
+      const levels = [...readPage(sites[state], file).matchAll(/<h([1-6])[ >]/g)].map((match) =>
+        Number(match[1]),
+      );
+      expect(levels.filter((level) => level === 1)).toHaveLength(1);
+      levels.reduce((previous, level) => {
+        expect(level - previous).toBeLessThanOrEqual(1);
+        return level;
+      }, 0);
+    });
+
+    test('links and files on this site exist', () => {
+      const page = readPage(sites[state], file);
+      const urls = [...attributes(page, 'a, link', 'href'), ...attributes(page, 'img, script', 'src')];
+      for (const url of urls.filter((value) => value.startsWith('/') || value.startsWith('#'))) {
+        const [path = '', fragment] = url.split('#');
+        const target = path === '' ? file : /\.[a-z0-9]+$/.test(path) ? path.slice(1) : fileFor(path);
+        expect(existsSync(join(sites[state], target)), url).toBe(true);
+        if (fragment)
+          expect(attributes(readPage(sites[state], target), '[id]', 'id'), url).toContain(fragment);
+      }
+    });
+
+    test('keeps to the content security policy', () => {
+      const page = readPage(sites[state], file);
+      expect(page).not.toMatch(/ style="| on[a-z]+="|<style/);
+      for (const script of page.match(/<script[^>]*>/g) ?? [])
+        expect(script).toMatch(/ src="\/_astro\/|ld\+json/);
+      for (const url of [
+        ...attributes(page, 'img, script', 'src'),
+        ...attributes(page, 'link[as], link[rel=stylesheet]', 'href'),
+      ]) {
+        expect(url).toStartWith('/');
+      }
+    });
+
+    test('names the author and follows the text rules', () => {
+      const page = readPage(sites[state], file);
+      expect(attributes(page, 'meta[name=author]', 'content')).toEqual(['Dani Akash']);
+      expect(attributes(page, 'link[rel=author]', 'href')).toEqual(['https://daniakash.com']);
+      expect(textOf(page)).toContain('It is not affiliated with or endorsed by YouTube or Google.');
+      expect(page).not.toMatch(/[\u{2013}\u{2014}]|placeholder|lorem|note for the owner/iu);
+    });
+  });
+
+  test('the JSON-LD parses and names no rating, date or version', () => {
+    for (const { path } of INDEXED_PAGES) {
+      const page = readPage(sites[state], fileFor(path));
+      const json = /<script type="application\/ld\+json">(.*?)<\/script>/s.exec(page)?.[1] ?? '';
+      expect(JSON.parse(json)).toHaveProperty('@graph');
+      expect(json).not.toMatch(/"\w*(Rating|review|Count|date[A-Z]\w*|[vV]ersion)":/);
+      expect(json.includes('downloadUrl')).toBe(state === 'released' && path === HOME_PAGE.path);
+    }
+  });
+});
+
+describe('search tags', () => {
+  test('each page has its own title, description and canonical address', () => {
+    const pages = INDEXED_PAGES.map(({ path }) => readPage(sites['coming-soon'], fileFor(path)));
+    const titles = pages.map((page) => /<title>(.*?)<\/title>/.exec(page)?.[1]);
+    const descriptions = pages.map((page) => attributes(page, 'meta[name=description]', 'content')[0]);
+    const canonicals = pages.map((page) => attributes(page, 'link[rel=canonical]', 'href')[0]);
+    expect(new Set(titles).size).toBe(INDEXED_PAGES.length);
+    expect(new Set(descriptions).size).toBe(INDEXED_PAGES.length);
+    expect(canonicals).toEqual(INDEXED_PAGES.map(({ path }) => `https://plaintube.app${path}`));
+  });
+
+  test('the sitemap lists every page except the 404 page', () => {
+    const sitemap = readPage(sites['coming-soon'], 'sitemap.xml');
+    const files = [...sitemap.matchAll(/<loc>https:\/\/plaintube\.app(.*?)<\/loc>/g)].map(([, path = '']) =>
+      fileFor(path),
+    );
+    expect(files.sort()).toEqual(PAGE_FILES.filter((file) => file !== '404.html').sort());
+    expect(readPage(sites['coming-soon'], 'robots.txt')).toContain(
+      'Sitemap: https://plaintube.app/sitemap.xml',
+    );
+    expect(readPage(sites['coming-soon'], '404.html')).toContain('noindex');
+  });
+});
+
+describe('the download', () => {
+  test('is absent while the site says coming soon', () => {
+    for (const file of PAGE_FILES) {
+      const page = readPage(sites['coming-soon'], file);
+      expect(page).not.toContain(DOWNLOAD_URL);
+      expect(page).not.toContain('<dialog');
+    }
+    expect(textOf(readPage(sites['coming-soon'], 'index.html'))).toContain('Coming soon');
+  });
+
+  test('is a plain link once released', () => {
+    expect(DOWNLOAD_URL).toBe(
+      'https://github.com/DaniAkash/plaintube/releases/latest/download/PlainTube.apk',
+    );
+    for (const file of ['index.html', 'install.html']) {
+      const page = readPage(sites.released, file);
+      expect(attributes(page, 'a#get', 'href')).toEqual([DOWNLOAD_URL]);
+      expect(textOf(page)).not.toContain('Coming soon');
+    }
+  });
+
+  test('has a QR code that holds the same link', () => {
+    for (const file of ['index.html', 'install.html']) {
+      expect(readQrCode(readPage(sites.released, file))).toBe(DOWNLOAD_URL);
+    }
+  });
+
+  test('the Play Store answer is true in both states', () => {
+    const answer = (state: ReleaseState) => textOf(readPage(sites[state], 'index.html'));
+    expect(answer('coming-soon')).toContain(
+      'PlainTube will be published on GitHub, next to its source code.',
+    );
+    expect(answer('released')).toContain('PlainTube is published on GitHub, next to its source code.');
+  });
+});
+
+test('the fonts and icons ship with their licenses', () => {
+  for (const name of ['BricolageGrotesque-OFL', 'InstrumentSans-OFL', 'DMMono-OFL', 'Lucide-LICENSE']) {
+    const copy = readFileSync(join(sites.released, 'licenses', `${name}.txt`), 'utf8');
+    expect(copy).toMatch(/Copyright/);
+  }
+});

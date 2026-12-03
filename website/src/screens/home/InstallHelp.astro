@@ -1,0 +1,51 @@
+---
+import InstallSteps from '@/components/InstallSteps.astro';
+import SoonNote from '@/components/SoonNote.astro';
+import SystemScreen from '@/components/SystemScreen.astro';
+import { RELEASE_TEXT } from '@/data/home';
+import { RELEASE_STATE } from '@/data/release';
+
+const text = RELEASE_TEXT[RELEASE_STATE];
+---
+
+<section class="sec wrap" id="install" aria-labelledby="in-h">
+  <div class="guide">
+    <div>
+      <h2 class="h" id="in-h">How to install PlainTube on Android</h2>
+      <SoonNote />
+      <InstallSteps />
+      <p class="tail"><a class="link" href="/install">Full install help</a></p>
+    </div>
+    <SystemScreen title="Install unknown apps" option="Your browser" position="first" />
+  </div>
+</section>
+
+<section class="sec wrap" id="unverified" aria-labelledby="ver-h">
+  <div class="guide rev">
+    <div>
+      <h2 class="h" id="ver-h">When Android says the developer isn’t verified</h2>
+      <div class="intro">
+        <p>PlainTube’s developer does not register with Google’s developer verification.</p>
+        <p>Once Google’s rollout reaches your phone, PlainTube and its updates need a one-time setup. Plan for a day, because it includes a 24-hour wait.</p>
+        <p><a class="link" href="/install#unverified">Set up your phone for unverified developers</a></p>
+      </div>
+    </div>
+    <SystemScreen title="Developer options" option="Allow apps from unverified developers" position="second" />
+  </div>
+</section>
+
+<div class="sec wrap pair">
+  <section class="panel one" id="updates" aria-labelledby="up-h">
+    <h2 id="up-h">How updates work</h2>
+    {text.updates.map((paragraph) => <p>{paragraph}</p>)}
+    <div class="upd" aria-hidden="true">
+      <b>A new version is out</b>
+      <span class="k"><span class="pill">Get update</span><span class="pill">Later</span></span>
+    </div>
+  </section>
+  <section class="panel two" id="check" aria-labelledby="ck-h">
+    <h2 id="ck-h">How to check your download</h2>
+    <p>{text.signing}</p>
+    <p><a class="link" href="/install#check">Check it with GitHub’s command line tool</a></p>
+  </section>
+</div>

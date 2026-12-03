@@ -1,0 +1,47 @@
+---
+import { getEntry, render } from 'astro:content';
+import BaseLayout from '@/components/BaseLayout.astro';
+import Breadcrumb from '@/components/Breadcrumb.astro';
+import { DOCUMENT_PAGES } from '@/data/pages';
+import { gitHubFileUrl, type DocumentId } from '@/modules/documents/documents';
+import { parseLicense } from '@/modules/documents/license.helpers';
+import LicenseText from './LicenseText.astro';
+import TableOfContents, { type TocEntry } from './TableOfContents.astro';
+
+interface Props {
+  id: DocumentId;
+}
+
+const LONG_DOCUMENT = 3000;
+
+const { id } = Astro.props;
+const page = DOCUMENT_PAGES[id];
+const entry = await getEntry('documents', id);
+if (!entry?.body) throw new Error(`The documents collection has no text for "${id}".`);
+
+const license = id === 'license' ? parseLicense(entry.body) : undefined;
+const markdown = license ? undefined : await render(entry);
+
+const entries: TocEntry[] = license
+  ? license.blocks.flatMap((block) =>
+      'id' in block ? [{ slug: block.id, text: block.text, deep: block.kind === 'section' }] : [],
+    )
+  : (markdown?.headings ?? []).map(({ slug, text, depth }) => ({ slug, text, deep: depth > 2 }));
+const Content = markdown?.Content;
+---
+
+<BaseLayout page={page}>
+  <article class="wrap page">
+    <div class="doc-head">
+      <Breadcrumb current={page.crumb} />
+      <h1>{entry.data.title}</h1>
+      {license && <p class="doc-version">{license.version}</p>}
+      <p><a class="link" href={gitHubFileUrl(entry.data.file)}>View this file on GitHub</a></p>
+    </div>
+    {entry.body.length > LONG_DOCUMENT && <TableOfContents entries={entries} />}
+    <div class="prose">
+      {license && <LicenseText blocks={license.blocks} />}
+      {Content && <Content />}
+    </div>
+  </article>
+</BaseLayout>

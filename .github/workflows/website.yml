@@ -1,0 +1,66 @@
+# Checks for the website in website/, gated behind the same manual approval as
+# ci.yml. This workflow only checks: it has no secrets and deploys nothing.
+#
+# PRIVACY.md, TERMS.md, CHANGELOG.md and LICENSE are in the path filter because
+# the website builds a page from each of them.
+#
+# Local parity: `bun install && bun run check` in website/.
+
+name: Website
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+    branches:
+      - main
+    paths:
+      - 'website/**'
+      - '.github/workflows/website.yml'
+      - 'PRIVACY.md'
+      - 'TERMS.md'
+      - 'CHANGELOG.md'
+      - 'LICENSE'
+  workflow_dispatch:
+
+concurrency:
+  group: website-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  approve:
+    if: github.event_name == 'pull_request'
+    name: Wait for manual approval
+    runs-on: ubuntu-latest
+    environment: ci-approval
+    timeout-minutes: 60
+    steps:
+      - name: Approved
+        run: echo "CI approved by ${{ github.actor }}"
+
+  check:
+    name: Types, build and tests
+    needs: approve
+    if: always() && (needs.approve.result == 'success' || needs.approve.result == 'skipped')
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: website
+    steps:
+      - uses: actions/checkout@v4.4.0
+        with:
+          persist-credentials: false
+      # Astro runs on Node. Cloudflare's build reads the same version file.
+      - uses: actions/setup-node@v7.1.0
+        with:
+          node-version-file: website/.node-version
+      - uses: oven-sh/setup-bun@v2.2.0
+        with:
+          bun-version-file: website/package.json
+      - name: Install dependencies
+        run: bun install --frozen-lockfile
+      - name: Check
+        run: bun run check

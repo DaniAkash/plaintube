@@ -1,0 +1,62 @@
+---
+import AppTopBar from '@/components/AppTopBar.astro';
+import Coin from '@/components/Coin.astro';
+import Icon from '@/components/Icon.astro';
+import ReleaseLink from '@/components/ReleaseLink.astro';
+import Thumb from '@/components/Thumb.astro';
+import VideoLines from '@/components/VideoLines.astro';
+import VideoRow from '@/components/VideoRow.astro';
+import { HOME_FEED, QUEUE_START } from '@/data/demo';
+---
+
+<section class="wrap hero" aria-labelledby="h1">
+  <div class="say">
+    <h1 id="h1">The channels you chose, and nothing else.</h1>
+    <p class="sub">PlainTube is an Android app for watching the YouTube channels you already follow, in your own folders, newest first.</p>
+    <ReleaseLink />
+    <a class="link" href="#install">How to install it</a>
+  </div>
+  <div class="stage demo">
+    <div class="phone live">
+      <div class="screen">
+        <AppTopBar />
+        <fieldset class="chips">
+          <legend class="sr">Show videos from a folder</legend>
+          <label class="pill"><input type="radio" name="f" id="f0" checked />All</label>
+          <label class="pill c-tangerine"><input type="radio" name="f" id="f1" /><i></i>Kitchen</label>
+          <label class="pill c-sky"><input type="radio" name="f" id="f2" /><i></i>Code</label>
+          <label class="pill c-periwinkle"><input type="radio" name="f" id="f3" /><i></i>Wind down</label>
+        </fieldset>
+        <ul class="feed" tabindex="0" aria-label="Example home feed, newest first">
+          {
+            HOME_FEED.map(({ video, folder }) => (
+              <li class="vc" data-f={folder}>
+                <Thumb video={video} />
+                <span class="meta">
+                  <Coin video={video} />
+                  <VideoLines video={video} />
+                  <button class="add" type="button" aria-pressed="false" aria-label={`Add ${video.title} to the example queue`}>
+                    <Icon name="plus" />
+                  </button>
+                </span>
+              </li>
+            ))
+          }
+        </ul>
+      </div>
+    </div>
+    <div class="side">
+      <section class="qcard" aria-labelledby="qh">
+        <h2 id="qh">Your queue</h2>
+        <ol id="queue" aria-live="polite">{QUEUE_START.map((video) => <VideoRow video={video} />)}</ol>
+      </section>
+      <p class="try">Try it. Pick a folder<span class="add-hint">, then add a video to the queue</span>. This is a drawn example, and the channels are made up.</p>
+    </div>
+  </div>
+</section>
+
+<script>
+  import { setUpDemoQueue } from '@/scripts/demo-queue';
+
+  setUpDemoQueue();
+</script>

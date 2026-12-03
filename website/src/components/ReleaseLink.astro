@@ -1,0 +1,27 @@
+---
+import { REPO_URL } from '@/data/links';
+import { DOWNLOAD_URL, RELEASE_STATE } from '@/data/release';
+import DownloadPopup from './DownloadPopup.astro';
+import Icon from './Icon.astro';
+---
+
+{
+  RELEASE_STATE === 'released' ? (
+    <div class="cta">
+      <a class="btn" id="get" href={DOWNLOAD_URL}>
+        <Icon name="download" />
+        Download for Android
+      </a>
+      <p class="fine">Android 8 and later, free and open source</p>
+    </div>
+    <DownloadPopup />
+  ) : (
+    <div class="cta">
+      <p class="soon-word">Coming soon</p>
+      <p class="fine">The first release is being prepared. For Android 8 and later, free and open source.</p>
+      <a class="link" href={REPO_URL}>
+        Read the source code on GitHub
+      </a>
+    </div>
+  )
+}
