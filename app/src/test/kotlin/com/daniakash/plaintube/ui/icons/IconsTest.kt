@@ -70,11 +70,8 @@ class IconsTest {
 
   @Test
   fun brandMarkTakesItsColoursFromTheTheme() {
-    val mark = brandMark(back = Color.Red, front = Color.Green, dot = Color.Blue)
+    val mark = brandMark(ground = Color.Red, fold = Color.Green)
     val fills = mark.root.toList().filterIsInstance<VectorPath>().map { it.fill }
-    assertEquals(
-      listOf(SolidColor(Color.Red), SolidColor(Color.Green), SolidColor(Color.White), SolidColor(Color.Blue)),
-      fills,
-    )
+    assertEquals(listOf(SolidColor(Color.Red), SolidColor(Color.White), SolidColor(Color.Green)), fills)
   }
 }

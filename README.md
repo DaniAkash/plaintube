@@ -1,4 +1,9 @@
-# PlainTube
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="brand/github/readme-header-dark.png">
+    <img src="brand/github/readme-header-light.png" alt="PlainTube" width="560">
+  </picture>
+</p>
 
 PlainTube is an Android app for watching the YouTube channels you already follow, and nothing else. You bring your subscriptions over from a Google Takeout export, sort the channels into folders, and watch their latest videos newest first.
 
@@ -39,7 +44,7 @@ You need JDK 21 and the Android SDK (compile SDK 37). Then:
 
 ## Releases
 
-Releases are built and signed by [F-Droid](https://f-droid.org) from this public source code, so you can check what you installed. This repository holds no signing keys and the developer does not sign release builds. The store listing text lives in F-Droid's own metadata; the app icon and screenshots F-Droid shows live in `fastlane/metadata/android/en-US/images/`. Changes are listed in [CHANGELOG.md](CHANGELOG.md).
+Releases are built and signed by [F-Droid](https://f-droid.org) from this public source code, so you can check what you installed. This repository holds no signing keys and the developer does not sign release builds. The store listing text lives in F-Droid's own metadata; the app icon and screenshots F-Droid shows live in `fastlane/metadata/android/en-US/images/`. The mark, wordmark and lockups are in [`brand/`](brand/README.md), and the launcher icon itself is three vector drawables in `app/src/main/res/`. Changes are listed in [CHANGELOG.md](CHANGELOG.md).
 
 ## Contributing
 

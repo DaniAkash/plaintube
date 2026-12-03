@@ -50,7 +50,6 @@ data class PlainTubeColors(
   val chipOnFg: Color,
   val mark1: Color,
   val mark2: Color,
-  val markDot: Color,
   val folderInk: Color,
   val folders: Map<FolderColor, Color>,
   val dynamic: Boolean,
@@ -88,7 +87,6 @@ val DefaultLightColors =
     chipOnFg = Color(0xFFFBF7F2),
     mark1 = Color(0xFF3E4AC4),
     mark2 = Color(0xFF6E79EE),
-    markDot = Color(0xFFFFD45C),
     folderInk = FolderInk,
     folders = FolderColor.entries.associateWith { it.base },
     dynamic = false,
@@ -134,7 +132,6 @@ private fun Color.withAlpha(alpha: Float) = copy(alpha = alpha)
 /** Maps a Material You scheme onto the prototype's roles, the same way the prototype maps its simulated wallpapers. */
 fun dynamicPlainTubeColors(scheme: ColorScheme, dark: Boolean): PlainTubeColors {
   val primaryTones = TonalPalette.fromInt(scheme.primary.toArgb())
-  val tertiaryTones = TonalPalette.fromInt(scheme.tertiary.toArgb())
   fun tone(palette: TonalPalette, light: Int, darkTone: Int) = Color(palette.tone(if (dark) darkTone else light))
   val lineAlpha = if (dark) 0.24f else 0.2f
   val line2Alpha = if (dark) 0.42f else 0.36f
@@ -170,7 +167,6 @@ fun dynamicPlainTubeColors(scheme: ColorScheme, dark: Boolean): PlainTubeColors 
     chipOnFg = scheme.onSecondaryContainer,
     mark1 = tone(primaryTones, light = 35, darkTone = 60),
     mark2 = tone(primaryTones, light = 58, darkTone = 78),
-    markDot = tone(tertiaryTones, light = 78, darkTone = 82),
     folderInk = FolderInk,
     folders = FolderColor.entries.associateWith { harmonizeToward(it.base, scheme.primary) },
     dynamic = true,
