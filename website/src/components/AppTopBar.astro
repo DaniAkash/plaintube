@@ -1,0 +1,28 @@
+---
+import AppMark from './AppMark.astro';
+import Icon from './Icon.astro';
+
+interface Props {
+  /** Title of a screen with a back arrow. Without one, the bar is the app's home bar. */
+  back?: string;
+}
+
+const { back } = Astro.props;
+---
+
+{
+  back ? (
+    <div class="top">
+      <Icon name="left" />
+      <span>{back}</span>
+    </div>
+  ) : (
+    <div class="top">
+      <AppMark />
+      <span>PlainTube</span>
+      <Icon name="search" />
+      <Icon name="moon" />
+      <Icon name="settings" />
+    </div>
+  )
+}

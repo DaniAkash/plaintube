@@ -1,0 +1,12 @@
+---
+import type { Video } from '@/data/demo';
+import ThumbArt from './ThumbArt.astro';
+
+interface Props {
+  video: Video;
+}
+
+const { video } = Astro.props;
+---
+
+<span class="thumb"><ThumbArt art={video.art} /><span class="len">{video.length}</span></span>

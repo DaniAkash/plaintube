@@ -1,0 +1,25 @@
+---
+import Icon from './Icon.astro';
+
+interface Props {
+  on: 'Home' | 'Folders';
+}
+
+const tabs = [
+  { name: 'Home', icon: 'home' },
+  { name: 'Folders', icon: 'folder' },
+  { name: 'Playlists', icon: 'playlist' },
+  { name: 'Library', icon: 'library' },
+] as const;
+---
+
+<div class="tabs">
+  {
+    tabs.map(({ name, icon }) => (
+      <span class={name === Astro.props.on ? 'on' : undefined}>
+        <Icon name={icon} />
+        {name}
+      </span>
+    ))
+  }
+</div>

@@ -1,0 +1,21 @@
+---
+import BaseLayout from '@/components/BaseLayout.astro';
+import ThumbSprite from '@/components/ThumbSprite.astro';
+import { HOME_PAGE } from '@/data/pages';
+import Features from './Features.astro';
+import Hero from './Hero.astro';
+import InstallHelp from './InstallHelp.astro';
+import LeftOut from './LeftOut.astro';
+import Privacy from './Privacy.astro';
+import Questions from './Questions.astro';
+---
+
+<BaseLayout page={HOME_PAGE}>
+  <ThumbSprite />
+  <Hero />
+  <Features />
+  <LeftOut />
+  <InstallHelp />
+  <Privacy />
+  <Questions />
+</BaseLayout>

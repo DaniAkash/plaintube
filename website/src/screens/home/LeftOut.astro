@@ -1,0 +1,19 @@
+---
+import { LEFT_OUT } from '@/data/home';
+---
+
+<section class="sec wrap" id="leaves-out" aria-labelledby="out-h">
+  <h2 class="h" id="out-h">What it leaves out</h2>
+  <ul class="list">
+    {
+      LEFT_OUT.map(({ name, value, text }) => (
+        <li>
+          <h3>{name}</h3>
+          <span class="val">{value}</span>
+          <p>{text}</p>
+        </li>
+      ))
+    }
+  </ul>
+  <p class="said">These limits are PlainTube’s choice, not YouTube’s. The YouTube app has the full experience.</p>
+</section>

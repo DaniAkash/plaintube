@@ -1,0 +1,22 @@
+---
+import type { LicenseBlock } from '@/modules/documents/license.helpers';
+
+interface Props {
+  blocks: LicenseBlock[];
+}
+---
+
+{
+  Astro.props.blocks.map((block) => {
+    if (block.kind === 'part' || block.kind === 'section') {
+      const Heading = block.kind === 'part' ? 'h2' : 'h3';
+      return (
+        <Heading id={block.id}>
+          {block.text}
+          <a class="anchor" href={`#${block.id}`} aria-label={`Link to ${block.text}`} />
+        </Heading>
+      );
+    }
+    return <p class={block.kind === 'paragraph' ? undefined : block.kind}>{block.text}</p>;
+  })
+}

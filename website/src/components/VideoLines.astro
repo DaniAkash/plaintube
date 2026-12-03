@@ -1,0 +1,11 @@
+---
+import type { Video } from '@/data/demo';
+
+interface Props {
+  video: Video;
+}
+
+const { video } = Astro.props;
+---
+
+<span><span class="vt">{video.title}</span><span class="vs">{video.channel}, {video.when}</span></span>

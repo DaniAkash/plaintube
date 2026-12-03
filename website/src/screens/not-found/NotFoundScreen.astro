@@ -1,0 +1,14 @@
+---
+import BaseLayout from '@/components/BaseLayout.astro';
+import { NOT_FOUND_PAGE } from '@/data/pages';
+---
+
+<BaseLayout page={NOT_FOUND_PAGE} indexed={false}>
+  <div class="wrap page">
+    <h1>There is no page here</h1>
+    <div class="page-lead">
+      <p>The address may be mistyped, or the page may have moved.</p>
+      <p><a class="btn" href="/">Go to the home page</a></p>
+    </div>
+  </div>
+</BaseLayout>

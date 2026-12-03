@@ -1,0 +1,73 @@
+---
+import BaseLayout from '@/components/BaseLayout.astro';
+import Breadcrumb from '@/components/Breadcrumb.astro';
+import InstallSteps from '@/components/InstallSteps.astro';
+import ReleaseLink from '@/components/ReleaseLink.astro';
+import SoonNote from '@/components/SoonNote.astro';
+import SystemScreen from '@/components/SystemScreen.astro';
+import { RELEASE_TEXT } from '@/data/home';
+import { INSTALL_PAGE } from '@/data/pages';
+import { RELEASE_STATE } from '@/data/release';
+---
+
+<BaseLayout page={INSTALL_PAGE}>
+  <div class="wrap page">
+    <Breadcrumb current={INSTALL_PAGE.crumb} />
+    <h1>How to install PlainTube on Android</h1>
+    <div class="page-lead"><ReleaseLink /></div>
+  </div>
+
+  <section class="sec wrap" id="install" aria-labelledby="in-h">
+    <div class="guide">
+      <div>
+        <h2 class="h" id="in-h">Install the file</h2>
+        <SoonNote />
+        <InstallSteps />
+        <p class="fine tail">If your phone uses Google’s Advanced Protection, it blocks apps from outside Google Play and their updates. <a href="https://support.google.com/android/answer/16339980">Google’s page about Advanced Protection</a> explains it. The steps above follow <a href="https://developer.android.com/distribute/marketing-tools/alternative-distribution">Google’s page on unknown apps</a>.</p>
+      </div>
+      <SystemScreen title="Install unknown apps" option="Your browser" position="first" />
+    </div>
+  </section>
+
+  <section class="sec wrap" id="unverified" aria-labelledby="ver-h">
+    <div class="guide rev">
+      <div>
+        <h2 class="h" id="ver-h">When Android says the developer isn’t verified</h2>
+        <div class="intro">
+          <p>PlainTube’s developer does not register with Google’s developer verification.</p>
+          <p>Google’s <a href="https://developer.android.com/blog/posts/android-developer-verification-2027">worldwide rollout</a> starts in January 2027 and reaches every way of installing apps over several months. As of December 2026, Google gives no date per country.</p>
+          <p>Once it reaches your phone, PlainTube and its updates need this one-time setup. Plan for a day, because it includes a 24-hour wait.</p>
+        </div>
+        <ol class="num">
+          <li><p>Turn on Android developer settings.</p></li>
+          <li><p>Open the Settings app. Tap <b>System</b>, then <b>Developer options</b>.</p></li>
+          <li><p>Turn on <b>Allow apps from unverified developers</b>.</p></li>
+          <li><p>Follow the instructions. They include a 24-hour security delay.</p></li>
+          <li><p>After the delay, choose to keep it on for seven days or indefinitely.</p></li>
+          <li><p>Install PlainTube. Android still shows a warning. Tap <b>Install anyway</b> to confirm.</p></li>
+        </ol>
+        <p class="warn">This turns off a protection Google recommends. Google warns that scammers pose as bank, support or delivery staff and ask people to download fake apps. Do this only if it was your own idea.</p>
+        <p class="fine tail">Steps from <a href="https://support.google.com/android/answer/17588095">Android Help: Allow app installs from unverified developers</a>, read on 3 December 2026.</p>
+      </div>
+      <SystemScreen title="Developer options" option="Allow apps from unverified developers" position="second" />
+    </div>
+  </section>
+
+  <section class="sec wrap" id="check" aria-labelledby="ck-h">
+    <div class="panel two">
+      <h2 id="ck-h">How to check your download</h2>
+      <p>{RELEASE_TEXT[RELEASE_STATE].signing} Once you have the file, run this with GitHub’s command line tool:</p>
+      <pre class="code">gh attestation verify PlainTube.apk -R DaniAkash/plaintube</pre>
+    </div>
+  </section>
+
+  <section class="sec wrap" aria-labelledby="more-h">
+    <h2 class="h" id="more-h">More about PlainTube</h2>
+    <ul class="faq">
+      <li><a class="link" href="/privacy">Read the PlainTube privacy policy</a></li>
+      <li><a class="link" href="/terms">Read the terms of use</a></li>
+      <li><a class="link" href="/changelog">See what is in each version</a></li>
+      <li><a class="link" href="/license">Read the license</a></li>
+    </ul>
+  </section>
+</BaseLayout>

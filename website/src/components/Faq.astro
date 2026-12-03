@@ -1,0 +1,12 @@
+---
+import Icon from './Icon.astro';
+
+interface Props {
+  question: string;
+  open?: boolean;
+}
+
+const { question, open = false } = Astro.props;
+---
+
+<details open={open}><summary><h3>{question}</h3><Icon name="down" /></summary><div class="a"><p><slot /></p></div></details>
