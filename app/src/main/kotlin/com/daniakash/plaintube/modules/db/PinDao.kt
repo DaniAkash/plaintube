@@ -21,6 +21,8 @@ interface PinDao {
 
   @Insert(onConflict = OnConflictStrategy.IGNORE) suspend fun pin(link: FolderVideoEntity)
 
+  @Insert(onConflict = OnConflictStrategy.IGNORE) suspend fun pinAll(links: List<FolderVideoEntity>)
+
   @Query("DELETE FROM folder_video WHERE folderId = :folderId AND videoId = :videoId")
   suspend fun unpin(folderId: Long, videoId: String)
 }

@@ -25,7 +25,9 @@ import com.daniakash.plaintube.components.sheets.LocalSheets
 import com.daniakash.plaintube.components.sheets.Sheets
 import com.daniakash.plaintube.components.updates.showUpdate
 import com.daniakash.plaintube.modules.data.BackupProblem
-import com.daniakash.plaintube.modules.data.applyBackup
+import com.daniakash.plaintube.modules.data.RestorePlan
+import com.daniakash.plaintube.modules.data.SameNames
+import com.daniakash.plaintube.modules.data.applyRestore
 import com.daniakash.plaintube.modules.data.backupFileName
 import com.daniakash.plaintube.modules.data.deleteAllData
 import com.daniakash.plaintube.modules.data.encodeBackup
@@ -155,13 +157,27 @@ private fun problemText(problem: BackupProblem?): String =
     else -> "This isn't a PlainTube backup, or the file is damaged."
   }
 
+/** Counts only what the restore added something to. */
+private fun restoredText(plan: RestorePlan): String {
+  val folders = plan.folders.count { it.changes }
+  val playlists = plan.playlists.count { it.changes }
+  return when {
+    plan.changesNothing -> "Nothing new to add"
+    folders + playlists == 0 -> "Restored ${plural(plan.newChannels.size, "channel")}"
+    else -> "Restored ${plural(folders, "folder")} and ${plural(playlists, "playlist")}"
+  }
+}
+
 private fun CoroutineScope.importFrom(context: Context, graph: AppGraph, uri: Uri, snackbars: Snackbars) = launch {
   val reading = withContext(Dispatchers.IO) { readBackup { context.contentResolver.openInputStream(uri) } }
   val opened = reading.opened
   if (opened == null) {
     snackbars.show(problemText(reading.problem), null)
   } else {
-    val counts = withContext(Dispatchers.IO) { graph.library.applyBackup(opened.backup, System.currentTimeMillis()) }
-    snackbars.show("Imported ${plural(counts.folders, "folder")} and ${plural(counts.playlists, "playlist")}", null)
+    val added =
+      withContext(Dispatchers.IO) {
+        graph.library.applyRestore(opened.backup, SameNames.Combine, System.currentTimeMillis())
+      }
+    snackbars.show(restoredText(added), null)
   }
 }

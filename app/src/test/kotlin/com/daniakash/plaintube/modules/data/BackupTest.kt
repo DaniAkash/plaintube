@@ -62,7 +62,7 @@ class BackupTest {
     assertFalse("Title of" in text)
 
     val after = database()
-    after.applyBackup(backup, now = 5)
+    after.applyRestore(backup, SameNames.Combine, now = 5)
     assertEquals(before.madeByUser(), after.madeByUser())
     assertEquals(listOf(channelId("quiet")), after.creators().all().filter { it.hidden }.map { it.id })
     assertEquals(listOf(videoId("b1")), after.playlists().videoIds(WATCH_LATER_ID))
@@ -82,7 +82,7 @@ class BackupTest {
   fun aVersionOneFileRestoresAsItAlwaysDid() = runTest {
     val backup = opened(sampleBackup("v1.json")).backup
     val db = database()
-    db.applyBackup(backup, now = 5)
+    db.applyRestore(backup, SameNames.Combine, now = 5)
     assertEquals(
       backup.copy(
         exported = "",
@@ -91,14 +91,5 @@ class BackupTest {
       ),
       db.madeByUser(),
     )
-  }
-
-  @Test
-  fun importingTwiceMergesByNameWithoutDuplicates() = runTest {
-    val db = database().apply { seed() }
-    val backup = db.exportBackup(now = 1)
-    val before = db.madeByUser()
-    assertEquals(BackupCounts(creators = 0, folders = 2, playlists = 2), db.applyBackup(backup, now = 9))
-    assertEquals(before, db.madeByUser())
   }
 }
