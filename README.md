@@ -119,7 +119,7 @@ The source of [plaintube.app](https://plaintube.app) is in `website/`. The mark,
 
 ## Contributing
 
-Bug reports, ideas, device testing and pull requests are welcome. [Open an issue](https://github.com/DaniAkash/plaintube/issues) to start.
+Bug reports, ideas, device testing and pull requests are welcome. [CONTRIBUTING.md](CONTRIBUTING.md) says how to start, how to run the checks and what PlainTube won't accept. [Open an issue](https://github.com/DaniAkash/plaintube/issues) for anything else.
 
 ## License
 
