@@ -8,10 +8,15 @@ import androidx.room.InvalidationTracker
 import com.daniakash.plaintube.modules.db.PlainTubeDatabase
 import com.daniakash.plaintube.modules.feeds.ChannelFetch
 import com.daniakash.plaintube.modules.feeds.ChannelVideoSource
+import com.daniakash.plaintube.modules.updates.UpdateFetch
+import com.daniakash.plaintube.modules.updates.UpdateSource
+import com.daniakash.plaintube.modules.updates.parseManifest
 import com.daniakash.plaintube.screens.playerlab.PlayerLabScreen
 import java.io.File
 import kotlin.random.Random
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.withContext
 
 /** Debug builds add a way into the player lab. */
 val DebugLinks: List<Pair<String, Route>> = listOf("Player lab" to PlayerLab)
@@ -50,6 +55,20 @@ fun debugFeedSource(real: ChannelVideoSource, context: Context): ChannelVideoSou
   }
 }
 
+/**
+ * Debug builds read `files/debug-update.json` in the app's data, while it exists, instead of the latest release on
+ * GitHub, so the update notice can be checked on a device without a release.
+ */
+fun debugUpdateSource(real: UpdateSource, context: Context): UpdateSource {
+  val file = File(context.filesDir, DEBUG_UPDATE_FILE)
+  return UpdateSource {
+    if (!file.exists()) return@UpdateSource real.latest()
+    delay(Random.nextLong(STAND_IN_MIN_MS, STAND_IN_MAX_MS))
+    withContext(Dispatchers.IO) { parseManifest(file.readText()) }?.let(UpdateFetch::Latest)
+      ?: UpdateFetch.Failed("Not a manifest")
+  }
+}
+
 /** Debug builds log feed refresh steps when the PlainTubeFeeds tag is enabled. */
 fun traceFeeds(message: String) {
   if (Log.isLoggable(FEEDS_TAG, Log.DEBUG)) Log.d(FEEDS_TAG, message)
@@ -69,6 +88,7 @@ fun traceInvalidations(library: PlainTubeDatabase) {
 }
 
 private const val DEBUG_FEEDS_FILE = "debug-feeds"
+private const val DEBUG_UPDATE_FILE = "debug-update.json"
 private const val STAND_IN_MIN_MS = 300L
 private const val STAND_IN_MAX_MS = 900L
 private const val STAND_IN_RETRY_AFTER_MS = 2L * 60 * 60 * 1000
