@@ -1,6 +1,7 @@
 ---
 import { APP } from '@/data/app';
 import { AUTHOR, ISSUES_URL, REPO_URL } from '@/data/links';
+import { gitHubFileUrl } from '@/modules/documents/documents';
 import Logo from './Logo.astro';
 
 const links = [
@@ -8,9 +9,11 @@ const links = [
   { href: '/install', label: 'Install help' },
   { href: '/changelog', label: 'Changelog' },
   { href: ISSUES_URL, label: 'Issues' },
+  { href: gitHubFileUrl('CONTRIBUTING.md'), label: 'Contributing' },
   { href: '/privacy', label: 'Privacy policy' },
   { href: '/terms', label: 'Terms of use' },
   { href: '/license', label: `License, ${APP.license}` },
+  { href: '/llms.txt', label: 'Plain text for AI tools' },
 ];
 ---
 

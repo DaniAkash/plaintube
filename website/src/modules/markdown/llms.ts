@@ -3,6 +3,7 @@ import { FEATURES, LEFT_OUT } from '@/data/home';
 import { AUTHOR, ISSUES_URL, REPO_URL, SITE_URL } from '@/data/links';
 import { DOCUMENT_PAGES, MARKDOWN_PAGES } from '@/data/pages';
 import { DOWNLOAD_URL, RELEASE_STATE } from '@/data/release';
+import { gitHubFileUrl } from '@/modules/documents/documents';
 import { markdownFor } from './markdown-pages';
 
 const DOWNLOAD =
@@ -45,6 +46,7 @@ ${pages.join('\n')}
 - [Source code](${REPO_URL}): The app and this website, on GitHub.
 - [Releases](${REPO_URL}/releases): Every published version, with its files.
 - [Issues](${ISSUES_URL}): Bug reports, ideas and questions.
+- [Contributing](${gitHubFileUrl('CONTRIBUTING.md')}): How to help, and what PlainTube won’t accept.
 `;
 }
 
