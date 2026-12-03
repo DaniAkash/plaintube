@@ -160,6 +160,26 @@ class RestoreFlowTest {
   }
 
   @Test
+  fun aFailedWriteSaysSoAndCanBeTriedAgain() {
+    launch()
+    tap("Restore a backup")
+    review(sample)
+    val before = made()
+    graph.library.openHelper.writableDatabase.execSQL(
+      "CREATE TRIGGER fails BEFORE INSERT ON playlist_video BEGIN SELECT RAISE(ABORT, 'disk full'); END",
+    )
+    tapKey("Restore")
+    compose.awaitNode(hasText("Couldn't restore the backup. Nothing was changed."))
+    compose.onNode(isHeading("Review your backup")).assertExists()
+    assertEquals(before, made())
+
+    graph.library.openHelper.writableDatabase.execSQL("DROP TRIGGER fails")
+    compose.onNode(button("Restore")).assertIsEnabled()
+    tapKey("Restore")
+    compose.awaitNode(hasText("Restored 3 folders and 4 playlists"))
+  }
+
+  @Test
   fun aNewPhoneGoesFromWelcomeToHomeWithoutATakeoutImport() {
     launch(start = Welcome, settings = AppSettings())
     tapKey("Restore a backup")

@@ -1,5 +1,6 @@
 package com.daniakash.plaintube.screens.restore
 
+import android.database.sqlite.SQLiteException
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -87,7 +88,15 @@ fun RestorePreviewRoute(nav: Navigator, now: () -> Long = System::currentTimeMil
   fun restore() {
     restoring = true
     scope.launch {
-      val added = withContext(Dispatchers.IO) { graph.library.applyRestore(opened.backup, sameNames, now()) }
+      val added =
+        try {
+          withContext(Dispatchers.IO) { graph.library.applyRestore(opened.backup, sameNames, now()) }
+        } catch (_: SQLiteException) {
+          // The transaction took everything back, so the same restore can be tried again.
+          restoring = false
+          snackbars.show("Couldn't restore the backup. Nothing was changed.", null)
+          return@launch
+        }
       graph.restoreDraft.value = null
       if (graph.settings.appSettings().first().onboarded) {
         nav.setRoot(Folders)
