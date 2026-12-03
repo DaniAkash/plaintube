@@ -10,20 +10,21 @@ import com.daniakash.plaintube.modules.db.addToPlaylist
 import com.daniakash.plaintube.modules.db.createFolder
 import com.daniakash.plaintube.modules.db.createPlaylist
 import com.daniakash.plaintube.modules.db.ensureWatchLater
-import com.daniakash.plaintube.modules.playback.isVideoId
 import com.daniakash.plaintube.modules.takeout.coinColor
 import com.daniakash.plaintube.ui.theme.FolderColor
 import java.time.Instant
+import java.time.LocalDate
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
-import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
 
-/** The name PlainTube gives an export file. */
-const val BACKUP_FILE_NAME = "plaintube-export.json"
+internal const val BACKUP_APP = "plaintube"
 
-private const val BACKUP_APP = "plaintube"
-private const val BACKUP_VERSION = 1
+/** Goes up whenever the file gains something the user made. Keys are only ever added, each with a default. */
+internal const val BACKUP_VERSION = 2
+
+/** The name PlainTube gives a backup file made on [day]. */
+fun backupFileName(day: LocalDate): String = "plaintube-backup-$day.json"
 
 /** A plain JSON copy of what the user made: the creators they follow, their folders and their playlists. */
 @Serializable
@@ -36,7 +37,7 @@ data class Backup(
   val playlists: List<BackupPlaylist>,
 )
 
-@Serializable data class BackupCreator(val id: String, val name: String, val url: String)
+@Serializable data class BackupCreator(val id: String, val name: String, val url: String, val hidden: Boolean = false)
 
 @Serializable
 data class BackupFolder(
@@ -51,30 +52,13 @@ data class BackupFolder(
 /** What importing a backup added. */
 data class BackupCounts(val creators: Int, val folders: Int, val playlists: Int)
 
-private val BackupJson = Json {
+internal val BackupJson = Json {
   prettyPrint = true
   ignoreUnknownKeys = true
   encodeDefaults = true
 }
 
 fun encodeBackup(backup: Backup): String = BackupJson.encodeToString(Backup.serializer(), backup)
-
-/** A backup file can be edited by hand, so what cannot be a video is left out. */
-private fun Backup.onlyVideos(): Backup =
-  copy(
-    folders = folders.map { it.copy(pinned = it.pinned.filter(::isVideoId)) },
-    playlists = playlists.map { it.copy(videos = it.videos.filter(::isVideoId)) },
-  )
-
-/** Reads a PlainTube export; null for anything else. */
-fun decodeBackup(text: String): Backup? =
-  try {
-    BackupJson.decodeFromString(Backup.serializer(), text).takeIf { it.app == BACKUP_APP }?.onlyVideos()
-  } catch (_: SerializationException) {
-    null
-  } catch (_: IllegalArgumentException) {
-    null
-  }
 
 /** Copies the user's own choices out of the library. Video details from YouTube stay out; only IDs travel. */
 suspend fun PlainTubeDatabase.exportBackup(now: Long): Backup = withTransaction {
@@ -84,10 +68,15 @@ suspend fun PlainTubeDatabase.exportBackup(now: Long): Backup = withTransaction 
   val lists = library().playlistVideos().groupBy({ it.playlistId }, { it.videoId })
   Backup(
     exported = Instant.ofEpochMilli(now).toString(),
-    creators = followed.map { BackupCreator(it.id, it.name, it.url) },
+    creators = followed.map { BackupCreator(it.id, it.name, it.url, it.hidden) },
     folders =
       library().folders().map { f -> BackupFolder(f.name, f.color, members[f.id].orEmpty(), pins[f.id].orEmpty()) },
-    playlists = playlists().all().map { p -> BackupPlaylist(p.name, p.isWatchLater, lists[p.id].orEmpty()) },
+    playlists =
+      playlists()
+        .all()
+        // A new playlist that was never named or filled is not shown either.
+        .filter { it.isWatchLater || it.named || it.id in lists }
+        .map { p -> BackupPlaylist(p.name, p.isWatchLater, lists[p.id].orEmpty()) },
   )
 }
 
@@ -101,8 +90,8 @@ suspend fun PlainTubeDatabase.applyBackup(backup: Backup, now: Long): BackupCoun
     backup.creators
       .filter { known[it.id]?.followed != true }
       .map { c ->
-        known[c.id]?.copy(followed = true)
-          ?: CreatorEntity(c.id, c.name, c.url, coinColor(c.id).name, addedAt = now, source = "backup")
+        known[c.id]?.copy(followed = true, hidden = c.hidden)
+          ?: CreatorEntity(c.id, c.name, c.url, coinColor(c.id).name, now, source = "backup", hidden = c.hidden)
       }
   creators().upsert(added)
   val creatorIds = known.keys + added.map { it.id }

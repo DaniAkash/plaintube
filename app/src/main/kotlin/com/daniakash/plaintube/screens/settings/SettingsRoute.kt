@@ -24,19 +24,22 @@ import com.daniakash.plaintube.components.legal.LegalSheet
 import com.daniakash.plaintube.components.sheets.LocalSheets
 import com.daniakash.plaintube.components.sheets.Sheets
 import com.daniakash.plaintube.components.updates.showUpdate
-import com.daniakash.plaintube.modules.data.BACKUP_FILE_NAME
+import com.daniakash.plaintube.modules.data.BackupProblem
 import com.daniakash.plaintube.modules.data.applyBackup
-import com.daniakash.plaintube.modules.data.decodeBackup
+import com.daniakash.plaintube.modules.data.backupFileName
 import com.daniakash.plaintube.modules.data.deleteAllData
 import com.daniakash.plaintube.modules.data.encodeBackup
 import com.daniakash.plaintube.modules.data.exportBackup
+import com.daniakash.plaintube.modules.data.readBackup
 import com.daniakash.plaintube.modules.pip.canOfferPip
 import com.daniakash.plaintube.modules.settings.AppSettings
 import com.daniakash.plaintube.modules.settings.appSettings
 import com.daniakash.plaintube.modules.settings.updateSettings
 import com.daniakash.plaintube.screens.home.forgetHomeTabs
+import com.daniakash.plaintube.screens.importing.displayName
 import com.daniakash.plaintube.ui.format.plural
 import java.io.IOException
+import java.time.LocalDate
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -95,7 +98,7 @@ fun SettingsRoute(nav: Navigator) {
       onAutoCheck = graph.updates.setAutoCheck,
       onReimport = { nav.go(ImportPick) },
       onOpenLegal = { doc -> sheets.open { LegalSheet(doc, onClose = sheets.close) } },
-      onExport = { exporter.launch(BACKUP_FILE_NAME) },
+      onExport = { exporter.launch(backupFileName(LocalDate.now())) },
       onImportBackup = { importer.launch(arrayOf(JSON, "text/plain", "application/octet-stream")) },
       onDeleteAll = {
         sheets.confirmDeleteAll {
@@ -126,32 +129,39 @@ private fun Sheets.confirmDeleteAll(onDelete: () -> Unit) = open {
 }
 
 private fun CoroutineScope.exportTo(context: Context, graph: AppGraph, uri: Uri, snackbars: Snackbars) = launch {
-  val written =
-    try {
-      val text = encodeBackup(graph.library.exportBackup(System.currentTimeMillis()))
-      withContext(Dispatchers.IO) {
-        context.contentResolver.openOutputStream(uri, "wt")?.use { it.write(text.toByteArray()) } != null
-      }
-    } catch (_: IOException) {
-      false
-    }
-  snackbars.show(if (written) "Saved $BACKUP_FILE_NAME" else "Couldn't save the export", null)
+  val saved = withContext(Dispatchers.IO) { saveBackup(context, graph, uri) }
+  snackbars.show(if (saved != null) "Saved $saved" else "Couldn't save the backup", null)
 }
 
+/** Writes a backup to [uri] and returns the file's name, which the user may have changed; null when it failed. */
+private suspend fun saveBackup(context: Context, graph: AppGraph, uri: Uri): String? =
+  try {
+    val text = encodeBackup(graph.library.exportBackup(System.currentTimeMillis()))
+    context.contentResolver
+      .openOutputStream(uri, "wt")
+      ?.use { it.write(text.toByteArray()) }
+      ?.let { displayName(context, uri) }
+  } catch (_: IOException) {
+    null
+  } catch (_: SecurityException) {
+    null
+  }
+
+private fun problemText(problem: BackupProblem?): String =
+  when (problem) {
+    BackupProblem.NewerApp -> "This backup was made by a newer PlainTube. Update the app, then try again."
+    BackupProblem.TooLarge -> "This file is too large to be a PlainTube backup."
+    BackupProblem.Unreadable -> "PlainTube couldn't read this file. Choose it again."
+    else -> "This isn't a PlainTube backup, or the file is damaged."
+  }
+
 private fun CoroutineScope.importFrom(context: Context, graph: AppGraph, uri: Uri, snackbars: Snackbars) = launch {
-  val text =
-    try {
-      withContext(Dispatchers.IO) {
-        context.contentResolver.openInputStream(uri)?.use { it.readBytes().decodeToString() }
-      }
-    } catch (_: IOException) {
-      null
-    }
-  val backup = text?.let(::decodeBackup)
-  if (backup == null) {
-    snackbars.show("Not a PlainTube export", null)
+  val reading = withContext(Dispatchers.IO) { readBackup { context.contentResolver.openInputStream(uri) } }
+  val opened = reading.opened
+  if (opened == null) {
+    snackbars.show(problemText(reading.problem), null)
   } else {
-    val counts = graph.library.applyBackup(backup, System.currentTimeMillis())
+    val counts = withContext(Dispatchers.IO) { graph.library.applyBackup(opened.backup, System.currentTimeMillis()) }
     snackbars.show("Imported ${plural(counts.folders, "folder")} and ${plural(counts.playlists, "playlist")}", null)
   }
 }

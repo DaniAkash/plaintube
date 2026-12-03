@@ -1,0 +1,69 @@
+{
+    "app": "plaintube",
+    "version": 1,
+    "exported": "2026-12-03T09:04:00Z",
+    "creators": [
+        {
+            "id": "UCalphabakesxxxxxxxxxxxx",
+            "name": "Alpha Bakes",
+            "url": "https://www.youtube.com/channel/UCalphabakesxxxxxxxxxxxx"
+        },
+        {
+            "id": "UCfieldnotesxxxxxxxxxxxx",
+            "name": "Field Notes",
+            "url": "https://www.youtube.com/channel/UCfieldnotesxxxxxxxxxxxx"
+        },
+        {
+            "id": "UCquietshopxxxxxxxxxxxxx",
+            "name": "Quiet Workshop",
+            "url": "https://www.youtube.com/channel/UCquietshopxxxxxxxxxxxxx"
+        }
+    ],
+    "folders": [
+        {
+            "name": "Kitchen",
+            "color": "Sage",
+            "creators": [
+                "UCalphabakesxxxxxxxxxxxx"
+            ],
+            "videos": [
+                "kitchen0001"
+            ]
+        },
+        {
+            "name": "Code",
+            "color": "Sky",
+            "creators": [
+                "UCfieldnotesxxxxxxxxxxxx",
+                "UCalphabakesxxxxxxxxxxxx"
+            ],
+            "videos": []
+        }
+    ],
+    "playlists": [
+        {
+            "name": "Watch later",
+            "watchLater": true,
+            "videos": [
+                "later000002",
+                "later000001"
+            ]
+        },
+        {
+            "name": "Weekend",
+            "watchLater": false,
+            "videos": [
+                "weekend0003",
+                "weekend0001",
+                "weekend0002"
+            ]
+        },
+        {
+            "name": "Mix",
+            "watchLater": false,
+            "videos": [
+                "mix00000001"
+            ]
+        }
+    ]
+}
