@@ -60,8 +60,8 @@ describe.each(STATES)('%s', (state) => {
     expectLinksToResolve(sites[state], readPage(sites[state], path));
   });
 
-  test('every link in llms.txt resolves', () => {
-    expectLinksToResolve(sites[state], readPage(sites[state], 'llms.txt'));
+  test.each(['llms.txt', 'llms-full.txt'])('every link in %s resolves', (file) => {
+    expectLinksToResolve(sites[state], readPage(sites[state], file));
   });
 
   test('the download is named only once it exists', () => {
@@ -123,11 +123,20 @@ describe('llms.txt', () => {
     }
   });
 
-  test('is served as plain text and kept out of search results', () => {
+  test.each(['llms.txt', 'llms-full.txt'])('%s is plain text and kept out of search results', (file) => {
     expect(readPage(sites.released, '_headers')).toContain(
-      '/llms.txt\n  Content-Type: text/plain; charset=utf-8\n  X-Robots-Tag: noindex\n',
+      `/${file}\n  Content-Type: text/plain; charset=utf-8\n  X-Robots-Tag: noindex\n`,
     );
   });
+});
+
+test('llms-full.txt has the whole text of every page, and a link to the license', () => {
+  const full = readPage(sites.released, 'llms-full.txt');
+  for (const { path, markdown } of MARKDOWN_PAGES) {
+    expect(full).toContain(`Page: ${SITE_URL}${path}\n\n${readPage(sites.released, markdown).trim()}\n`);
+  }
+  expect(full).toContain(`(${SITE_URL}/license)\n`);
+  expect(readPage(sites.released, 'llms.txt')).toContain(`(${SITE_URL}/llms-full.txt): `);
 });
 
 test('the Android version is the one the app is built for', () => {
